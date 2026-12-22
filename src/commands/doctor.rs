@@ -134,7 +134,10 @@ fn armory() -> Vec<&'static ToolDef> {
             None if tools::on_demand(d.name) => {
                 println!("    {} {:<14} {}", ui::steel("◌"), d.name, ui::dim("fetched when a lane first needs it"));
             }
-            None => println!("    {} {:<14} {}", ui::red("✗"), d.name, ui::dim(d.desc)),
+            None => match tools::misfit(d.name) {
+                Some((p, lacks)) => println!("    {} {:<14} {}  {}", ui::orange("!"), d.name, ui::dim(&p.display().to_string()), ui::orange(&format!("doesn't take {}, needs replacing", lacks.join(" ")))),
+                None => println!("    {} {:<14} {}", ui::red("✗"), d.name, ui::dim(d.desc)),
+            },
         }
     }
     println!();

@@ -63,8 +63,17 @@ impl Boot {
         if self.declined.contains(tool) || out.cancelled() {
             return false;
         }
-        out.log(Kind::Warn, 1, &format!("`{}` isn't on this box. bro forgot the tool, kinda sus.", tool));
-        let why = format!("`{}` missing", tool);
+        let why = match tools::misfit(tool) {
+            Some((path, lacks)) => {
+                let why = format!("{} doesn't take {}", path.display(), lacks.join(" "));
+                out.log(Kind::Warn, 1, &why);
+                why
+            }
+            None => {
+                out.log(Kind::Warn, 1, &format!("`{}` isn't on this box. bro forgot the tool, kinda sus.", tool));
+                format!("`{}` missing", tool)
+            }
+        };
         let methods = tools::methods_for(tool);
         // Ask before taking any lock, so a prompt never holds up another lane's install.
         if !methods.is_empty() && !self.yes {

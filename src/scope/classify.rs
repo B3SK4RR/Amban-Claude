@@ -678,20 +678,23 @@ impl<'a> Ctx<'a> {
             return dec(ScopeStatus::OutOfScope, "denylist");
         }
         let declined = self.name_declined(n);
+        let reg = registrable_domain(n);
+        // a zone apex nobody named as a host (owner of a zone's NS/SOA/MX/TXT records) is judged as its
+        // zone in 5b' and 6a
+        let zone_like = is_domain || (reg.as_deref() == Some(n) && self.index.find(FactKind::Hostname, n).is_none());
         // 4.
         if let Some(p) = ranges::provider_of_name(n) {
             return if declined {
                 dec(ScopeStatus::OutOfScope, "declined")
             } else if self.p.approvals.approved.contains(&Subject::Name(n.to_string())) {
                 dec(ScopeStatus::ThirdParty, format!("{}:provider:{}", APPROVED, p))
+            } else if !self.seed_bound(n) && self.external_only(n, zone_like) && !self.carries_brand(n) {
+                // a JS library's own project page (`vega.github.io`) is a link like any other (6a')
+                dec(ScopeStatus::OutOfScope, "external_reference")
             } else {
                 dec(ScopeStatus::ThirdParty, format!("provider:{}", p))
             };
         }
-        let reg = registrable_domain(n);
-        // a zone apex nobody named as a host (owner of a zone's NS/SOA/MX/TXT records) is judged as its
-        // zone in 5b' and 6a
-        let zone_like = is_domain || (reg.as_deref() == Some(n) && self.index.find(FactKind::Hostname, n).is_none());
         if let Some(reg) = reg.as_deref() {
             if cfg.entries.is_empty() {
                 // 5a.
@@ -797,6 +800,12 @@ impl<'a> Ctx<'a> {
         }
         let label = reg.split('.').next()?;
         self.org.registrable_domains.iter().find(|org| org.split('.').next().is_some_and(|brand| brand_lookalike(label, brand) && *org != &reg)).cloned()
+    }
+
+    /// Does any label of a provider-hosted name look like the org's brand (`client.zendesk.com`,
+    /// `client-shop.azurewebsites.net`)?
+    fn carries_brand(&self, n: &str) -> bool {
+        n.split('.').any(|label| self.org.registrable_domains.iter().any(|d| d.split('.').next().is_some_and(|b| brand_lookalike(label, b))))
     }
 
     /// 5b' (explicit scope): `reg` is seed-bound as a subsidiary (not through a non-SAN observation
@@ -2215,6 +2224,37 @@ mod scenarios {
         e.refresh_org(&w.idx);
         assert_scope!(st(&e, &w, soa), InScope, &want);
         assert_ne!(st(&e, &w, off).status, ScopeStatus::InScope);
+    }
+
+    /// The target's JS names the project pages of the libraries it bundles. Nobody is asked about those;
+    /// a provider-hosted name that carries the org's brand, or that DNS points at, still is.
+    #[test]
+    fn library_pages_on_a_provider_never_ask() {
+        let seed = "10.129.100.177";
+        let mut w = World::new();
+        w.add(host(seed));
+        w.add(hn("www.riverbank.htb", &[HostnameSource::Redirect]));
+        w.add(res("www.riverbank.htb", seed, ResolveVia::Observed(HostnameSource::Redirect)));
+        let libs = ["mozilla.github.io", "vega.github.io", "angular-translate.github.io", "demo.netlify.app"];
+        for n in libs.iter().chain(&["riverbank.zendesk.com", "riverbank-shop.azurewebsites.net"]) {
+            w.add(hn(n, &[HostnameSource::Js]));
+        }
+        w.add(hn("status.herokuapp.com", &[HostnameSource::Js, HostnameSource::DnsAnswer]));
+        for cfg in [ScopeConfig::default(), scope(&["10.129.100.177/32"])] {
+            let mut e = engine(cfg, OperatorEnv::default(), OrgIdentity::for_ip(ip(seed)));
+            e.refresh_org(&w.idx);
+            for n in libs {
+                for is_domain in [false, true] {
+                    let d = e.ctx(&w.idx).classify_name(n, is_domain);
+                    assert_scope!(d.clone(), OutOfScope, "external_reference");
+                    assert_eq!(approval_kind(FactKind::Hostname, &d), None, "{}", n);
+                    assert_eq!(approval_kind(FactKind::Domain, &d), None, "{}", n);
+                }
+            }
+            assert_scope!(named(&e, &w, "riverbank.zendesk.com"), ThirdParty, "provider:zendesk");
+            assert_scope!(named(&e, &w, "riverbank-shop.azurewebsites.net"), ThirdParty, "provider:azure");
+            assert_scope!(named(&e, &w, "status.herokuapp.com"), ThirdParty, "provider:heroku");
+        }
     }
 
     /// A link-only name that looks like the org's brand needs one key press, its address is asked

@@ -1,6 +1,7 @@
 //! Tool catalog, locator (finds tools even when they are not on PATH) and multi-route installer.
 //! Lanes and automatic fixes may only name catalog tools. Every install route is an argv or in-process
 //! Rust; there is no `sh -c` route.
+pub mod fit;
 pub mod profile;
 
 use crate::exec;
@@ -276,6 +277,7 @@ pub const CATALOG: &[ToolDef] = &[
         cat: "web",
         desc: "fuzzer for paths and vhosts, with rate and random delay (stealth content)",
         apt: "ffuf",
+        go: "github.com/ffuf/ffuf/v2@latest",
         profile: profile::FFUF,
         ..BASE
     },
@@ -585,13 +587,13 @@ const ROUTES: &[(&str, &[Route])] = &[
     ("gowitness", &[Route::Apt, Route::Go]),
     ("katana", &[Route::Pdtm, Route::Go, Route::Apt]),
     ("feroxbuster", &[Route::Apt]),
-    ("ffuf", &[Route::Apt]),
-    ("nuclei", &[Route::Apt]),
+    ("ffuf", &[Route::Apt, Route::Go]),
+    ("nuclei", &[Route::Apt, Route::Pdtm]),
     ("wpscan", &[Route::Apt]),
     ("shortscan", &[Route::Go]),
     ("git-dumper", &[Route::Pipx]),
     ("dnsx", &[Route::Apt, Route::Pdtm]),
-    ("subfinder", &[Route::Apt]),
+    ("subfinder", &[Route::Apt, Route::Pdtm]),
     ("curl", &[Route::Apt]),
     ("dig", &[Route::Apt]),
     ("whois", &[Route::Apt]),
@@ -756,8 +758,13 @@ fn with_test_env<T>(vars: &[(&'static str, Option<&std::ffi::OsStr>)], f: impl F
 }
 
 /// An executable named `bin` at `p` that is really the tool (see [`COMPILED_ONLY`]).
-fn accepts(bin: &str, p: &Path) -> bool {
+fn is_tool(bin: &str, p: &Path) -> bool {
     is_exec(p) && !(COMPILED_ONLY.contains(&bin) && is_script(p))
+}
+
+/// [`is_tool`], and it takes our options.
+fn accepts(bin: &str, p: &Path) -> bool {
+    is_tool(bin, p) && fit::fits(bin, p)
 }
 
 /// Where the install routes put things and [`find`] looks: the home of the user behind sudo, or `$HOME`. The
@@ -782,7 +789,9 @@ fn extra_dirs() -> Vec<PathBuf> {
     v
 }
 
-fn shallow_find(base: &Path, bin: &str, depth: u8, budget: &mut u32) -> Option<PathBuf> {
+type Accepts = fn(&str, &Path) -> bool;
+
+fn shallow_find(base: &Path, bin: &str, depth: u8, budget: &mut u32, accepts: Accepts) -> Option<PathBuf> {
     if depth == 0 || *budget == 0 {
         return None;
     }
@@ -801,10 +810,14 @@ fn shallow_find(base: &Path, bin: &str, depth: u8, budget: &mut u32) -> Option<P
             dirs.push(p);
         }
     }
-    dirs.into_iter().find_map(|d| shallow_find(&d, bin, depth - 1, budget))
+    dirs.into_iter().find_map(|d| shallow_find(&d, bin, depth - 1, budget, accepts))
 }
 
 fn locate_bin(bin: &str) -> Option<PathBuf> {
+    locate(bin, accepts)
+}
+
+fn locate(bin: &str, accepts: Accepts) -> Option<PathBuf> {
     // A rustup toolchain wins for these three, even if a stale distro package is earlier on PATH. Otherwise
     // `cargo install rusthound` failed: time-macros needs rustc 1.88+, apt's was 1.85.1.
     if matches!(bin, "cargo" | "rustc" | "rustup") {
@@ -829,7 +842,7 @@ fn locate_bin(bin: &str) -> Option<PathBuf> {
     let bases = [PathBuf::from("/opt"), h.join("tools"), h.join("Tools"), h.join("git"), h.join("src"), h.join("Downloads"), PathBuf::from("/usr/share")];
     let mut budget = 40_000u32;
     for b in bases {
-        if let Some(p) = shallow_find(&b, bin, 3, &mut budget) {
+        if let Some(p) = shallow_find(&b, bin, 3, &mut budget, accepts) {
             return Some(p);
         }
     }
@@ -853,6 +866,31 @@ pub fn find(name: &str) -> Option<PathBuf> {
     };
     cache().lock().unwrap().insert(name.to_string(), found.clone());
     found
+}
+
+/// The tool is here, but only in a build that lacks options we pass: its path and those options.
+pub fn misfit(name: &str) -> Option<(PathBuf, Vec<String>)> {
+    let d = def_for(name)?;
+    if find(d.name).is_some() {
+        return None;
+    }
+    let path = d.bins.iter().find_map(|b| locate(b, is_tool))?;
+    let lacks = fit::unknown(d, &path);
+    Some((path, lacks))
+}
+
+/// Nothing better can be had: settle for the misfit. False when there isn't one.
+pub fn make_do(name: &str) -> bool {
+    let (Some(d), Some((path, lacks))) = (def_for(name), misfit(name)) else { return false };
+    tracing::warn!(tool = d.name, path = %path.display(), "no build that takes {}, using this one", lacks.join(" "));
+    fit::keep(d);
+    forget();
+    true
+}
+
+/// A pdtm route that can't run yet: pdtm isn't here.
+pub fn lacks_pdtm(d: &ToolDef) -> bool {
+    d.name != "pdtm" && routes(d).contains(&Route::Pdtm) && find("pdtm").is_none()
 }
 
 pub struct Method {
@@ -1277,6 +1315,10 @@ pub fn install(name: &str, why: &str, yes: bool, apt_updated: &mut bool, out: &O
         let msg = format!("{}{}", res.out, res.err);
         failed.push((m.label.clone(), msg.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output").to_string()));
     }
+    if make_do(name) {
+        out.log(Kind::Meh, 1, &format!("no better `{}` to get, using the one that's here", name));
+        return true;
+    }
     out.log(Kind::Warn, 1, &format!("couldn't get `{}`", name));
     for (label, why) in failed {
         out.log(Kind::Meh, 2, &crate::ui::trunc(&format!("{}: {}", label, why), 160));
@@ -1322,6 +1364,7 @@ fn asset_name(rel: &Release, tag: &str, arch: &str) -> String {
 /// What `install_release` takes from the GitHub API's latest-release answer.
 #[derive(Debug, PartialEq, Eq)]
 struct ReleasePick {
+    tag: String,
     asset: String,
     asset_url: String,
     sums_url: String,
@@ -1347,7 +1390,7 @@ fn pick_release(rel: &Release, api_json: &str, rust_arch: &str) -> Result<Releas
         }
         Ok(url.to_string())
     };
-    Ok(ReleasePick { asset_url: url_of(&want)?, sums_url: url_of(rel.sums)?, asset: want })
+    Ok(ReleasePick { tag: tag.to_string(), asset_url: url_of(&want)?, sums_url: url_of(rel.sums)?, asset: want })
 }
 
 /// The sha256 a checksum file lists for `asset` (`<hex>  <name>` or `<hex> *<name>`).
@@ -1429,12 +1472,29 @@ fn place_binary(src: &Path, bin: &str, who: Option<&AsUser>) -> Result<PathBuf, 
 fn install_release(rel: &Release, out: &Out, who: Option<&AsUser>) -> Result<PathBuf, String> {
     let curl = locate_bin("curl").ok_or("curl is missing")?.display().to_string();
     let tar = locate_bin("tar").ok_or("tar is missing")?.display().to_string();
-    install_release_with(rel, out, who, &curl, &tar, std::env::consts::ARCH)
+    install_release_with(rel, out, who, &curl, &tar, std::env::consts::ARCH, false)
+}
+
+/// The newest release of a tool installed from one, when it isn't the one that's here.
+pub fn update_release(d: &ToolDef, out: &Out) -> Result<(), String> {
+    let rel = release_for(d.name).ok_or("no release route")?;
+    let who = install_user()?;
+    let curl = locate_bin("curl").ok_or("curl is missing")?.display().to_string();
+    let tar = locate_bin("tar").ok_or("tar is missing")?.display().to_string();
+    let r = install_release_with(rel, out, who.as_ref(), &curl, &tar, std::env::consts::ARCH, true);
+    forget();
+    r.map(|_| ())
+}
+
+/// Where the installed release's tag is kept.
+fn release_note(bin: &str, who: Option<&AsUser>) -> PathBuf {
+    who.map(|u| u.home.join(".local/share/beskar")).unwrap_or_else(data_dir).join("releases").join(bin)
 }
 
 /// [`install_release`] with the programs given. With `who`, curl and tar run as the user in a temp dir
-/// the user owns (removed afterwards); only the checksum is computed by beskar itself.
-fn install_release_with(rel: &Release, out: &Out, who: Option<&AsUser>, curl: &str, tar: &str, rust_arch: &str) -> Result<PathBuf, String> {
+/// the user owns (removed afterwards); only the checksum is computed by beskar itself. With `if_newer`
+/// it stops at the lookup when that release is already here.
+fn install_release_with(rel: &Release, out: &Out, who: Option<&AsUser>, curl: &str, tar: &str, rust_arch: &str, if_newer: bool) -> Result<PathBuf, String> {
     let repo = repo_path(rel.endpoint).ok_or("release endpoint is not a GitHub releases URL")?;
     let api = format!("{}/repos/{}/releases/latest", endpoints::get("github-api").ok_or("no github-api endpoint")?.url, repo);
     let mut argv = curl_argv(curl, &api, None);
@@ -1442,6 +1502,11 @@ fn install_release_with(rel: &Release, out: &Out, who: Option<&AsUser>, curl: &s
     argv.insert(1, "-H".into());
     let json = run_ok(&argv, 90, "release lookup", out, who)?;
     let pick = pick_release(rel, &json, rust_arch)?;
+    let note = release_note(rel.bin, who);
+    let here = who.map(|u| u.home.join(".local/bin")).unwrap_or_else(local_bin_dir).join(rel.bin);
+    if if_newer && here.is_file() && std::fs::read_to_string(&note).is_ok_and(|t| t == pick.tag) {
+        return Ok(here);
+    }
     let tmp = tempfile::Builder::new().prefix("beskar-release-").tempdir().map_err(|e| format!("temp dir: {}", e))?;
     give_to(tmp.path(), who).map_err(|e| format!("chown {}: {}", tmp.path().display(), e))?;
     let asset = tmp.path().join(&pick.asset);
@@ -1458,7 +1523,12 @@ fn install_release_with(rel: &Release, out: &Out, who: Option<&AsUser>, curl: &s
     let untar: Vec<String> = [tar, "-xzf", &asset.display().to_string(), "-C", &x.display().to_string(), "--no-same-owner", "--no-same-permissions"].iter().map(|s| s.to_string()).collect();
     run_ok(&untar, 120, "unpack release", out, who)?;
     let built = find_regular_file(&x, rel.bin, 3).ok_or_else(|| format!("{} has no regular file named {}", pick.asset, rel.bin))?;
-    place_binary(&built, rel.bin, who)
+    let placed = place_binary(&built, rel.bin, who)?;
+    if let Some(dir) = note.parent() {
+        // without the note the next update only downloads it again
+        let _ = create_dirs(dir, who).and_then(|()| std::fs::write(&note, &pick.tag)).and_then(|()| give_to(&note, who));
+    }
+    Ok(placed)
 }
 
 /// The argv steps of a source build: clone (or fast-forward an existing clone), then `make`.
@@ -1766,6 +1836,41 @@ mod catalog_tests {
                 assert_eq!(m.argv.is_empty(), matches!(m.route, Route::Release | Route::Source), "{n}: {}", m.label);
             }
         }
+    }
+
+    /// Parrot's naabu 2.7.0: the newest one, without `-duc`.
+    #[cfg(unix)]
+    #[test]
+    fn a_build_that_lacks_our_options_counts_as_missing() {
+        let _g = ENV_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let naabu = def_for("naabu").unwrap();
+        let help = |leave_out: &str| {
+            let lanes = crate::lane::loader::load_str(crate::lane::loader::BUILTIN).unwrap();
+            let mut o: Vec<String> = lanes.lanes.iter().filter(|l| l.tool == "naabu").flat_map(|l| l.cmd.iter().cloned()).filter_map(|t| if let crate::lane::model::Token::Lit(s) = t { Some(s) } else { None }).collect();
+            o.extend(["-rate", "-proxy", "-top-ports"].map(String::from));
+            o.retain(|x| x != leave_out);
+            format!("#!/bin/sh\n/bin/cat <<'E'\n{}\nE\n", o.iter().map(|x| format!("   {x}, -x  what it does")).collect::<Vec<_>>().join("\n"))
+        };
+        let home = tempfile::tempdir().unwrap();
+        let (distro, own) = (home.path().join("usr"), home.path().join(".pdtm/go/bin"));
+        let put = |dir: &Path, text: &str| {
+            std::fs::create_dir_all(dir).unwrap();
+            let p = dir.join("naabu");
+            std::fs::write(&p, text).unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            p
+        };
+        let old = put(&distro, &help("-duc"));
+        with_test_env(&[("HOME", Some(home.path().as_os_str())), ("PATH", Some(distro.as_os_str())), ("SUDO_UID", None)], || {
+            forget();
+            assert_ne!(find("naabu"), Some(old.clone()));
+            assert_eq!(fit::unknown(naabu, &old), ["-duc"]);
+            let new = put(&own, &help(""));
+            forget();
+            assert_eq!(find("naabu"), Some(new), "our own build wins over the distro's, wherever PATH looks first");
+            assert_eq!(misfit("naabu"), None);
+        });
+        forget();
     }
 
     #[test]
@@ -2246,10 +2351,17 @@ esac"#,
                 ),
             );
             let tar = shim(bin.path(), "tar", r#"prev=""; for a in "$@"; do [ "$prev" = "-C" ] && dir="$a"; prev="$a"; done; printf 'unpacked-by-%s\n' "$(id -u)" > "$dir/nerva""#);
-            let placed = install_release_with(rel, &quiet(), Some(&u), &curl, &tar, "x86_64").unwrap();
+            let placed = install_release_with(rel, &quiet(), Some(&u), &curl, &tar, "x86_64", false).unwrap();
             assert_eq!(placed, h.path().join(".local/bin/nerva"));
             assert_eq!(std::fs::read_to_string(&placed).unwrap().trim(), format!("unpacked-by-{}", u.uid), "tar ran as the user");
             all_owned(&h.path().join(".local"), &u);
+            // the same release again: nothing to do; a newer one replaces it
+            std::fs::write(&placed, "still here").unwrap();
+            install_release_with(rel, &quiet(), Some(&u), &curl, &tar, "x86_64", true).unwrap();
+            assert_eq!(std::fs::read_to_string(&placed).unwrap(), "still here");
+            std::fs::write(h.path().join(".local/share/beskar/releases/nerva"), "v9.9.8").unwrap();
+            install_release_with(rel, &quiet(), Some(&u), &curl, &tar, "x86_64", true).unwrap();
+            assert!(std::fs::read_to_string(&placed).unwrap().starts_with("unpacked-by-"));
         }
     }
 }

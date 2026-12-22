@@ -16,7 +16,7 @@ expression: "matrix(view, size)"
 ┃ ║       ▀▀▀▀▀▀▀▀█ ▀▀▀▀▀▀▀▀▄ ▀▀▀▀▀▀▀▀█ ▀▀█  ▀▀▄  ▀▀█   ▀▀█ ▀▀█   ▀▀▄        ║ │
 ┃▌║        ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀        ║ │
 ┃ ║                                                                          ║ │
-┗━║                  beskar 0.1.2 · the amban2 recon engine                  ║━┛
+┗━║                  beskar 0.1.3 · the amban2 recon engine                  ║━┛
 ╭─║        pre-auth recon; anything that needs a credential is wbird's       ║─╮
 │ ║                                                                          ║ ┃
 │ ║                           ███ █ █      █  ███                            ║ │
@@ -50,7 +50,7 @@ expression: "matrix(view, size)"
 ┃ ║       █▀▀▀▀▀▀▀█ █▀▀▀▀▀▀█▄ █▀▀▀▀▀▀▀█ ███  ▀▀▄  ███   ███ ███   ██▄        ║ │
 ┃▌║        ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀        ║ │
 ┃ ║                                                                          ║ │
-┗━║                  beskar 0.1.2 · the amban2 recon engine                  ║━┛
+┗━║                  beskar 0.1.3 · the amban2 recon engine                  ║━┛
 ╭─║        pre-auth recon; anything that needs a credential is wbird's       ║─╮
 │ ║                                                                          ║ ┃
 │ ║                           ███ █ █      █  ███                            ║ │
@@ -84,7 +84,7 @@ expression: "matrix(view, size)"
 ┃ ║       █████████ ████████▄ █████████ ███  ▀█▄  ███   ███ ███   ██▄        ║ │
 ┃▌║        ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀        ║ │
 ┃ ║                                                                          ║ │
-┗━║                  beskar 0.1.2 · the amban2 recon engine                  ║━┛
+┗━║                  beskar 0.1.3 · the amban2 recon engine                  ║━┛
 ╭─║        pre-auth recon; anything that needs a credential is wbird's       ║─╮
 │ ║                                                                          ║ ┃
 │ ║                           ███ █ █      █  ███                            ║ │
@@ -118,7 +118,7 @@ expression: "matrix(view, size)"
 ┃ ║       ▀▀▀▀▀▀▀▀█ ▀▀▀▀▀▀▀▀▄ ▀▀▀▀▀▀▀▀█ ▀▀█  ▀▀▄  ▀▀█   ▀▀█ ▀▀█   ▀▀▄        ║ │
 ┃▌║        ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀        ║ │
 ┃ ║                                                                          ║ │
-┗━║                  beskar 0.1.2 · the amban2 recon engine                  ║━┛
+┗━║                  beskar 0.1.3 · the amban2 recon engine                  ║━┛
 ╭─║        pre-auth recon; anything that needs a credential is wbird's       ║─╮
 │ ║                                                                          ║ ┃
 │ ║                           ███ █ █      █  ███                            ║ │

@@ -158,6 +158,12 @@ fn now_unix() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
+/// Offline there's no better build to get.
+async fn make_do(tool: &str) -> bool {
+    let tool = tool.to_string();
+    tokio::task::spawn_blocking(move || crate::tools::make_do(&tool)).await.unwrap_or(false)
+}
+
 fn basename(s: &str) -> &str {
     s.rsplit('/').next().unwrap_or(s)
 }
@@ -167,6 +173,7 @@ fn basename(s: &str) -> &str {
 pub fn resolve_argv(lane: &Lane, argv: &[String], tool_path: &ToolPathFn) -> Vec<String> {
     let mut v = argv.to_vec();
     let bins: Vec<&str> = crate::tools::def_for(&lane.tool).map(|d| d.bins.to_vec()).unwrap_or_else(|| vec![lane.tool.as_str()]);
+    let def = crate::tools::def_for(&lane.tool);
     let at = if v.first().map(|a| basename(a)) == Some("graftcp") {
         if let Some(p) = tool_path("graftcp") {
             v[0] = p.display().to_string();
@@ -180,6 +187,9 @@ pub fn resolve_argv(lane: &Lane, argv: &[String], tool_path: &ToolPathFn) -> Vec
             if let Some(p) = tool_path(&v[i]) {
                 v[i] = p.display().to_string();
             }
+        }
+        if let Some(d) = def {
+            crate::tools::fit::trim(d, &mut v, i);
         }
     }
     v
@@ -245,12 +255,12 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
     }
     r.state(LaneState::Running, "", 0);
 
-    if env.offline && !env.install.is_present(&job.lane.tool).await {
+    if env.offline && !env.install.is_present(&job.lane.tool).await && !make_do(&job.lane.tool).await {
         return r.outcome(LaneState::ToolUnavailable, format!("offline: `{}` is not installed", job.lane.tool), Vec::new(), None);
     }
     // the tool, installed once when missing, guarded while it runs
-    let _guard = match bootstrap::ensure_tool(env.install, &job.lane.tool).await {
-        Ok(g) => g,
+    let mut guard = match bootstrap::ensure_tool(env.install, &job.lane.tool).await {
+        Ok(g) => Some(g),
         Err(e) => {
             let why = match e {
                 InstallError::NoRoute => format!("`{}` has no install route", job.lane.tool),
@@ -375,14 +385,27 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
                         r.close(Classification::Failed, &reason, cap.exit).await;
                         return r.outcome(LaneState::ToolUnavailable, reason, Vec::new(), None);
                     }
-                    if let Err(e) = env.install.install(tool, plan).await {
+                    if let Fix::Replace { path, option, .. } = &fix {
+                        crate::tools::fit::reject(path, option);
+                    }
+                    // an install waits for every guard on the tool, ours too
+                    drop(guard.take());
+                    let done = env.install.install(tool, plan).await;
+                    guard = Some(env.install.use_tool(&job.lane.tool).await);
+                    if let Err(e) = done {
                         let state = if matches!(fix, Fix::Install { .. }) { LaneState::ToolUnavailable } else { LaneState::Failed };
                         let reason = format!("{} ({}); the fix failed: {}", what, why, e);
                         r.close(Classification::Failed, &reason, cap.exit).await;
                         return r.outcome(state, reason, Vec::new(), None);
                     }
                 }
-                let Some(retry) = diagnose::retry_spec(&job.lane.tool, &spec, &fix) else {
+                let mut retry = diagnose::retry_spec(&job.lane.tool, &spec, &fix);
+                if matches!(fix, Fix::Replace { .. }) {
+                    let argv = resolve_argv(&job.lane, &job.rendered.argv, &env.tool_path);
+                    // the same command again would fail the same way
+                    retry = retry.filter(|r| r.argv != argv).map(|r| SpawnSpec { argv, ..r });
+                }
+                let Some(retry) = retry else {
                     let reason = format!("{} ({}); the fix does not apply to this run", what, why);
                     r.close(Classification::Failed, &reason, cap.exit).await;
                     return r.outcome(LaneState::Failed, reason, Vec::new(), None);

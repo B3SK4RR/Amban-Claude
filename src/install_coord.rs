@@ -6,12 +6,14 @@ use crate::exec;
 use crate::out::{Kind, Out};
 use crate::tools::{self, PkgManager, Route, ToolDef};
 use dashmap::DashMap;
+use std::collections::VecDeque;
 use std::fmt;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use tokio::sync::{Mutex, OwnedRwLockReadGuard, RwLock};
 
-/// A diagnosed fix. Automatic: `Install`, `InstallDep`, `Edit` and the narrow `Elevate`.
+/// A diagnosed fix. Automatic: `Install`, `InstallDep`, `Replace`, `Edit` and the narrow `Elevate`.
 /// Approval: `Run`. `Advice` is logged.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fix {
@@ -19,6 +21,8 @@ pub enum Fix {
     Install { tool: &'static str },
     /// from the tool's catalog allowlist
     InstallDep { tool: &'static str, package: &'static str, manager: PkgManager },
+    /// the binary at `path` doesn't take `option`: get a build that does
+    Replace { tool: &'static str, path: PathBuf, option: String },
     /// typed edits to the argv vector
     Edit(Vec<ArgvEdit>),
     /// re-run this lane as root: raw-socket tools only
@@ -31,13 +35,13 @@ pub enum Fix {
 impl Fix {
     /// Applied and retried once without asking. `Run` needs an approval; `Advice` is logged.
     pub fn is_automatic(&self) -> bool {
-        matches!(self, Fix::Install { .. } | Fix::InstallDep { .. } | Fix::Edit(_) | Fix::Elevate)
+        matches!(self, Fix::Install { .. } | Fix::InstallDep { .. } | Fix::Replace { .. } | Fix::Edit(_) | Fix::Elevate)
     }
 
     /// The coordinator call an install fix makes: `(tool, plan)` for [`InstallCoord::install`].
     pub fn install_plan(&self) -> Option<(&'static str, InstallPlan)> {
         match self {
-            Fix::Install { tool } => Some((tool, InstallPlan::Tool)),
+            Fix::Install { tool } | Fix::Replace { tool, .. } => Some((tool, InstallPlan::Tool)),
             Fix::InstallDep { tool, package, manager } => Some((tool, InstallPlan::Dep { package, manager: *manager })),
             _ => None,
         }
@@ -416,17 +420,28 @@ fn resolved(mut argv: Vec<String>) -> Vec<String> {
     argv
 }
 
-/// The catalog's routes for `d` in order, filtered by `policy`, until the tool can be found.
+/// The catalog's routes for `d` in order, filtered by `policy`, until the tool can be found in a build
+/// that takes our options. When none has one, the build that's here will do.
 pub(crate) fn install_routes(d: &'static ToolDef, policy: InstallPolicy, out: &Out, apt_updated: &AtomicBool) -> Result<(), InstallError> {
     let root = crate::sys::is_root();
-    let methods: Vec<tools::Method> = tools::methods_for(d.name).into_iter().filter(|m| policy.allows(m.route, root)).collect();
-    if methods.is_empty() {
+    let mut methods: VecDeque<tools::Method> = tools::methods_for(d.name).into_iter().filter(|m| policy.allows(m.route, root)).collect();
+    if methods.is_empty() && !tools::lacks_pdtm(d) {
         tools::log_no_route(d.name);
         out.log(Kind::Meh, 2, &format!("`{}`: no install route this pass may take here", d.name));
         return Err(InstallError::NoRoute);
     }
     let mut failed = vec![];
-    for m in methods {
+    let mut pdtm_tried = false;
+    loop {
+        // the last route left needs pdtm: get that first
+        if methods.is_empty() && !pdtm_tried && tools::lacks_pdtm(d) {
+            pdtm_tried = true;
+            let pdtm = tools::def_for("pdtm").ok_or(InstallError::NoRoute)?;
+            if install_routes(pdtm, policy, out, apt_updated).is_ok() {
+                methods.extend(tools::methods_for(d.name).into_iter().filter(|m| m.route == Route::Pdtm));
+            }
+        }
+        let Some(m) = methods.pop_front() else { break };
         let cmd = if m.argv.is_empty() { m.label.clone() } else { m.argv.join(" ") };
         if out.cancelled() {
             tools::log_heal_attempt(d.name, &m.label, &cmd, None, "cancelled", "");
@@ -444,8 +459,19 @@ pub(crate) fn install_routes(d: &'static ToolDef, policy: InstallPolicy, out: &O
             out.log(Kind::Win, 1, &format!("`{}` installed via {}", d.name, m.label));
             return Ok(());
         }
+        if let (Some(0), Some((path, lacks))) = (res.code, tools::misfit(d.name)) {
+            let why = format!("{} doesn't take {}", path.display(), lacks.join(" "));
+            tools::log_heal_attempt(d.name, &m.label, &cmd, res.code, "misfit", &why);
+            out.log(Kind::Meh, 2, &why);
+            failed.push(why);
+            continue;
+        }
         tools::log_heal_attempt(d.name, &m.label, &cmd, res.code, outcome_of(&res), &err_tail);
         failed.push(format!("{}: {}", m.label, tail(&res.err, 1)));
+    }
+    if tools::make_do(d.name) {
+        out.log(Kind::Meh, 1, &format!("no better `{}` to get, using the one that's here", d.name));
+        return Ok(());
     }
     Err(InstallError::Failed(failed.join(" · ")))
 }

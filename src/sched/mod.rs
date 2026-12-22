@@ -3288,6 +3288,7 @@ mod tests {
     use crate::scope::hosts::{HostsConfig, HostsOptions, Lookup, StaticLocks, StaticResolver};
     use crate::scope::OrgIdentity;
     use parking_lot::Mutex;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::OnceLock;
 
     pub(super) const BOX: &str = "10.129.100.177";
@@ -5076,6 +5077,49 @@ emits = ["port"]
         fn update(&self, _tool: &str, _how: InstallPlan, _p: InstallPolicy) -> Result<(), InstallError> {
             Ok(())
         }
+    }
+
+    /// Here at first, then gone until it's installed.
+    #[derive(Default)]
+    struct Misfit {
+        asked: AtomicUsize,
+        replaced: AtomicBool,
+    }
+    impl Installer for Misfit {
+        fn present(&self, _tool: &str) -> bool {
+            self.asked.fetch_add(1, Ordering::SeqCst) == 0 || self.replaced.load(Ordering::SeqCst)
+        }
+        fn install(&self, _tool: &str, _how: InstallPlan, _p: InstallPolicy) -> Result<(), InstallError> {
+            self.replaced.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+        fn update(&self, _tool: &str, _how: InstallPlan, _p: InstallPolicy) -> Result<(), InstallError> {
+            Ok(())
+        }
+    }
+
+    /// The install waits for every lane using the tool, and the lane asking for it is one of them.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_tool_that_refuses_our_options_is_replaced_and_the_lane_runs_again() {
+        let inst = Arc::new(Misfit::default());
+        let c: &'static InstallCoord = Box::leak(Box::new(InstallCoord::with_installer(inst.clone())));
+        let script: Script = Arc::new(|_, argv| match argv[0].as_str() {
+            "/usr/bin/naabu" => Canned { err: "flag provided but not defined: -j\n".into(), exit: 2, ..Canned::default() },
+            _ => naabu(argv, &[22]),
+        });
+        let (sup, t) = build(Setup::new(QUIET, script), |o| {
+            o.seeds = vec![rec(host(BOX), 0)];
+            o.install = c;
+            let inst = inst.clone();
+            o.tool_path = Arc::new(move |_| Some(if inst.replaced.load(Ordering::SeqCst) { "/home/k/.pdtm/go/bin/naabu" } else { "/usr/bin/naabu" }.into()));
+        })
+        .await;
+        run(sup).await;
+        let row = runs(&t).await.into_iter().find(|r| r.lane_id == "quiet").unwrap();
+        assert_eq!(row.state, LaneState::Done, "{}", row.reason);
+        assert!(row.reason.contains("doesn't take -j"), "{}", row.reason);
+        let ran: Vec<String> = t.runner.of("naabu").iter().map(|c| c.argv[0].clone()).collect();
+        assert_eq!(ran, ["/usr/bin/naabu", "/home/k/.pdtm/go/bin/naabu"]);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

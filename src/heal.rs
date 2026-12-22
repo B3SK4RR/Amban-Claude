@@ -251,6 +251,8 @@ pub fn run_chain<E: Executor>(
                     None
                 }
             },
+            // the caller goes through the tool's routes itself
+            Fix::Replace { .. } => None,
             Fix::Install { tool: missing } => {
                 out.log(Kind::Meh, 2, &format!("self-heal: `{}` is blocked on missing `{}` - no automated fetch mid-retry, falling through", tool, missing));
                 None
@@ -354,9 +356,8 @@ pub fn installed_route(d: &ToolDef, home: &Path, path: &str) -> Option<Route> {
     None
 }
 
-/// The update command for a tool installed through `route`. Release binaries and source builds
-/// get none: heal leaves them alone (re-downloading them daily is not worth it, and they never
-/// run as root).
+/// The update command for a tool installed through `route`. Release binaries have none
+/// ([`tools::update_release`]), and source builds stay as they are.
 pub fn update_argv(d: &ToolDef, route: Route, root: bool, which: &dyn Fn(&str) -> Option<PathBuf>) -> Option<(Vec<String>, String)> {
     let path = |bin: &str| which(bin).map(|p| p.display().to_string());
     match route {
@@ -392,6 +393,9 @@ pub(crate) fn bring_up_to_date(d: &'static ToolDef, policy: InstallPolicy, out: 
         tools::log_heal_attempt(d.name, "-", &shown, None, "left_alone", "installed outside the catalog routes");
         return Ok(());
     };
+    if route == Route::Release && policy.allows(route, root) {
+        return tools::update_release(d, out).map_err(InstallError::Failed);
+    }
     let Some((argv, label)) = update_argv(d, route, root, &|b| tools::find(b)) else {
         tools::log_heal_attempt(d.name, &format!("{:?}", route), &shown, None, "left_alone", "no update command for this route");
         return Ok(());
@@ -445,7 +449,7 @@ pub struct HealReport {
     pub updated: Vec<&'static str>,
     /// a lane was using it (or the package manager was busy): skipped, never touched
     pub busy: Vec<&'static str>,
-    /// on-demand tools this pass may not touch
+    /// on-demand tools no lane has needed yet
     pub on_demand: Vec<&'static str>,
     /// the operator said no
     pub declined: Vec<&'static str>,
@@ -474,9 +478,14 @@ pub fn heal_pass(coord: &InstallCoord, targets: &[&'static ToolDef], opts: HealO
             out.log(Kind::Warn, 1, &format!("self-heal: hit its {}s time box after {} tool(s), stopping early for this pass", opts.budget.as_secs(), i));
             break;
         }
-        if !opts.policy.allows_tool(d.name) {
-            rep.on_demand.push(d.name);
-            continue;
+        // an on-demand tool is fetched by the first lane that needs it, and from then on kept up to date
+        let mut policy = opts.policy;
+        if !policy.allows_tool(d.name) {
+            if !coord.present(d.name) {
+                rep.on_demand.push(d.name);
+                continue;
+            }
+            policy.skip_on_demand = false;
         }
         if opts.ask_before_install && !coord.present(d.name) {
             let go = out.ask(Ask {
@@ -492,7 +501,7 @@ pub fn heal_pass(coord: &InstallCoord, targets: &[&'static ToolDef], opts: HealO
                 continue;
             }
         }
-        match coord.try_update_with(d.name, InstallPlan::Tool, opts.policy) {
+        match coord.try_update_with(d.name, InstallPlan::Tool, policy) {
             TryUpdate::Updated => rep.updated.push(d.name),
             TryUpdate::Busy => {
                 out.log(Kind::Skip, 2, &format!("self-heal: `{}` is in use by a lane, skipped this pass", d.name));
@@ -939,17 +948,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_unattended_pass_skips_on_demand_and_busy_tools() {
+    async fn the_unattended_pass_updates_what_is_here_and_skips_busy_tools() {
         let fake = Arc::new(FakeInstaller { present: true, ..FakeInstaller::default() });
         let coord = InstallCoord::with_installer(fake.clone());
         let lane = coord.use_tool("nmap").await;
         let targets: Vec<&'static ToolDef> = ["nmap", "ffuf", "wpscan", "git-dumper", "exiftool", "dnsx", "graftcp"].iter().map(|n| def(n)).collect();
         let rep = heal_pass(&coord, &targets, HealOpts::unattended(), &out_for_tests());
         assert_eq!(rep.busy, vec!["nmap"], "a tool a lane is using is never updated");
-        assert_eq!(rep.on_demand, vec!["wpscan", "git-dumper", "exiftool"]);
-        assert_eq!(rep.updated, vec!["ffuf", "graftcp"]);
+        assert!(rep.on_demand.is_empty(), "they're here, so they get updates like the rest");
+        assert_eq!(rep.updated, vec!["ffuf", "wpscan", "git-dumper", "exiftool", "graftcp"]);
         assert_eq!(rep.failed.len(), 1);
-        assert_eq!(*fake.updates.lock(), vec!["ffuf", "dnsx", "graftcp"]);
+        assert_eq!(*fake.updates.lock(), vec!["ffuf", "wpscan", "git-dumper", "exiftool", "dnsx", "graftcp"]);
         drop(lane);
         let rep = heal_pass(&coord, &[def("nmap")], HealOpts::unattended(), &out_for_tests());
         assert_eq!(rep.updated, vec!["nmap"]);
@@ -964,8 +973,8 @@ mod tests {
     }
 
     #[test]
-    fn the_attended_pass_still_leaves_on_demand_tools_alone() {
-        let fake = Arc::new(FakeInstaller { present: true, ..FakeInstaller::default() });
+    fn a_pass_never_fetches_an_on_demand_tool() {
+        let fake = Arc::new(FakeInstaller::default());
         let coord = InstallCoord::with_installer(fake.clone());
         let rep = heal_pass(&coord, &[def("wpscan"), def("nmap")], HealOpts::attended(true), &out_for_tests());
         assert_eq!(rep.on_demand, vec!["wpscan"]);

@@ -189,6 +189,7 @@ pub fn diagnose_failure(f: &Failure, probe: &dyn Probe) -> Option<Diagnosis> {
                 wordlist(f.argv, &low, probe),
                 no_record(d, err),
                 command_not_found(d, err),
+                unknown_option(d, f.argv, i, err),
             ];
             if let Some(found) = tool_rules.into_iter().flatten().next() {
                 return Some(found);
@@ -388,6 +389,18 @@ fn command_not_found(d: &'static ToolDef, err: &str) -> Option<Diagnosis> {
     Diagnosis::advice(format!("`{}` calls `{}`, which is not installed", d.name, missing))
 }
 
+/// The tool's own parser refused an option we passed (Go's flag, pflag, argparse, clap, getopt).
+fn unknown_option(d: &'static ToolDef, argv: &[String], i: usize, err: &str) -> Option<Diagnosis> {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"(?:flag provided but not defined: |unknown (?:long |shorthand )?flag:? |unrecognized arguments: |[Uu]nexpected argument |unrecognized option |unknown option:? |invalid option: )['\u{2018}]?(-{1,2}[A-Za-z0-9][A-Za-z0-9-]{0,40})").unwrap()
+    });
+    let option = re.captures(err)?.get(1)?.as_str();
+    // our own options only: the rest of stderr can hold the target's text
+    argv.iter().skip(i + 1).find(|a| a.split('=').next() == Some(option))?;
+    Diagnosis::fix(ic::Fix::Replace { tool: d.name, path: argv[i].clone().into(), option: option.to_string() }, format!("this `{}` doesn't take {}", d.name, option))
+}
+
 /// Advice only: nothing here is a fix, and nothing elevates.
 fn generic(name: &str, low: &str) -> Option<Diagnosis> {
     let has = |n: &str| low.contains(n);
@@ -470,7 +483,7 @@ pub fn apply_edits(tool: &str, argv: &[String], edits: &[ArgvEdit]) -> Result<Ed
 /// a non-fetch spec.
 pub fn retry_spec(tool: &str, spec: &SpawnSpec, fix: &ic::Fix) -> Option<SpawnSpec> {
     match fix {
-        ic::Fix::Install { .. } | ic::Fix::InstallDep { .. } => Some(spec.clone()),
+        ic::Fix::Install { .. } | ic::Fix::InstallDep { .. } | ic::Fix::Replace { .. } => Some(spec.clone()),
         ic::Fix::Edit(edits) => {
             let ed = apply_edits(tool, &spec.argv, edits).ok()?;
             let mut s = spec.clone();
@@ -657,6 +670,26 @@ mod tests {
     fn spec(dir: &Path, argv: &[&str], fetch: bool) -> SpawnSpec {
         let d = LaneDir::new(dir, 7, 12);
         SpawnSpec { argv: v(argv), engagement: 7, lane_run_id: 12, sandbox: fetch, cwd: None, dir: d, keep_root: false, env: vec![], timeout: Duration::from_secs(60) }
+    }
+
+    #[test]
+    fn a_refused_option_replaces_the_tool() {
+        let ask = |tool: &str, argv: &[&str], err: &str| {
+            let argv = v(argv);
+            let f = Failure { tool, argv: &argv, stderr_tail: err, end: End::Exited(Some(2)), class: RunClass::Scan, ran_as_root: false, can_elevate: false };
+            fix_of(diagnose_failure(&f, &FakeProbe::default()))
+        };
+        let replace = |tool: &'static str, path: &str, option: &str| Some(ic::Fix::Replace { tool, path: path.into(), option: option.into() });
+        let naabu = ["/usr/bin/naabu", "-host", "10.0.0.1", "-silent", "-duc", "-nc"];
+        assert_eq!(ask("naabu", &naabu, "flag provided but not defined: -duc\n"), replace("naabu", "/usr/bin/naabu", "-duc"));
+        let wrapped = ["/opt/graftcp", "--select_proxy_mode", "only_socks5", "/usr/bin/nxc", "smb", "10.0.0.1", "--generate-hosts-file", "x"];
+        assert_eq!(ask("netexec", &wrapped, "usage: nxc [-h]\nnxc: error: unrecognized arguments: --generate-hosts-file x"), replace("netexec", "/usr/bin/nxc", "--generate-hosts-file"));
+        assert_eq!(ask("feroxbuster", &["/usr/bin/feroxbuster", "--smart"], "error: unexpected argument '--smart' found"), replace("feroxbuster", "/usr/bin/feroxbuster", "--smart"));
+        assert_eq!(ask("gowitness", &["/usr/bin/gowitness", "scan", "--skip-html"], "Error: unknown flag: --skip-html"), replace("gowitness", "/usr/bin/gowitness", "--skip-html"));
+        assert_eq!(ask("wget", &["/usr/bin/wget", "--tries=1"], "wget: unrecognized option '--tries=1'"), replace("wget", "/usr/bin/wget", "--tries"));
+        // not one we passed: text from the target, or another program's
+        assert_eq!(ask("naabu", &naabu, "flag provided but not defined: -exec\n"), None);
+        assert_eq!(ask("naabu", &naabu, "unknown flag: -; rm -rf /"), None);
     }
 
     #[test]
