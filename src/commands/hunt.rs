@@ -15,6 +15,7 @@ use crate::lane::model::Mode;
 use crate::output::ReportFinisher;
 use crate::panes::{PaneOpts, Panes};
 use crate::sched::control::EngagementLock;
+use crate::sched::finisher::Finisher;
 use crate::sched::profile::Permits;
 use crate::sched::{Admission, Budgets, ScopeReload, Supervisor, SupervisorDeps, SupervisorOpts};
 use crate::scope::denylist::Denylist;
@@ -523,6 +524,7 @@ async fn hunt_async(o: HuntOpts, tty: bool, tui: bool) -> Result<i32, String> {
     }
 
     let (cmd_tx, cmd_rx) = mpsc::channel::<EngineCmd>(CMD_CHANNEL);
+    let finisher = Arc::new(ReportFinisher::new(store.clone()));
     let deps = SupervisorDeps {
         eng,
         mode,
@@ -536,7 +538,7 @@ async fn hunt_async(o: HuntOpts, tty: bool, tui: bool) -> Result<i32, String> {
         rings: hub.clone(),
         cmd_rx,
         cancel: cancel.clone(),
-        finisher: Arc::new(ReportFinisher::new(store.clone())),
+        finisher: finisher.clone(),
     };
     let seeds = if resumed.is_some() { Vec::new() } else { seed_facts(&seed, ui::now())? };
     if !offline && crate::heal::is_due(crate::heal::DEFAULT_INTERVAL_SECS) {
@@ -590,7 +592,7 @@ async fn hunt_async(o: HuntOpts, tty: bool, tui: bool) -> Result<i32, String> {
         if let Some(n) = notes.first() {
             opening.push(Feed::Notice { title: "NEW ENGAGEMENT".into(), body: n.clone() });
         }
-        let link = TuiLink { opening, store: store.clone(), eng, hub, sink: hunt_sink.clone(), plain: plain.clone(), panes: panes.clone(), procs: procs.clone(), cancel, log_dir: data_dir.join("logs") };
+        let link = TuiLink { opening, store: store.clone(), eng, hub, sink: hunt_sink.clone(), plain: plain.clone(), panes: panes.clone(), procs: procs.clone(), cancel, log_dir: data_dir.join("logs"), finisher };
         run_with_tui(link, supervisor, tui_opts, ev_rx, cmd_tx).await
     } else {
         drop(ev_rx);
@@ -688,8 +690,10 @@ fn debug_panic_injection(_procs: &Arc<ProcRegistry>) {}
 
 /// How long the engine gets to wind down after the TUI closes before it is told to quit, and
 /// then before it is cancelled outright.
-const ENGINE_GRACE: Duration = Duration::from_secs(30);
-const QUIT_GRACE: Duration = Duration::from_secs(15);
+const ENGINE_GRACE: Duration = Duration::from_secs(8);
+const QUIT_GRACE: Duration = Duration::from_secs(2);
+/// After the cancel: then the outputs are written from the store without the engine, and beskar ends.
+const CANCEL_GRACE: Duration = Duration::from_secs(4);
 /// How often the graph and map are rebuilt from the store while facts change.
 const GRAPH_EVERY: Duration = Duration::from_millis(1000);
 
@@ -806,13 +810,14 @@ struct TuiLink {
     procs: Arc<ProcRegistry>,
     cancel: CancellationToken,
     log_dir: PathBuf,
+    finisher: Arc<ReportFinisher>,
 }
 
 /// Run the hunt with the TUI: the supervisor starts once the TUI holds the terminal (plain sink on
 /// `TuiExit::NoTty`). After the TUI closes the engine gets `ENGINE_GRACE` to finish, then `Quit`, then a
-/// cancel.
+/// cancel, and `CANCEL_GRACE` later beskar leaves without it: whoever wants out gets out.
 async fn run_with_tui(link: TuiLink, supervisor: Supervisor, opts: TuiOpts, events: mpsc::Receiver<EngineEvent>, cmd_tx: mpsc::Sender<EngineCmd>) -> HuntEnd {
-    let TuiLink { opening, store, eng, hub, sink, plain, panes, procs, cancel, log_dir } = link;
+    let TuiLink { opening, store, eng, hub, sink, plain, panes, procs, cancel, log_dir, finisher } = link;
     let (ready_tx, ready_rx) = oneshot::channel::<()>();
     let (started_tx, started_rx) = oneshot::channel::<bool>();
     let mut sup = {
@@ -897,7 +902,17 @@ async fn run_with_tui(link: TuiLink, supervisor: Supervisor, opts: TuiOpts, even
                 Err(_) => {
                     cancelled_hard = true;
                     cancel.cancel();
-                    sup.await.unwrap_or_else(|e| cancelled_info(eng, &e.to_string()))
+                    match tokio::time::timeout(CANCEL_GRACE, &mut sup).await {
+                        Ok(r) => r.unwrap_or_else(|e| cancelled_info(eng, &e.to_string())),
+                        Err(_) => {
+                            sup.abort();
+                            let mut info = cancelled_info(eng, "it did not stop in time");
+                            if let Ok(Ok(o)) = tokio::time::timeout(CANCEL_GRACE, finisher.finish(eng, &info.status)).await {
+                                info.outputs = o.report_md.into_iter().chain(o.wbird_json).collect();
+                            }
+                            info
+                        }
+                    }
                 }
             }
         }

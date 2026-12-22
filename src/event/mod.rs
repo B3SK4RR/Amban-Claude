@@ -51,6 +51,8 @@ pub enum EngineEvent {
     ReadyForWbird { subject: String, reason: String },
     ApprovalNeeded { id: i64, kind: ApprovalKind, summary: String, evidence: String, argv: Option<Vec<String>> },
     ApprovalResolved { id: i64, approved: bool },
+    /// nobody needs to answer it any more
+    ApprovalWithdrawn { id: i64 },
     HostsFileChanged { engagement: i64, added: Vec<(IpAddr, String)>, removed: Vec<String>, conflicts: Vec<(String, String)> },
     CapReached { kind: String, held: u32 },
     Quiescent { pending: u32 },

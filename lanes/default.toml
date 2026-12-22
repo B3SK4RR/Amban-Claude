@@ -968,11 +968,10 @@ emits = ["hostname"]
 
 [[lane]]
 id = "subdomain-crtsh"
-why = "Names from certificate transparency (crt.sh) for a public domain; evidence for scope"
+why = "Names from certificate transparency (crt.sh) for a public domain of the target"
 tags = ["osint", "subdomain"]
 when = { fact = "domain", attrs = [{ attr = "kind", eq = "public" }] }
 modes = ["loud", "stealth"]
-evidence = true
 target = "none"
 egress = "target_osint"
 needs_network = true

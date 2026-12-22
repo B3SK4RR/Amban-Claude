@@ -393,6 +393,20 @@ impl StoreHandle {
         .await
     }
 
+    /// Close these pending approvals as `Resolved`, in one go.
+    pub async fn approvals_resolve(&self, ids: Vec<i64>) -> Result<()> {
+        self.write(move |c| {
+            let state: &'static str = ApprovalState::Resolved.into();
+            let t = now();
+            let mut st = c.prepare_cached("UPDATE approvals SET state=?2, decided=?3 WHERE id=?1 AND state='pending'")?;
+            for id in ids {
+                st.execute(rusqlite::params![id, state, t])?;
+            }
+            Ok(())
+        })
+        .await
+    }
+
     pub async fn bump_lesson(&self, l: LessonHit) -> Result<()> {
         self.write(move |c| {
             let (h, i, n) = match l.class {

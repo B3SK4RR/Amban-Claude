@@ -29,7 +29,7 @@ use crate::lane::model::{Artifact, ConcurrencyClass, Egress, Lane, LaneSet, Mode
 use crate::lane::render::{self, RenderCtx, RenderError, Rendered};
 use crate::lane::trigger::{self, EvalCtx};
 use crate::net::gate::{self, Allowed, Gate};
-use crate::scope::classify::{approval_kind, EndpointQuery, EndpointVerdict};
+use crate::scope::classify::{Ctx, EndpointQuery, EndpointVerdict};
 use crate::scope::hosts::{HostsHandle, HostsOutcome, HostsReq, Rejection};
 use crate::scope::{OperatorEnv, ScopeChange, ScopeConfig, ScopeDecision, ScopeEngine, ScopeEntry, ScopeSources};
 use admission::{Admit, Pacing, PermitSet, SCAN_WINDOW};
@@ -289,10 +289,23 @@ struct Running {
 /// What a pending approval that is not a parked lane decides.
 #[derive(Clone, Debug)]
 enum Asked {
-    Scope { subject: Subject },
+    Scope { kind: ApprovalKind, subject: Subject },
     Hosts { name: String, ip: IpAddr, fact_id: i64 },
     Cap(CapKind),
 }
+
+/// One scope question to put to the operator.
+struct Question {
+    kind: ApprovalKind,
+    subject: Subject,
+    reason: String,
+    /// the fact that raised it
+    fact_id: i64,
+}
+
+/// At most this many scope questions wait for an answer at once. The next ones come as these are
+/// answered, and the report lists everything nobody was asked about.
+pub const MAX_SCOPE_QUESTIONS: usize = 20;
 
 /// Claims or facts held behind one cap approval.
 #[derive(Debug, Default)]
@@ -375,6 +388,8 @@ pub struct Supervisor {
     internal: JoinSet<(ReadyInstance, Result<Vec<crate::llm::Suggestion>, String>)>,
     asked: HashMap<i64, Asked>,
     scope_asked: HashSet<(ApprovalKind, Subject)>,
+    /// facts whose question waits for room under [`MAX_SCOPE_QUESTIONS`]
+    scope_waiting: BTreeSet<i64>,
     held: HashMap<CapKind, Held>,
     budget_use: BudgetUse,
     /// lane run id → instance key (`for_each` elements, LLM suggestions)
@@ -400,6 +415,8 @@ pub struct Supervisor {
     tally_sent: Tally,
     budget_out: bool,
     op_cancelled: bool,
+    /// the hunt is ending: what still comes in is stored, and nothing new starts from it
+    closing: bool,
     quiescent_sent: bool,
     cmd_closed: bool,
     started: Option<Instant>,
@@ -441,6 +458,7 @@ impl Supervisor {
             internal: JoinSet::new(),
             asked: HashMap::new(),
             scope_asked: HashSet::new(),
+            scope_waiting: BTreeSet::new(),
             held: HashMap::new(),
             budget_use: BudgetUse::default(),
             keys: HashMap::new(),
@@ -457,6 +475,7 @@ impl Supervisor {
             tally_sent: Tally::default(),
             budget_out: false,
             op_cancelled: false,
+            closing: false,
             quiescent_sent: false,
             cmd_closed: false,
             started: None,
@@ -693,6 +712,7 @@ impl Supervisor {
 
     async fn shutdown(&mut self, end: End, t0: std::time::Instant) -> DoneInfo {
         let work_left = !self.ready.is_empty() || !self.joinset.is_empty() || !self.batches.is_empty();
+        self.closing = true;
         if !self.joinset.is_empty() {
             let why = match end {
                 End::Finish => "finish",
@@ -715,6 +735,8 @@ impl Supervisor {
                 self.opts.procs.kill_all();
                 self.joinset.abort_all();
                 while let Some(res) = self.joinset.join_next_with_id().await {
+                    // the time is up: the state is kept, and a resume runs the lane again
+                    let res = res.map(|(tid, o)| (tid, LaneOutcome { facts: Vec::new(), state: LaneState::Cancelled, reason: "shutdown".into(), fix: None, ..o }));
                     self.on_join(res).await;
                 }
             }
@@ -763,7 +785,8 @@ impl Supervisor {
         let resumed = !self.index.is_empty();
         let decided = self.replay_decided().await;
         // pending approvals that are not lane runs
-        let open = self.store.open_approvals(self.eng).await.unwrap_or_default();
+        let mut open = self.store.open_approvals(self.eng).await.unwrap_or_default();
+        self.drop_pointless_questions(&mut open).await;
         for a in &open {
             if a.lane_run_id.is_some() {
                 continue;
@@ -785,7 +808,7 @@ impl Supervisor {
                 k => {
                     if let Some(subject) = a.batch_key.as_deref().and_then(|b| b.strip_prefix("scope:")).and_then(parse_subject) {
                         self.scope_asked.insert((k, subject.clone()));
-                        self.asked.insert(a.id, Asked::Scope { subject });
+                        self.asked.insert(a.id, Asked::Scope { kind: k, subject });
                     }
                 }
             }
@@ -868,6 +891,11 @@ impl Supervisor {
         // re-classify everything (scope may have changed), then the re-runnable rows, then every
         // fact once more: claims are idempotent, so this only adds what a crash lost
         self.process(Vec::new(), true).await;
+        if resumed {
+            // a question that was dropped above may still stand for its whole domain
+            let left: Vec<i64> = self.index.iter().filter(|f| f.rec.scope != ScopeStatus::InScope && !f.recalled()).map(|f| f.id).collect();
+            self.ask_scope(left).await;
+        }
         self.finish_state(&declined, LaneState::Declined, "declined", 0.0).await;
         for (inst, from) in regate {
             self.emit_state(inst.lane_run_id, LaneState::Pending, "resumed", 0.0).await;
@@ -1097,6 +1125,10 @@ impl Supervisor {
                     self.sink.emit(ev).await;
                 }
             }
+            // on the way out nothing new starts; a resume derives and claims from what is stored
+            if self.closing {
+                return out;
+            }
             // derivations, then /etc/hosts, before any claim
             let mut changed: BTreeSet<i64> = touched.iter().copied().collect();
             changed.extend(flipped.iter().copied());
@@ -1155,49 +1187,69 @@ impl Supervisor {
         ask.extend(changes.iter().filter(|c| c.to.status != ScopeStatus::InScope && c.to.status != c.from).map(|c| c.fact_id));
         ask.sort_unstable();
         ask.dedup();
-        for id in ask {
-            self.ask_scope(id).await;
-        }
-        if full {
-            self.push_hosts_policy().await;
-        }
+        // answered by evidence first: that makes room for the next question
         if !changes.is_empty() {
             self.resolve_stale_scope().await;
+        }
+        ask.extend(std::mem::take(&mut self.scope_waiting));
+        self.ask_scope(ask).await;
+        if full {
+            self.push_hosts_policy().await;
         }
         flipped
     }
 
     /// A scope approval whose subject has since become InScope on its own (observed-on binding,
-    /// reload, new evidence) asks for nothing any more. It is closed as resolved, so a finished hunt
-    /// does not wait on it. Nobody approved it: a resume decides again from the scope and the evidence.
+    /// reload, new evidence), or turned out to be somebody else's, asks for nothing any more. It is closed
+    /// as resolved, so a finished hunt does not wait on it. Nobody answered it: a resume decides again from
+    /// the scope and the evidence.
     async fn resolve_stale_scope(&mut self) {
-        let stale: Vec<(i64, Subject)> = {
+        let stale: Vec<(i64, bool)> = {
             let ctx = self.scope.ctx(&self.index);
             self.asked
                 .iter()
                 .filter_map(|(id, a)| match a {
-                    Asked::Scope { subject } => {
-                        let d = match subject {
-                            Subject::Ip(ip) => ctx.classify_ip(*ip),
-                            Subject::Name(n) => ctx.classify_name(n, false),
-                            Subject::Domain(n) => ctx.classify_name(n, true),
-                            Subject::Cert(_) => return None,
-                        };
-                        (d.status == ScopeStatus::InScope).then(|| (*id, subject.clone()))
-                    }
+                    Asked::Scope { kind, subject } => settled(&ctx, *kind, subject).map(|in_scope| (*id, in_scope)),
                     _ => None,
                 })
                 .collect()
         };
-        for (id, subject) in stale {
+        if stale.is_empty() {
+            return;
+        }
+        let ids: Vec<i64> = stale.iter().map(|(id, _)| *id).collect();
+        if let Err(e) = self.store.approvals_resolve(ids).await {
+            tracing::warn!(error = %e, "closing scope approvals");
+            return;
+        }
+        for (id, in_scope) in stale {
             self.asked.remove(&id);
-            match self.store.approval_close(id, crate::fact::store::ApprovalState::Resolved).await {
-                Ok(row) if row.state == crate::fact::store::ApprovalState::Resolved => {
-                    tracing::info!(approval = id, subject = %subject_str(&subject), "scope approval resolved: the subject is in scope now");
-                    self.sink.emit(EngineEvent::ApprovalResolved { id, approved: true }).await;
-                }
-                Ok(_) => {}
-                Err(e) => tracing::warn!(error = %e, "approval #{}", id),
+            tracing::info!(approval = id, in_scope, "scope approval settled by evidence");
+            self.sink.emit(if in_scope { EngineEvent::ApprovalResolved { id, approved: true } } else { EngineEvent::ApprovalWithdrawn { id } }).await;
+        }
+    }
+
+    /// Before a resumed hunt shows its open questions: close the ones it would not ask today.
+    async fn drop_pointless_questions(&mut self, open: &mut Vec<crate::fact::store::ApprovalRow>) {
+        if open.iter().all(|a| a.lane_run_id.is_some()) {
+            return;
+        }
+        self.scope.refresh_org(&self.index);
+        let ctx = self.scope.ctx(&self.index);
+        let mut kept: HashSet<Subject> = HashSet::new();
+        let (keep, drop): (Vec<_>, Vec<_>) = std::mem::take(open).into_iter().partition(|a| {
+            let Some(key) = a.batch_key.as_deref().filter(|_| a.lane_run_id.is_none()) else { return true };
+            if let Some(ip) = key.strip_prefix("probe:").and_then(|x| x.parse::<IpAddr>().ok()) {
+                return ctx.question(FactKind::Host, &Subject::Ip(ip), &ctx.classify_ip(ip)).is_some();
+            }
+            let Some(s) = key.strip_prefix("scope:").and_then(parse_subject) else { return true };
+            settled(&ctx, a.kind, &s).is_none() && kept.len() < MAX_SCOPE_QUESTIONS && kept.insert(s)
+        });
+        *open = keep;
+        if !drop.is_empty() {
+            tracing::info!(dropped = drop.len(), "open questions this version would not ask");
+            if let Err(e) = self.store.approvals_resolve(drop.iter().map(|a| a.id).collect()).await {
+                tracing::warn!(error = %e, "closing scope approvals");
             }
         }
     }
@@ -1222,11 +1274,7 @@ impl Supervisor {
         let mut flipped = Vec::new();
         let mut downgrade = false;
         for c in changes {
-            if let Some(mut f) = self.index.get(c.fact_id).cloned() {
-                f.rec.scope = c.to.status;
-                f.scope_reason = c.to.reason.clone();
-                self.index.insert(f);
-            }
+            self.index.set_scope(c.fact_id, c.to.status, c.to.reason.clone());
             if !new_ids.contains(&c.fact_id) && c.from != c.to.status {
                 self.sink.emit(EngineEvent::ScopeChanged { fact_id: c.fact_id, from: c.from, to: c.to.status, reason: c.to.reason.clone() }).await;
             }
@@ -1262,8 +1310,7 @@ impl Supervisor {
     }
 
     /// The subjects that keep a non-InScope fact from firing, with their decision.
-    fn blocking(&self, f: &StoredFact) -> Vec<(Subject, ScopeDecision, FactKind)> {
-        let ctx = self.scope.ctx(&self.index);
+    fn blocking(ctx: &Ctx<'_>, f: &StoredFact) -> Vec<(Subject, ScopeDecision, FactKind)> {
         let mut out = Vec::new();
         let pair = |name: &str, ip: IpAddr, out: &mut Vec<(Subject, ScopeDecision, FactKind)>| {
             let n = ctx.classify_name(name, false);
@@ -1295,34 +1342,42 @@ impl Supervisor {
         out
     }
 
-    /// Open the per-item scope approval(s) a non-InScope fact needs, one per subject.
-    async fn ask_scope(&mut self, fact_id: i64) {
-        let Some(f) = self.index.get(fact_id).cloned() else { return };
-        if f.rec.scope == ScopeStatus::InScope {
+    /// Open the scope approvals these non-InScope facts need, one per subject, while there is room.
+    async fn ask_scope(&mut self, facts: Vec<i64>) {
+        if facts.is_empty() {
             return;
         }
-        for (subject, d, kind) in self.blocking(&f) {
-            let Some(akind) = approval_kind(kind, &d) else { continue };
-            // an SRV owner name or a single label (NetBIOS `IRONCLAD`, `WORKGROUP`) is not a name anyone
-            // can bring into scope: no approval for it
-            if let Subject::Name(n) | Subject::Domain(n) = &subject {
-                if crate::scope::classify::never_ask_about(n) {
-                    continue;
+        let questions: Vec<Question> = {
+            let ctx = self.scope.ctx(&self.index);
+            let mut seen: HashSet<(ApprovalKind, Subject)> = HashSet::new();
+            let mut out = Vec::new();
+            for f in facts.into_iter().filter_map(|id| self.index.get(id)).filter(|f| f.rec.scope != ScopeStatus::InScope) {
+                for (subject, d, kind) in Self::blocking(&ctx, f) {
+                    let Some((kind, subject)) = ctx.question(kind, &subject, &d) else { continue };
+                    let key = (kind, subject);
+                    if self.scope_asked.contains(&key) || seen.contains(&key) {
+                        continue;
+                    }
+                    out.push(Question { kind, subject: key.1.clone(), reason: d.reason, fact_id: f.id });
+                    seen.insert(key);
                 }
             }
-            // an approved third party does not ask again
-            if d.reason.starts_with(crate::scope::classify::APPROVED) {
+            out
+        };
+        let mut room = MAX_SCOPE_QUESTIONS.saturating_sub(self.asked.values().filter(|a| matches!(a, Asked::Scope { .. })).count());
+        for Question { kind: akind, subject, reason, fact_id } in questions {
+            if room == 0 {
+                self.scope_waiting.insert(fact_id);
                 continue;
             }
-            if !self.scope_asked.insert((akind, subject.clone())) {
-                continue;
-            }
-            let rep = representative(&self.index, &subject).unwrap_or(f.id);
-            let line = format!("{} {} ({})", scope_verb(akind), subject_str(&subject), d.reason);
-            let evidence = format!("{}: {}", <&'static str>::from(f.rec.fact.kind()), summary_of(&self.index, rep).unwrap_or_else(|| summary(&f.rec.fact)));
+            self.scope_asked.insert((akind, subject.clone()));
+            let rep = representative(&self.index, &subject).unwrap_or(fact_id);
+            let line = format!("{} {} ({})", scope_verb(akind), subject_str(&subject), reason);
+            let evidence = self.index.get(rep).map(|f| format!("{}: {}", <&'static str>::from(f.rec.fact.kind()), summary(&f.rec.fact))).unwrap_or_default();
             let a = NewApproval { eng: self.eng, kind: akind, fact_id: Some(rep), lane_run_id: None, batch_key: Some(format!("scope:{}", subject)), summary: line.clone(), evidence: evidence.clone(), argv: None };
             if let Some(id) = self.open_approval(a).await {
-                self.asked.insert(id, Asked::Scope { subject });
+                room -= 1;
+                self.asked.insert(id, Asked::Scope { kind: akind, subject });
                 if self.announced.insert(id) {
                     self.sink.emit(EngineEvent::ApprovalNeeded { id, kind: akind, summary: line, evidence, argv: None }).await;
                 }
@@ -1382,6 +1437,7 @@ impl Supervisor {
             self.hosts_outcomes.retain(|_, o| !matches!(o, HostsOutcome::Rejected(Rejection::NotSeedOrg | Rejection::NotInScope)));
         }
         let mut want: Vec<(String, IpAddr, i64)> = Vec::new();
+        let mut wanted: HashSet<(String, IpAddr)> = HashSet::new();
         for id in changed {
             let Some(f) = self.index.get(*id) else { continue };
             if f.rec.scope != ScopeStatus::InScope {
@@ -1391,8 +1447,9 @@ impl Supervisor {
                 if !matches!(f.rec.fact, Fact::Resolution(_) | Fact::Vhost(_) | Fact::WebRoot(_)) {
                     continue;
                 }
-                if !self.hosts_outcomes.contains_key(&(name.clone(), ip)) && !want.iter().any(|(n, i, _)| *n == name && *i == ip) {
-                    want.push((name, ip, f.id));
+                let key = (name, ip);
+                if !self.hosts_outcomes.contains_key(&key) && wanted.insert(key.clone()) {
+                    want.push((key.0, key.1, f.id));
                 }
             }
         }
@@ -1423,8 +1480,7 @@ impl Supervisor {
             }
         }
         // WebRoot.reach follows the outcome; the scheduler's write wins the merge
-        let roots: Vec<StoredFact> = if changed.is_empty() { Vec::new() } else { self.index.of_kind(FactKind::WebRoot).into_iter().cloned().collect() };
-        for f in roots {
+        for f in self.index.each(FactKind::WebRoot).filter(|_| !changed.is_empty()) {
             let Fact::WebRoot(w) = &f.rec.fact else { continue };
             let Some(name) = w.hostname.as_deref().filter(|h| !h.is_empty()) else { continue };
             let name = crate::fact::identity::name(name);
@@ -1691,6 +1747,15 @@ impl Supervisor {
                     EndpointVerdict::Admit { .. } => {}
                     EndpointVerdict::Park { failing } => {
                         let ip = failing[0].0;
+                        if self.scope.ctx(&self.index).question(FactKind::Host, &Subject::Ip(ip), &failing[0].1).is_none() {
+                            self.finish_state(&[inst], LaneState::Skipped, "nothing ties the address to the target", 0.0).await;
+                            return;
+                        }
+                        let probes = self.parked.values().filter(|p| self.lanes.get(&p.inst.lane_id).is_some_and(|l| crate::lane::loader::is_evidence_probe(&l.id))).count();
+                        if probes >= MAX_SCOPE_QUESTIONS {
+                            self.finish_state(&[inst], LaneState::Skipped, "enough probe questions are open", 0.0).await;
+                            return;
+                        }
                         let summary = format!("let evidence probes touch candidate {}", ip);
                         let evidence = format!("{} connects to {} ({:?}, {}) to read its own certificate; approving covers every probe on it", lane.id, ip, failing[0].1.status, failing[0].1.reason);
                         let a = NewApproval {
@@ -2771,7 +2836,7 @@ impl Supervisor {
             return;
         }
         match self.asked.remove(&id) {
-            Some(Asked::Scope { subject }) => {
+            Some(Asked::Scope { subject, .. }) => {
                 self.scope_decide(row.kind, &subject, approved);
                 self.process(Vec::new(), true).await;
             }
@@ -2843,9 +2908,9 @@ impl Supervisor {
         let changes = self.scope.reload(cfg, env, &self.index);
         let none = BTreeSet::new();
         let flipped = self.apply_changes(&changes, &none).await;
-        for c in changes.iter().filter(|c| c.to.status != ScopeStatus::InScope && c.to.status != c.from) {
-            self.ask_scope(c.fact_id).await;
-        }
+        self.resolve_stale_scope().await;
+        let ask = changes.iter().filter(|c| c.to.status != ScopeStatus::InScope && c.to.status != c.from).map(|c| c.fact_id).collect();
+        self.ask_scope(ask).await;
         self.push_hosts_policy().await;
         // derivations and triggers for what came into scope
         self.process_flipped(flipped).await;
@@ -3131,6 +3196,26 @@ fn subject_target(f: &Fact) -> String {
 }
 
 /// The fact a scope approval hangs on for a subject: its Host, Hostname or Domain fact.
+/// Does the question about `subject` still stand? `Some(true)`: it is in scope now. `Some(false)`: it is
+/// not asked any more, or it is asked for its whole domain instead.
+fn settled(ctx: &Ctx<'_>, asked: ApprovalKind, subject: &Subject) -> Option<bool> {
+    let (d, kind) = match subject {
+        // a network waits for its key press, whatever becomes of its addresses
+        _ if asked == ApprovalKind::ScopeNetwork => return None,
+        Subject::Ip(ip) => (ctx.classify_ip(*ip), FactKind::Host),
+        Subject::Name(n) => (ctx.classify_name(n, false), FactKind::Hostname),
+        Subject::Domain(n) => (ctx.classify_name(n, true), FactKind::Domain),
+        Subject::Cert(_) => return None,
+    };
+    if d.status == ScopeStatus::InScope {
+        return Some(true);
+    }
+    match ctx.question(kind, subject, &d) {
+        Some((_, s)) if s == *subject => None,
+        _ => Some(false),
+    }
+}
+
 fn representative(index: &FactIndex, s: &Subject) -> Option<i64> {
     let probe = match s {
         Subject::Ip(ip) => Fact::Host(Host { ip: *ip, provider: None, cdn: false }),
@@ -3139,10 +3224,6 @@ fn representative(index: &FactIndex, s: &Subject) -> Option<i64> {
         Subject::Cert(_) => return None,
     };
     index.find(probe.kind(), &probe.identity()).map(|f| f.id)
-}
-
-fn summary_of(index: &FactIndex, id: i64) -> Option<String> {
-    index.get(id).map(|f| summary(&f.rec.fact))
 }
 
 fn scope_verb(k: ApprovalKind) -> &'static str {
@@ -4399,7 +4480,7 @@ emits = ["cert"]
             let (sup, t) = build(s, move |o| {
                 o.evidence_probes = probes;
                 o.seeds = vec![
-                    rec(hostname("other.example.org", HostnameSource::Passive), 1),
+                    rec(hostname("other.example.org", HostnameSource::CertSan), 1),
                     rec(hostname("x.bad.example.org", HostnameSource::Passive), 1),
                     rec(hostname("shop.cloudfront.net", HostnameSource::Passive), 1),
                     rec(host("10.10.10.9"), 1),
@@ -4907,16 +4988,86 @@ emits = ["cred"]
         .await;
         let a = approvals(&t).await;
         let keys: Vec<String> = a.iter().filter_map(|x| x.2.clone()).collect();
-        assert!(keys.iter().any(|k| k == "scope:name:www.box.htb"), "{:?}", keys);
+        assert!(keys.iter().any(|k| k == "scope:domain:box.htb"), "{:?}", keys);
         for odd in ["ironclad", "workgroup", "_ldap"] {
             assert!(!keys.iter().any(|k| k.contains(odd)), "{} must not be asked about: {:?}", odd, keys);
         }
         // the box redirects to www.box.htb: the name is observed on the in-scope seed
         sup.process(vec![rec(Fact::Resolution(Resolution { name: "www.box.htb".into(), ip: ip(BOX), via: ResolveVia::Observed(HostnameSource::Redirect) }), 1)], false).await;
         let a = approvals(&t).await;
-        let www = a.iter().find(|x| x.2.as_deref() == Some("scope:name:www.box.htb")).unwrap();
+        let www = a.iter().find(|x| x.2.as_deref() == Some("scope:domain:box.htb")).unwrap();
         assert_eq!(www.1, ApprovalState::Resolved, "closed once the name is in scope, and nobody approved it");
         assert_eq!(sup.pending_approvals().await, 0);
+    }
+
+    /// A page on the target links one site of another company, whose own records and certificate log
+    /// name thousands of hosts.
+    fn linked_site(names: usize) -> Vec<FactRecord> {
+        let mut v = vec![
+            rec(host(BOX), 0),
+            rec(hostname("www.big-campus.edu", HostnameSource::Body), 1),
+            rec(Fact::Domain(Domain { name: "big-campus.edu".into(), kind: DomainKind::Public }), 1),
+            rec(Fact::DnsRecord(DnsRecord { name: "big-campus.edu".into(), rtype: RType::Ns, value: "ns1.big-campus.edu".into() }), 2),
+            rec(hostname("ns1.big-campus.edu", HostnameSource::DnsAnswer), 2),
+        ];
+        v.extend((0..names).map(|i| rec(hostname(&format!("h{}.big-campus.edu", i), HostnameSource::Passive), 2)));
+        v
+    }
+
+    /// An engagement from a version that asked name by name: a resume closes those questions before
+    /// anyone sees them, and asks what is left once per domain.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_resume_drops_thousands_of_old_questions() {
+        const N: usize = 10_000;
+        let (mut sup, t) = build(Setup::new(NO_LANES, Arc::new(|_, _| Canned::default())), |_| {}).await;
+        sup.process(linked_site(N), false).await;
+        sup.process((0..3).map(|i| rec(hostname(&format!("s{}.sister.htb", i), HostnameSource::Redirect), 1)).collect(), false).await;
+        drop(sup);
+        let T { dir, store, eng, .. } = t;
+        store
+            .write(move |c| {
+                c.execute("DELETE FROM approvals", [])?;
+                let names = (0..N).map(|i| format!("h{}.big-campus.edu", i)).chain((0..3).map(|i| format!("s{}.sister.htb", i)));
+                for n in names {
+                    c.execute(
+                        "INSERT INTO approvals(engagement_id,kind,batch_key,summary,evidence,state,created) VALUES(?1,'scope_unlinked',?2,?3,'',?4,1)",
+                        rusqlite::params![eng, format!("scope:name:{}", n), format!("bring into scope: {} (unlinked)", n), "pending"],
+                    )?;
+                }
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let (sup, t) = build_on(Setup::new(NO_LANES, Arc::new(|_, _| Canned::default())), dir, store, eng, |_| {}).await;
+        run(sup).await;
+        let shown = t.sink.count(|e| matches!(e, EngineEvent::ApprovalNeeded { .. }));
+        let open: Vec<String> = approvals(&t).await.into_iter().filter(|a| a.1 == ApprovalState::Pending).filter_map(|a| a.2).collect();
+        assert_eq!((shown, open), (1, vec!["scope:domain:sister.htb".to_string()]));
+    }
+
+    /// Lots of real questions at once: a handful is asked, and the next ones come as those are answered.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn scope_questions_never_pile_up() {
+        let (mut sup, t) = build(Setup::new(NO_LANES, Arc::new(|_, _| Canned::default())), |_| {}).await;
+        sup.process((0..200).map(|i| rec(hostname(&format!("www.d{}.htb", i), HostnameSource::Redirect), 1)).collect(), false).await;
+        let open = |v: Vec<(ApprovalKind, ApprovalState, Option<String>)>| v.into_iter().filter(|a| a.1 == ApprovalState::Pending).count();
+        assert_eq!(open(approvals(&t).await), MAX_SCOPE_QUESTIONS);
+        let first = t.store.open_approvals(t.eng).await.unwrap()[0].id;
+        sup.decide(first, false).await;
+        assert_eq!(open(approvals(&t).await), MAX_SCOPE_QUESTIONS, "the answered one makes room for the next");
+        assert_eq!(approvals(&t).await.len(), MAX_SCOPE_QUESTIONS + 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_linked_site_with_thousands_of_names_asks_nothing_and_stays_quick() {
+        let (mut sup, t) = build(Setup::new(NO_LANES, Arc::new(|_, _| Canned::default())), |_| {}).await;
+        sup.process(linked_site(10_000), false).await;
+        sup.process((0..200u32).map(|i| rec(Fact::Resolution(Resolution { name: format!("h{}.big-campus.edu", i), ip: ip(&format!("203.0.113.{}", i + 1)), via: ResolveVia::SystemDns }), 3)).collect(), false).await;
+        let t0 = std::time::Instant::now();
+        sup.process(vec![rec(Fact::Ownership(Ownership { subject: "203.0.113.1".into(), source: OwnSource::Rdap, org: Some("Big Campus".into()), asn: None, netblock: None }), 3)], false).await;
+        assert!(t0.elapsed() < Duration::from_secs(4), "one more fact took {:?}: some decision reads every fact again", t0.elapsed());
+        let asked: Vec<_> = approvals(&t).await;
+        assert!(asked.is_empty(), "{} questions, such as {:?}", asked.len(), &asked[..asked.len().min(3)]);
     }
 
     const BATCH: &str = r#"
@@ -5186,7 +5337,9 @@ emits = ["port"]
                 assert!(registry && matches!(bin.as_str(), "curl" | "whois"), "{}", line);
             }
         }
-        assert!(approvals(&t).await.iter().any(|(_, st, k)| *st == ApprovalState::Pending && k.as_deref() == Some(&format!("scope:ip:{}", OTHER))));
+        // one question for the site, not one per name and address
+        let asked: Vec<String> = approvals(&t).await.into_iter().filter(|a| a.1 == ApprovalState::Pending).filter_map(|a| a.2).collect();
+        assert_eq!(asked, ["scope:domain:other-bank.com"]);
     }
 
     /// A public name the box redirects to joins the org once the operator's DNS puts it on the box.

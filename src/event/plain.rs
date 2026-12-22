@@ -523,6 +523,10 @@ impl Renderer {
                     vec![self.line(1, None, Glyph::Meh, &format!("#{} declined. you passed.", id))]
                 }
             }
+            EngineEvent::ApprovalWithdrawn { id } => {
+                self.approvals.remove(id);
+                vec![self.line(1, None, Glyph::Info, &format!("#{} needs no answer any more", id))]
+            }
             EngineEvent::HostsFileChanged { added, removed, conflicts, .. } => {
                 if added.is_empty() && removed.is_empty() && conflicts.is_empty() {
                     return Vec::new();

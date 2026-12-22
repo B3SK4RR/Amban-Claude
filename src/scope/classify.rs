@@ -13,7 +13,7 @@ use crate::fact::{Confidence, FactIndex, StoredFact};
 use crate::lane::model::{ScopeReq, TargetKind};
 use crate::net::endpoints;
 use ipnet::IpNet;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
@@ -49,8 +49,35 @@ pub struct Ctx<'a> {
     pub index: &'a FactIndex,
     ip_memo: RefCell<HashMap<IpAddr, ScopeDecision>>,
     name_memo: RefCell<HashMap<(String, bool), ScopeDecision>>,
-    referenced_memo: RefCell<HashMap<String, bool>>,
+    zone_memo: RefCell<HashMap<String, Option<Reference>>>,
+    subsidiary_memo: RefCell<HashMap<String, Subsidiary>>,
+    /// ownership records that carry the org's own name or network
+    kin: OnceCell<Vec<Kin<'a>>>,
 }
+
+/// An ownership record that matches the org.
+struct Kin<'a> {
+    own: &'a crate::fact::model::Ownership,
+    /// the address it is about, when it is about one
+    ip: Option<IpAddr>,
+    /// its org is the registrant or netblock org of something seed-chained
+    registrant: bool,
+    /// its org names this org (a cert `O=` or an RDAP org)
+    named: bool,
+    asn: bool,
+}
+
+/// How a name that nothing ties to the target got here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Reference {
+    /// a page of the target links it, or a certificate log lists it
+    Linked,
+    /// only the DNS of some other site names it
+    ForeignDns,
+}
+
+/// Reason of a name or address somebody else's page or DNS leads to: never looked up, never asked about.
+pub const EXTERNAL_REFERENCE: &str = "external_reference";
 
 /// Reason of a link-only domain: PendingApproval so passive lanes (`dns-records`, `rdap-domain`,
 /// `subdomain-crtsh`; never a packet to the candidate's hosts) can collect evidence. No approval is
@@ -337,11 +364,44 @@ pub fn approval_kind(kind: FactKind, d: &ScopeDecision) -> Option<ApprovalKind> 
 
 impl<'a> Ctx<'a> {
     pub fn new(p: Parts<'a>, org: &'a OrgIdentity, chain: &'a OrgChain, index: &'a FactIndex) -> Ctx<'a> {
-        Ctx { p, org, chain, index, ip_memo: RefCell::default(), name_memo: RefCell::default(), referenced_memo: RefCell::default() }
+        Ctx { p, org, chain, index, ip_memo: RefCell::default(), name_memo: RefCell::default(), zone_memo: RefCell::default(), subsidiary_memo: RefCell::default(), kin: OnceCell::new() }
     }
 
     fn facts(&self, kind: FactKind) -> impl Iterator<Item = &'a StoredFact> {
-        self.index.of_kind(kind).into_iter()
+        self.index.each(kind)
+    }
+
+    /// The operator's question for a blocked subject, if there is one worth asking: what kind, and about
+    /// whom. A public name or address needs a tie to the target first, and a whole domain is asked about
+    /// once, not name by name.
+    pub fn question(&self, kind: FactKind, subject: &Subject, d: &ScopeDecision) -> Option<(ApprovalKind, Subject)> {
+        let ask = approval_kind(kind, d)?;
+        // an approved third party does not ask again
+        if d.reason.starts_with(APPROVED) {
+            return None;
+        }
+        let zone = |n: &str| Subject::Domain(registrable_domain(n).unwrap_or_else(|| n.to_string()));
+        match (ask, subject) {
+            // an SRV owner name or a single label (NetBIOS `IRONCLAD`, `WORKGROUP`) is not a name anyone can
+            // bring into scope
+            (_, Subject::Name(n) | Subject::Domain(n)) if never_ask_about(n) => None,
+            (ApprovalKind::ScopeThirdParty, Subject::Ip(ip)) if self.reference_ip(*ip).is_some() => None,
+            (ApprovalKind::ScopeThirdParty, Subject::Domain(n)) => Some((ask, Subject::Name(n.clone()))),
+            (ApprovalKind::ScopeSubsidiary, Subject::Name(n) | Subject::Domain(n)) => Some((ask, zone(n))),
+            (ApprovalKind::ScopeUnlinked, Subject::Ip(ip)) if !is_private(*ip) && self.named_by_others(*ip) => None,
+            (ApprovalKind::ScopeUnlinked, Subject::Name(n) | Subject::Domain(n)) => {
+                if d.reason.starts_with(LOOKALIKE) {
+                    Some((ask, zone(n)))
+                } else if self.seed_bound(n) {
+                    Some((ask, Subject::Name(n.clone())))
+                } else if !is_public_name(n) || self.target_names(n) {
+                    Some((ask, zone(n)))
+                } else {
+                    None
+                }
+            }
+            _ => Some((ask, subject.clone())),
+        }
     }
 
     /// Seed-bound: the name's registrable domain is the org's.
@@ -542,6 +602,13 @@ impl<'a> Ctx<'a> {
                 return overlay(dec(ScopeStatus::InScope, format!("explicit_name:{}", n)));
             }
         }
+        // 7'. a public address that only somebody else's names lead to. Where a linked domain itself lives,
+        // passive lookups may still show it is a subsidiary
+        match self.reference_ip(ip) {
+            Some(Reference::Linked) => return overlay(dec(ScopeStatus::PendingApproval, EXTERNAL_CANDIDATE)),
+            Some(Reference::ForeignDns) => return overlay(dec(ScopeStatus::OutOfScope, EXTERNAL_REFERENCE)),
+            None => {}
+        }
         // 8.
         overlay(dec(ScopeStatus::PendingApproval, "unlinked"))
     }
@@ -561,8 +628,8 @@ impl<'a> Ctx<'a> {
         }
         // an address the operator's own resolver gave for one of beskar's endpoints
         let hosts = endpoints::hosts();
-        self.facts(FactKind::Resolution).any(|f| match &f.rec.fact {
-            Fact::Resolution(r) => r.via == ResolveVia::SystemDns && r.ip.to_canonical() == ip && hosts.iter().any(|h| generic::under(&r.name.to_ascii_lowercase(), h)),
+        self.index.at_ip(FactKind::Resolution, ip).any(|f| match &f.rec.fact {
+            Fact::Resolution(r) => r.via == ResolveVia::SystemDns && hosts.iter().any(|h| generic::under(&r.name.to_ascii_lowercase(), h)),
             _ => false,
         })
     }
@@ -592,28 +659,26 @@ impl<'a> Ctx<'a> {
     }
 
     fn ip_named_by(&self, ip: IpAddr, bound: impl Fn(&str) -> bool) -> Option<String> {
-        for f in self.facts(FactKind::Resolution) {
+        for f in self.index.at_ip(FactKind::Resolution, ip) {
             if let Fact::Resolution(r) = &f.rec.fact {
                 let dns = matches!(r.via, ResolveVia::TargetDns | ResolveVia::SystemDns | ResolveVia::Operator | ResolveVia::HostsBlock);
-                if dns && r.ip.to_canonical() == ip && bound(&r.name) {
+                if dns && bound(&r.name) {
                     return Some(format!("dns:{}", r.name));
                 }
             }
         }
-        for f in self.facts(FactKind::DnsRecord) {
+        for f in self.index.at_ip(FactKind::DnsRecord, ip) {
             if let Fact::DnsRecord(d) = &f.rec.fact {
                 match d.rtype {
-                    RType::A | RType::Aaaa if d.value.trim().parse::<IpAddr>().ok().map(|a| a.to_canonical()) == Some(ip) && bound(&d.name) => {
-                        return Some(format!("dns:{}", d.name));
-                    }
-                    RType::Ptr if reverse_ip(&d.name) == Some(ip) && bound(&d.value) => return Some(format!("ptr:{}", d.value.trim_end_matches('.'))),
+                    RType::A | RType::Aaaa if bound(&d.name) => return Some(format!("dns:{}", d.name)),
+                    RType::Ptr if bound(&d.value) => return Some(format!("ptr:{}", d.value.trim_end_matches('.'))),
                     _ => {}
                 }
             }
         }
-        for f in self.facts(FactKind::Dc) {
+        for f in self.index.at_ip(FactKind::Dc, ip) {
             if let Fact::Dc(dc) = &f.rec.fact {
-                if dc.ip.to_canonical() == ip && !dc.srv_evidence.is_empty() && bound(&dc.domain) {
+                if !dc.srv_evidence.is_empty() && bound(&dc.domain) {
                     return Some(format!("ad:{}", dc.domain));
                 }
             }
@@ -623,21 +688,83 @@ impl<'a> Ctx<'a> {
 
     /// A public IP whose own Ownership (RDAP netblock org or non-cloud ASN) matches the org.
     fn ownership_link(&self, ip: IpAddr) -> Option<String> {
-        for f in self.facts(FactKind::Ownership) {
-            if let Fact::Ownership(o) = &f.rec.fact {
-                let about = o.subject.trim().parse::<IpAddr>().ok().map(|a| a.to_canonical()) == Some(ip) || o.netblock.is_some_and(|n| n.contains(&ip));
-                if !about {
-                    continue;
-                }
-                if let Some(org) = o.org.as_deref().filter(|org| self.org.has_org(org)) {
-                    return Some(format!("rdap:{}", generic::org_key(org)));
-                }
-                if let Some(a) = o.asn.filter(|a| !generic::is_generic_asn(*a) && self.org.asn_owners.contains(a)) {
-                    return Some(format!("asn:{}", a));
-                }
+        let k = self.kin().iter().find(|k| (k.named || k.asn) && (k.ip == Some(ip) || k.own.netblock.is_some_and(|n| n.contains(&ip))))?;
+        match (&k.own.org, k.own.asn) {
+            (Some(org), _) if k.named => Some(format!("rdap:{}", generic::org_key(org))),
+            (_, Some(a)) => Some(format!("asn:{}", a)),
+            _ => None,
+        }
+    }
+
+    /// The ownership records that match the org at all: a few, however many were looked up.
+    fn kin(&self) -> &[Kin<'a>] {
+        self.kin.get_or_init(|| {
+            self.facts(FactKind::Ownership)
+                .filter_map(|f| {
+                    let Fact::Ownership(own) = &f.rec.fact else { return None };
+                    let org = own.org.as_deref();
+                    let k = Kin {
+                        own,
+                        ip: own.subject.trim().parse::<IpAddr>().ok().map(|a| a.to_canonical()),
+                        registrant: org.is_some_and(|o| generic::is_evidence_org(o) && self.org.rdap_orgs.contains(&generic::org_key(o))),
+                        named: org.is_some_and(|o| self.org.has_org(o)),
+                        asn: own.asn.is_some_and(|a| !generic::is_generic_asn(a) && self.org.asn_owners.contains(&a)),
+                    };
+                    (k.registrant || k.named || k.asn).then_some(k)
+                })
+                .collect()
+        })
+    }
+
+    /// Names lead to this address and none of them is the target's: the question, if any, is about the
+    /// name's domain.
+    fn named_by_others(&self, ip: IpAddr) -> bool {
+        let named = self.index.at_ip(FactKind::Resolution, ip).next().is_some() || self.index.at_ip(FactKind::DnsRecord, ip).next().is_some();
+        named && self.ip_link(ip).or_else(|| self.explicit_link(ip)).is_none()
+    }
+
+    /// Does the target itself name something in the domain of this public name: a redirect, its
+    /// certificate, an NTLM, LDAP or SMB answer? The mail or DNS provider its zone points at does not count.
+    fn target_names(&self, n: &str) -> bool {
+        let Some(reg) = registrable_domain(n) else { return false };
+        self.index.under(FactKind::Hostname, &reg).any(|f| match &f.rec.fact {
+            Fact::Hostname(h) => h.via.iter().any(|s| {
+                !matches!(s, HostnameSource::Body | HostnameSource::Js | HostnameSource::Passive | HostnameSource::DnsAnswer | HostnameSource::Srv | HostnameSource::Ptr | HostnameSource::Confirmed)
+            }),
+            _ => false,
+        })
+    }
+
+    /// How a public address got here when every name on it is somebody else's. `None`: something ties it
+    /// to the target, or no name is known.
+    fn reference_ip(&self, ip: IpAddr) -> Option<Reference> {
+        if is_private(ip) {
+            return None;
+        }
+        let on = self.index.at_ip(FactKind::Resolution, ip).chain(self.index.at_ip(FactKind::DnsRecord, ip)).filter_map(|f| match &f.rec.fact {
+            Fact::Resolution(r) => Some(r.name.as_str()),
+            Fact::DnsRecord(d) if d.rtype == RType::Ptr => Some(d.value.as_str()),
+            Fact::DnsRecord(d) => Some(d.name.as_str()),
+            _ => None,
+        });
+        let mut out = None;
+        for name in on {
+            let n = canonical_name(name)?;
+            if self.seed_bound(&n) || self.explicit_name(&n) {
+                return None;
+            }
+            let apex = registrable_domain(&n).as_deref() == Some(n.as_str());
+            let r = match self.index.find(FactKind::Hostname, &n).map(|f| &f.rec.fact) {
+                Some(Fact::Hostname(h)) => self.reference(h)?,
+                _ => self.zone_reference(&registrable_domain(&n)?)?,
+            };
+            if apex && (r == Reference::Linked || self.zone_reference(&n) == Some(Reference::Linked)) {
+                out = Some(Reference::Linked);
+            } else {
+                out = out.or(Some(Reference::ForeignDns));
             }
         }
-        None
+        out
     }
 
     // -----------------------------------------------------------------------------------------
@@ -688,9 +815,9 @@ impl<'a> Ctx<'a> {
                 dec(ScopeStatus::OutOfScope, "declined")
             } else if self.p.approvals.approved.contains(&Subject::Name(n.to_string())) {
                 dec(ScopeStatus::ThirdParty, format!("{}:provider:{}", APPROVED, p))
-            } else if !self.seed_bound(n) && self.external_only(n, zone_like) && !self.carries_brand(n) {
+            } else if !self.seed_bound(n) && self.external(n, zone_like).is_some() && !self.carries_brand(n) {
                 // a JS library's own project page (`vega.github.io`) is a link like any other (6a')
-                dec(ScopeStatus::OutOfScope, "external_reference")
+                dec(ScopeStatus::OutOfScope, EXTERNAL_REFERENCE)
             } else {
                 dec(ScopeStatus::ThirdParty, format!("provider:{}", p))
             };
@@ -736,10 +863,11 @@ impl<'a> Ctx<'a> {
         if let Some(ip) = self.org_zone_on(n) {
             return dec(ScopeStatus::InScope, format!("{}:{}", ORG_ZONE_ON, ip));
         }
-        // 6a. referenced only by page/JS links. A seed-bound name never lands here; it waits for
-        // `dns-resolve`. A referenced domain is a subsidiary candidate: passive evidence only
-        if !self.seed_bound(n) && self.external_only(n, zone_like) {
-            if zone_like {
+        // 6a. only references lead here: page links, certificate logs, somebody else's DNS. A seed-bound
+        // name never lands here; it waits for `dns-resolve`. A linked domain is a subsidiary candidate:
+        // passive evidence only
+        if let Some(r) = self.external(n, zone_like).filter(|_| !self.seed_bound(n)) {
+            if zone_like && r == Reference::Linked {
                 return self.name_overlay(n, dec(ScopeStatus::PendingApproval, EXTERNAL_CANDIDATE));
             }
             // 6a'. a link to a name that looks like the org's brand needs one key press. Any other link stays
@@ -747,7 +875,7 @@ impl<'a> Ctx<'a> {
             if let Some(org) = self.lookalike(n) {
                 return self.name_overlay(n, dec(ScopeStatus::PendingApproval, format!("{}:{}", LOOKALIKE, org)));
             }
-            return self.name_overlay(n, dec(ScopeStatus::OutOfScope, "external_reference"));
+            return self.name_overlay(n, dec(ScopeStatus::OutOfScope, EXTERNAL_REFERENCE));
         }
         // 6b.
         self.name_overlay(n, dec(ScopeStatus::PendingApproval, "unlinked"))
@@ -765,20 +893,20 @@ impl<'a> Ctx<'a> {
             self.seed_bound(h) && ranges::ns_provider(h).is_none()
         };
         let same = |d: &str| d.trim().trim_end_matches('.').eq_ignore_ascii_case(n);
-        for f in self.facts(FactKind::Nameserver) {
+        for f in self.index.under(FactKind::Nameserver, n) {
             if let Fact::Nameserver(ns) = &f.rec.fact {
                 if same(&ns.domain) && ns.host.as_deref().is_none_or(ns_ok) && self.classify_ip(ns.ip).status == ScopeStatus::InScope {
                     return Some(ns.ip.to_canonical());
                 }
             }
         }
-        for f in self.facts(FactKind::DnsRecord) {
+        for f in self.index.under(FactKind::DnsRecord, n) {
             let Fact::DnsRecord(d) = &f.rec.fact else { continue };
             if d.rtype != RType::Ns || !same(&d.name) || !ns_ok(&d.value) {
                 continue;
             }
             let host = d.value.trim().trim_end_matches('.').to_ascii_lowercase();
-            for r in self.facts(FactKind::Resolution) {
+            for r in self.index.under(FactKind::Resolution, &host) {
                 if let Fact::Resolution(r) = &r.rec.fact {
                     let dns = matches!(r.via, ResolveVia::TargetDns | ResolveVia::SystemDns | ResolveVia::Operator | ResolveVia::HostsBlock);
                     if dns && r.name.trim_end_matches('.').eq_ignore_ascii_case(&host) && self.classify_ip(r.ip).status == ScopeStatus::InScope {
@@ -818,7 +946,7 @@ impl<'a> Ctx<'a> {
         if !matches!(self.subsidiary(reg), Subsidiary::Pass(_)) {
             return None;
         }
-        self.facts(FactKind::Resolution).find_map(|f| match &f.rec.fact {
+        self.index.under(FactKind::Resolution, n).find_map(|f| match &f.rec.fact {
             Fact::Resolution(r) if !is_link_via(r.via) => {
                 let rn = r.name.trim_end_matches('.').to_ascii_lowercase();
                 let hit = if is_domain { generic::under(&rn, n) } else { rn == n };
@@ -839,39 +967,73 @@ impl<'a> Ctx<'a> {
             return false;
         }
         let Some(reg) = registrable_domain(n) else { return false };
-        let ip = ip.to_canonical();
         let same = |name: &str| registrable_domain(name.trim_start_matches("*.")).as_deref() == Some(reg.as_str());
-        self.index.iter().any(|f| match &f.rec.fact {
-            Fact::Resolution(r) => !is_link_via(r.via) && r.ip.to_canonical() == ip && same(&r.name),
-            Fact::DnsRecord(d) if d.rtype == RType::Ptr => reverse_ip(&d.name) == Some(ip) && same(&d.value),
-            Fact::Cert(c) => c.served_by.iter().any(|(a, _)| a.to_canonical() == ip) && (c.sans.iter().any(|s| same(s)) || c.cn.as_deref().is_some_and(same)),
-            Fact::WebRoot(w) => w.ip.to_canonical() == ip && w.hostname.as_deref().is_some_and(same),
+        [FactKind::Resolution, FactKind::DnsRecord, FactKind::Cert, FactKind::WebRoot].into_iter().flat_map(|k| self.index.at_ip(k, ip)).any(|f| match &f.rec.fact {
+            Fact::Resolution(r) => !is_link_via(r.via) && same(&r.name),
+            Fact::DnsRecord(d) if d.rtype == RType::Ptr => same(&d.value),
+            Fact::Cert(c) => c.sans.iter().any(|s| same(s)) || c.cn.as_deref().is_some_and(same),
+            Fact::WebRoot(w) => w.hostname.as_deref().is_some_and(same),
             _ => false,
         })
     }
 
-    /// Every name under `n` came from page/JS links or passive OSINT (crt.sh, subfinder), and at
-    /// least one from a link: the org only references the domain.
-    fn referenced_only(&self, n: &str) -> bool {
-        if let Some(v) = self.referenced_memo.borrow().get(n) {
-            return *v;
-        }
-        let mut linked = false;
-        let mut ok = true;
-        for f in self.facts(FactKind::Hostname) {
-            if let Fact::Hostname(h) = &f.rec.fact {
-                if generic::under(&h.fqdn.to_ascii_lowercase(), n) {
-                    if h.via.is_empty() || !h.via.iter().all(|s| is_link_source(*s) || *s == HostnameSource::Passive) {
-                        ok = false;
-                        break;
-                    }
-                    linked |= h.via.iter().any(|s| is_link_source(*s));
-                }
+    /// What `h` rests on when nothing ties it to the target: page/JS links, passive OSINT (crt.sh,
+    /// subfinder) and DNS answers about somebody else's domain. `None`: some source is the target's own.
+    fn reference(&self, h: &crate::fact::model::Hostname) -> Option<Reference> {
+        let mut out = None;
+        for s in &h.via {
+            match s {
+                HostnameSource::Passive if !is_public_name(&h.fqdn) => return None,
+                HostnameSource::Body | HostnameSource::Js | HostnameSource::Passive => out = Some(Reference::Linked),
+                HostnameSource::DnsAnswer | HostnameSource::Srv | HostnameSource::Ptr if self.foreign_dns(&h.fqdn) => out = out.or(Some(Reference::ForeignDns)),
+                _ => return None,
             }
         }
-        let v = ok && linked;
-        self.referenced_memo.borrow_mut().insert(n.to_string(), v);
-        v
+        out
+    }
+
+    /// Every DNS record that brought this public name up belongs to somebody else. beskar looks a linked
+    /// site up itself, so an answer from that site's own zone says nothing about the target. `false` when
+    /// no record is known.
+    fn foreign_dns(&self, host: &str) -> bool {
+        let Some(host) = canonical_name(host).filter(|h| is_public_name(h)) else { return false };
+        let mut any = false;
+        for f in self.index.dns_naming(&host).chain(self.index.under(FactKind::DnsRecord, &host)) {
+            let Fact::DnsRecord(d) = &f.rec.fact else { continue };
+            any = true;
+            let ours = match reverse_ip(&d.name) {
+                Some(ip) => is_private(ip) || self.org.seed_ips.contains(&ip) || self.p.cfg.entries.iter().any(|e| e.contains_ip(ip)),
+                None => {
+                    let owner = srv_zone(&d.name).unwrap_or_else(|| d.name.clone());
+                    self.seed_bound(&owner) || self.explicit_name(&owner)
+                }
+            };
+            if ours {
+                return false;
+            }
+        }
+        any
+    }
+
+    /// The same for a whole zone: every name under it is only a reference.
+    fn zone_reference(&self, zone: &str) -> Option<Reference> {
+        if let Some(v) = self.zone_memo.borrow().get(zone) {
+            return *v;
+        }
+        let mut out = None;
+        for f in self.index.under(FactKind::Hostname, zone) {
+            let Fact::Hostname(h) = &f.rec.fact else { continue };
+            match self.reference(h) {
+                None => {
+                    out = None;
+                    break;
+                }
+                Some(Reference::Linked) => out = Some(Reference::Linked),
+                Some(r) => out = out.or(Some(r)),
+            }
+        }
+        self.zone_memo.borrow_mut().insert(zone.to_string(), out);
+        out
     }
 
     fn name_declined(&self, n: &str) -> bool {
@@ -911,7 +1073,7 @@ impl<'a> Ctx<'a> {
                 _ => false,
             })
         };
-        for f in self.facts(FactKind::Resolution) {
+        for f in self.index.under(FactKind::Resolution, n) {
             let Fact::Resolution(r) = &f.rec.fact else { continue };
             let rn = r.name.trim_end_matches('.').to_ascii_lowercase();
             let hit = if is_domain { generic::under(&rn, n) } else { rn == n };
@@ -965,10 +1127,9 @@ impl<'a> Ctx<'a> {
     fn cert_binding_ok(&self, n: &str, ip: IpAddr) -> bool {
         let public_ok = !is_public_name(n) || self.seed_bound(n) || self.explicit_name(n);
         public_ok
-            && self.facts(FactKind::Cert).any(|f| match &f.rec.fact {
+            && self.index.at_ip(FactKind::Cert, ip).any(|f| match &f.rec.fact {
                 Fact::Cert(c) => {
-                    c.served_by.iter().any(|(a, _)| a.to_canonical() == ip)
-                        && (c.sans.iter().any(|s| s.trim_end_matches('.').eq_ignore_ascii_case(n)) || c.cn.as_deref().is_some_and(|cn| cn.trim_end_matches('.').eq_ignore_ascii_case(n)))
+                    (c.sans.iter().any(|s| s.trim_end_matches('.').eq_ignore_ascii_case(n)) || c.cn.as_deref().is_some_and(|cn| cn.trim_end_matches('.').eq_ignore_ascii_case(n)))
                         && crate::lane::derive::cert_binds(c, self.p.cfg.max_san_set)
                         && self.cert_ok(c)
                 }
@@ -990,21 +1151,15 @@ impl<'a> Ctx<'a> {
             && !names.iter().any(|s| ranges::provider_of_name(s.trim_start_matches("*.")).is_some())
     }
 
-    /// Step 6a: the only sources are page/JS link extraction. A domain counts when every name under
-    /// it does, passive OSINT names (crt.sh/subfinder on the candidate itself) included. Such a
-    /// passive name under a referenced domain counts too.
-    fn external_only(&self, n: &str, is_domain: bool) -> bool {
+    /// Step 6a: nothing but references lead to this name, or to any name of this domain.
+    fn external(&self, n: &str, is_domain: bool) -> Option<Reference> {
         if is_domain {
-            return self.referenced_only(n);
+            return self.zone_reference(n);
         }
-        let Some(Fact::Hostname(h)) = self.index.find(FactKind::Hostname, n).map(|f| &f.rec.fact) else { return false };
-        if h.via.is_empty() {
-            return false;
+        match self.index.find(FactKind::Hostname, n).map(|f| &f.rec.fact) {
+            Some(Fact::Hostname(h)) => self.reference(h),
+            _ => None,
         }
-        if h.via.iter().all(|s| is_link_source(*s)) {
-            return true;
-        }
-        h.via.iter().all(|s| is_link_source(*s) || *s == HostnameSource::Passive) && registrable_domain(n).is_some_and(|r| self.referenced_only(&r))
     }
 
     // -----------------------------------------------------------------------------------------
@@ -1013,7 +1168,8 @@ impl<'a> Ctx<'a> {
 
     /// IPs that names under `reg` resolve to through DNS.
     fn ips_of_domain(&self, reg: &str) -> BTreeSet<IpAddr> {
-        self.facts(FactKind::Resolution)
+        self.index
+            .under(FactKind::Resolution, reg)
             .filter_map(|f| match &f.rec.fact {
                 Fact::Resolution(r) if matches!(r.via, ResolveVia::TargetDns | ResolveVia::SystemDns) && registrable_domain(&r.name).as_deref() == Some(reg) => Some(r.ip.to_canonical()),
                 _ => None,
@@ -1023,6 +1179,15 @@ impl<'a> Ctx<'a> {
 
     /// The subsidiary rule for one registrable domain not (yet) in the org.
     pub fn subsidiary(&self, reg: &str) -> Subsidiary {
+        if let Some(s) = self.subsidiary_memo.borrow().get(reg) {
+            return s.clone();
+        }
+        let s = self.subsidiary_steps(reg);
+        self.subsidiary_memo.borrow_mut().insert(reg.to_string(), s.clone());
+        s
+    }
+
+    fn subsidiary_steps(&self, reg: &str) -> Subsidiary {
         let mut fams: BTreeMap<Family, bool /*observed*/> = BTreeMap::new();
         let mut add = |f: Family, observed: bool| {
             let e = fams.entry(f).or_insert(false);
@@ -1030,7 +1195,7 @@ impl<'a> Ctx<'a> {
         };
         let is_reg = |name: &str| registrable_domain(name.trim_start_matches("*.")).as_deref() == Some(reg);
         // certificate subject O= (OV/EV, not self-signed)
-        for f in self.facts(FactKind::Cert) {
+        for f in self.index.under(FactKind::Cert, reg) {
             if let Fact::Cert(c) = &f.rec.fact {
                 let names_it = c.sans.iter().any(|s| is_reg(s)) || c.cn.as_deref().is_some_and(is_reg);
                 if names_it && !c.self_signed && self.cert_ok(c) && c.org.as_deref().is_some_and(|o| generic::is_evidence_org(o) && self.org.cert_orgs.contains(&generic::org_key(o))) {
@@ -1043,26 +1208,20 @@ impl<'a> Ctx<'a> {
             add(Family::CertSan, false);
         }
         // registrant / netblock org, ASN owner (Reported)
-        let ips = self.ips_of_domain(reg);
-        for f in self.facts(FactKind::Ownership) {
-            if let Fact::Ownership(o) = &f.rec.fact {
-                let subj = o.subject.trim();
-                let about_domain = subj.parse::<IpAddr>().is_err() && is_reg(subj);
-                let about_ip = subj.parse::<IpAddr>().ok().is_some_and(|a| ips.contains(&a.to_canonical())) || o.netblock.is_some_and(|n| ips.iter().any(|a| n.contains(a)));
-                if !(about_domain || about_ip) {
-                    continue;
-                }
-                if o.org.as_deref().is_some_and(|org| generic::is_evidence_org(org) && self.org.rdap_orgs.contains(&generic::org_key(org))) {
-                    add(Family::Registrant, false);
-                }
-                if about_ip && o.asn.is_some_and(|a| !generic::is_generic_asn(a) && self.org.asn_owners.contains(&a)) {
-                    add(Family::Asn, false);
-                }
+        let ips = if self.kin().is_empty() { BTreeSet::new() } else { self.ips_of_domain(reg) };
+        for k in self.kin() {
+            let about_domain = k.ip.is_none() && is_reg(k.own.subject.trim());
+            let about_ip = k.ip.is_some_and(|a| ips.contains(&a)) || k.own.netblock.is_some_and(|n| ips.iter().any(|a| n.contains(a)));
+            if k.registrant && (about_domain || about_ip) {
+                add(Family::Registrant, false);
+            }
+            if k.asn && about_ip {
+                add(Family::Asn, false);
             }
         }
         // shared DNS/AD (Observed)
         let ns_ok = |h: &str| self.seed_bound(h) && ranges::ns_provider(h).is_none();
-        for f in self.facts(FactKind::DnsRecord) {
+        for f in self.index.under(FactKind::DnsRecord, reg) {
             if let Fact::DnsRecord(d) = &f.rec.fact {
                 if !is_reg(&d.name) {
                     continue;
@@ -1084,21 +1243,21 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
-        for f in self.facts(FactKind::Nameserver) {
+        for f in self.index.under(FactKind::Nameserver, reg) {
             if let Fact::Nameserver(ns) = &f.rec.fact {
                 if is_reg(&ns.domain) && ns.host.as_deref().is_some_and(|h| ns_ok(h.trim_end_matches('.'))) {
                     add(Family::SharedDns, true);
                 }
             }
         }
-        for f in self.facts(FactKind::DomainInfo) {
+        for f in self.index.under(FactKind::DomainInfo, reg) {
             if let Fact::DomainInfo(di) = &f.rec.fact {
                 if is_reg(&di.dns_name) && di.forest.as_deref().is_some_and(|fo| self.seed_bound(fo) && !is_reg(fo)) {
                     add(Family::SharedDns, true);
                 }
             }
         }
-        for f in self.facts(FactKind::Dc) {
+        for f in self.index.under(FactKind::Dc, reg) {
             if let Fact::Dc(dc) = &f.rec.fact {
                 if is_reg(&dc.domain) && self.classify_ip(dc.ip).status == ScopeStatus::InScope {
                     add(Family::SharedDns, true);
@@ -1257,31 +1416,7 @@ impl<'a> Ctx<'a> {
 
     /// Registrable domains named anywhere in the index (subsidiary candidates).
     fn candidate_domains(&self) -> BTreeSet<String> {
-        let mut out = BTreeSet::new();
-        let mut push = |n: &str| {
-            if let Some(r) = registrable_domain(n.trim_start_matches("*.")) {
-                if !self.p.denylist.blocks(&r) && ranges::provider_of_name(&r).is_none() {
-                    out.insert(r);
-                }
-            }
-        };
-        for f in self.index.iter() {
-            match &f.rec.fact {
-                Fact::Domain(d) => push(&d.name),
-                Fact::Hostname(h) => push(&h.fqdn),
-                Fact::Resolution(r) => push(&r.name),
-                Fact::DnsRecord(d) if d.rtype != RType::Ptr => push(&d.name),
-                Fact::Nameserver(n) => push(&n.domain),
-                Fact::Ownership(o) if o.subject.trim().parse::<IpAddr>().is_err() => push(&o.subject),
-                Fact::Cert(c) => {
-                    for n in c.sans.iter().chain(c.cn.iter()) {
-                        push(n);
-                    }
-                }
-                _ => {}
-            }
-        }
-        out
+        self.index.registrables().filter(|r| !self.p.denylist.blocks(r) && ranges::provider_of_name(r).is_none()).map(str::to_string).collect()
     }
 
     // -----------------------------------------------------------------------------------------
@@ -2309,6 +2444,61 @@ mod scenarios {
         assert_scope!(named(&e, &w, "www.cliemt.com"), OutOfScope, "declined");
     }
 
+    /// beskar looks a linked site up itself. What that site's own DNS says is no tie to the target: not
+    /// its name servers, not where they are hosted, not the addresses of any of it.
+    #[test]
+    fn a_linked_sites_own_dns_ties_nothing_to_the_target() {
+        let seed = "198.51.100.10";
+        let base = OrgIdentity::for_name("www.client.com", Some(ip(seed)));
+        let mut w = World::new();
+        w.add(hn("www.client.com", &[HostnameSource::Operator]));
+        w.add(res("www.client.com", seed, ResolveVia::SystemDns));
+        w.add(hn("www.big-campus.org", &[HostnameSource::Body]));
+        w.add(domain("big-campus.org"));
+        w.add(dns("big-campus.org", RType::Ns, "ns1.big-campus.org"));
+        w.add(dns("big-campus.org", RType::Ns, "ns.other-uni.org"));
+        w.add(dns("big-campus.org", RType::A, "203.0.113.9"));
+        w.add(hn("big-campus.org", &[HostnameSource::DnsAnswer]));
+        w.add(hn("ns1.big-campus.org", &[HostnameSource::DnsAnswer, HostnameSource::Passive]));
+        w.add(hn("ns.other-uni.org", &[HostnameSource::DnsAnswer]));
+        w.add(domain("other-uni.org"));
+        w.add(res("big-campus.org", "203.0.113.9", ResolveVia::SystemDns));
+        w.add(res("ns1.big-campus.org", "203.0.113.10", ResolveVia::SystemDns));
+        w.add(dns("9.113.0.203.in-addr.arpa", RType::Ptr, "web9.big-campus.org"));
+        w.add(hn("web9.big-campus.org", &[HostnameSource::Ptr]));
+        for cfg in [ScopeConfig::default(), scope(&["198.51.100.0/24"])] {
+            let mut e = engine(cfg, OperatorEnv::default(), base.clone());
+            e.refresh_org(&w.idx);
+            let c = e.ctx(&w.idx);
+            // the linked domain and its own address: passive evidence, no question
+            assert_scope!(c.classify_name("big-campus.org", true), PendingApproval, EXTERNAL_CANDIDATE);
+            assert_scope!(c.classify_ip(ip("203.0.113.9")), PendingApproval, EXTERNAL_CANDIDATE);
+            // everything further out: nothing at all
+            assert_scope!(c.classify_name("other-uni.org", true), OutOfScope, EXTERNAL_REFERENCE);
+            for n in ["www.big-campus.org", "ns1.big-campus.org", "ns.other-uni.org", "web9.big-campus.org"] {
+                assert_scope!(c.classify_name(n, false), OutOfScope, EXTERNAL_REFERENCE);
+            }
+            assert_scope!(c.classify_ip(ip("203.0.113.10")), OutOfScope, EXTERNAL_REFERENCE);
+            for f in w.idx.iter() {
+                let s = f.rec.fact.subject();
+                assert_eq!(c.question(f.rec.fact.kind(), &s, &c.classify_subject(&s)), None, "{}", s);
+            }
+        }
+        // the target's own zone naming one of them is another matter
+        w.add(dns("client.com", RType::Mx, "mail.big-campus.org"));
+        w.add(hn("mail.big-campus.org", &[HostnameSource::DnsAnswer]));
+        let mut e = engine(ScopeConfig::default(), OperatorEnv::default(), base.clone());
+        e.refresh_org(&w.idx);
+        assert_scope!(named(&e, &w, "mail.big-campus.org"), PendingApproval, "unlinked");
+        // and a redirect from the target is worth one question, about the whole domain
+        w.add(hn("login.big-campus.org", &[HostnameSource::Redirect]));
+        let mut e = engine(ScopeConfig::default(), OperatorEnv::default(), base);
+        e.refresh_org(&w.idx);
+        let c = e.ctx(&w.idx);
+        let s = Subject::Name("login.big-campus.org".into());
+        assert_eq!(c.question(FactKind::Hostname, &s, &c.classify_subject(&s)), Some((ApprovalKind::ScopeUnlinked, Subject::Domain("big-campus.org".into()))));
+    }
+
     /// A referenced public domain's own crt.sh names neither ask nor get resolved. A lone Reported
     /// signal on it needs one key press (also under an explicit scope); Confirm mode queues a passing one.
     #[test]
@@ -2343,7 +2533,12 @@ mod scenarios {
         let mut e = engine(ScopeConfig::default(), OperatorEnv::default(), base.clone());
         e.refresh_org(&w2.idx);
         assert_scope!(e.ctx(&w2.idx).classify_name("partner-shop.com", true), PendingApproval, "unlinked");
-        assert_scope!(named(&e, &w2, "mail.partner-shop.com"), PendingApproval, "unlinked");
+        // but its crt.sh names are still nobody's business, and nobody is asked about a mail provider
+        assert_scope!(named(&e, &w2, "mail.partner-shop.com"), OutOfScope, EXTERNAL_REFERENCE);
+        let c = e.ctx(&w2.idx);
+        for (k, s) in [(FactKind::Domain, Subject::Domain("partner-shop.com".into())), (FactKind::Hostname, Subject::Name("mx.partner-shop.com".into()))] {
+            assert_eq!(c.question(k, &s, &c.classify_subject(&s)), None, "{}", s);
+        }
         // rdap-domain on the candidate: the org's registrant (Reported) → one key press, both scopes
         w.add_c(own("partner-shop.com", OwnSource::Rdap, Some("CLIENT CORP"), None), Confidence::Reported);
         for cfg in [ScopeConfig::default(), scope(&["198.51.100.0/24"])] {

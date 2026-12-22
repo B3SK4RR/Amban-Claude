@@ -151,7 +151,7 @@ async fn term_signal() {
 }
 
 /// How long a stopping UI waits for the engine's `Done` before it leaves anyway.
-pub const LEAVE_GRACE: Duration = Duration::from_secs(20);
+pub const LEAVE_GRACE: Duration = Duration::from_secs(3);
 
 /// Run the TUI until the operator leaves. Without a TTY it returns `TuiExit::NoTty` at once and
 /// the caller runs the hunt with the plain sink. `log_dir` receives `tui.log` (file-only tracing).

@@ -839,8 +839,14 @@ impl App {
                 }
                 self.logline("approval", format!("#{} {} {}", id, kind_word(kind), safe(&summary)));
             }
-            EngineEvent::ApprovalResolved { id, approved } => {
-                self.hunt.declined += u32::from(!approved);
+            EngineEvent::ApprovalResolved { .. } | EngineEvent::ApprovalWithdrawn { .. } => {
+                let (id, word) = match ev {
+                    EngineEvent::ApprovalResolved { id, approved: true } => (id, "approved"),
+                    EngineEvent::ApprovalResolved { id, approved: false } => (id, "declined"),
+                    EngineEvent::ApprovalWithdrawn { id } => (id, "needs no answer any more"),
+                    _ => return,
+                };
+                self.hunt.declined += u32::from(word == "declined");
                 let pos = self.approvals.iter().position(|a| a.id == id);
                 if let Some(p) = pos {
                     self.approvals.remove(p);
@@ -849,7 +855,7 @@ impl App {
                     }
                 }
                 self.ui.modals.retain(|m| !matches!(m, Modal::Approval { id: x, .. } | Modal::Evidence { of: EvidenceOf::Approval(x), .. } if *x == id));
-                self.logline("approval", format!("#{} {}", id, if approved { "approved" } else { "declined" }));
+                self.logline("approval", format!("#{} {}", id, word));
             }
             EngineEvent::HostsFileChanged { engagement: _, added, removed, conflicts } => {
                 let mut parts: Vec<String> = added.iter().map(|(ip, n)| format!("+ {} {}", ip, safe(n))).collect();
