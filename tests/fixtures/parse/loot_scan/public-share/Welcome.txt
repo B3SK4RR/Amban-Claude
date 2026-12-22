@@ -1,0 +1,7 @@
+Welcome to the Forge Industries file server.
+
+public  - documents everyone may read
+deploy  - deployment bundles (IT only, please)
+finance - restricted, ask Alan Smith for access
+
+Questions: IT Operations, Jane Doe (jdoe@forge.lab)

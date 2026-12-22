@@ -1,0 +1,36 @@
+dns_record _ldap._tcp.dc._msdcs.corp.local|srv|dc01.corp.local conf=Observed depth=2
+  {"name":"_ldap._tcp.dc._msdcs.corp.local","rtype":"srv","value":"dc01.corp.local"}
+  ev: dnsx _ldap._tcp.dc._msdcs.corp.local SRV dc01.corp.local
+hostname dc01.corp.local conf=Observed depth=2
+  {"fqdn":"dc01.corp.local","via":["srv"]}
+  ev: dnsx _ldap._tcp.dc._msdcs.corp.local srv dc01.corp.local
+dns_record _kerberos._tcp.corp.local|srv|dc01.corp.local conf=Observed depth=2
+  {"name":"_kerberos._tcp.corp.local","rtype":"srv","value":"dc01.corp.local"}
+  ev: dnsx _kerberos._tcp.corp.local SRV dc01.corp.local
+dns_record www.example.com|a|93.184.215.14 conf=Observed depth=2
+  {"name":"www.example.com","rtype":"a","value":"93.184.215.14"}
+  ev: dnsx www.example.com A 93.184.215.14
+resolution www.example.com|93.184.215.14 conf=Observed depth=2
+  {"ip":"93.184.215.14","name":"www.example.com","via":"system_dns"}
+  ev: dnsx www.example.com → 93.184.215.14
+dns_record www.example.com|aaaa|2606:2800:21f:cb07:6820:80da:af6b:8b2c conf=Observed depth=2
+  {"name":"www.example.com","rtype":"aaaa","value":"2606:2800:21f:cb07:6820:80da:af6b:8b2c"}
+  ev: dnsx www.example.com AAAA 2606:2800:21f:cb07:6820:80da:af6b:8b2c
+resolution www.example.com|2606:2800:21f:cb07:6820:80da:af6b:8b2c conf=Observed depth=2
+  {"ip":"2606:2800:21f:cb07:6820:80da:af6b:8b2c","name":"www.example.com","via":"system_dns"}
+  ev: dnsx www.example.com → 2606:2800:21f:cb07:6820:80da:af6b:8b2c
+hostname www.example.com conf=Observed depth=2
+  {"fqdn":"www.example.com","via":["dns_answer"]}
+  ev: dnsx www.example.com has an address
+dns_record www.example.com|cname|www.example.com-v4.edgesuite.net conf=Observed depth=2
+  {"name":"www.example.com","rtype":"cname","value":"www.example.com-v4.edgesuite.net"}
+  ev: dnsx www.example.com CNAME www.example.com-v4.edgesuite.net
+hostname www.example.com-v4.edgesuite.net conf=Observed depth=2
+  {"fqdn":"www.example.com-v4.edgesuite.net","via":["dns_answer"]}
+  ev: dnsx www.example.com cname www.example.com-v4.edgesuite.net
+dc 10.10.10.5 conf=Observed depth=2
+  {"domain":"corp.local","ip":"10.10.10.5","roles":["ldap"],"srv_evidence":["_ldap._tcp.dc._msdcs.corp.local"]}
+  ev: dnsx SRV _ldap._tcp.dc._msdcs.corp.local → dc01.corp.local (10.10.10.5)
+dc 10.10.10.5 conf=Observed depth=2
+  {"domain":"corp.local","ip":"10.10.10.5","roles":["kdc"],"srv_evidence":["_kerberos._tcp.corp.local"]}
+  ev: dnsx SRV _kerberos._tcp.corp.local → dc01.corp.local (10.10.10.5)

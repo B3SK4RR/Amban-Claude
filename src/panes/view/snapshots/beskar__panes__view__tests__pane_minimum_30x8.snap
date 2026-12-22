@@ -1,0 +1,12 @@
+---
+source: src/panes/view/tests.rs
+expression: grid(&frame(&p))
+---
+▐ BESKAR ▌ smb-spider
+
+
+           pane 30×8
+          needs 40×12
+
+
+ q close

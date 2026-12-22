@@ -1,0 +1,2 @@
+AS      | IP               | BGP Prefix          | CC | Registry | Allocated  | AS Name
+13335   | 1.1.1.1          | 1.1.1.0/24          | AU | apnic    | 2011-08-11 | CLOUDFLARENET - Cloudflare, Inc., US

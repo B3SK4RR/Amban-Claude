@@ -1,0 +1,210 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                                                            04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ FINDINGS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11 · by severity ━┓
+┃▌▾ CRIT  1 finding                                                                                                    ┃
+┃   │ ◆ loot-secrets     LAD/Public/IT/deploy.ps1 credential svc_backup : S3cr… (12) → hand to wbird              0:04 ┃
+┃ ▾ HIGH  1 finding                                                                                                    ┃
+┃   │   smb-anon-null    //IRONCLAD/Public        READ via null session · 23 files                                1:52 ┃
+┃ ▾ MED   2 findings                                                                                                   ┃
+┃   │   web-probe        http://ironclad.htb:8080 Apache Tomcat 9.0.65 · /manager/html answers 401                2:05 ┃
+┃   │   smb-fingerprint  10.129.100.177:139       SMB signing not required · relay target                         2:40 ┃
+┃ ▸ LOW   2 findings                                                                                                   ┃
+┃ ▸ INFO  5 findings                                                                                                   ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ⏎ open / close   e evidence   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B............................................................BBBBB
+ 2: ..BBBBBBBBBB
+ 3: ....BBBB
+ 4: ......B
+ 5: ....BBBB
+ 7: ....BBB
+10: ....BBB
+11: ....BBBB
+39: ..BBB........BB........B................B............B........B
+=== 256 · 120×40 · t=252000ms
+(same as truecolor)
+=== 16 · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                                                            04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ FINDINGS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11 · by severity ━┓
+┃▌▾ CRIT  1 finding                                                                                                    ┃
+┃   │ ◆ loot-secrets     LAD/Public/IT/deploy.ps1 credential svc_backup : S3cr… (12) → hand to wbird              0:04 ┃
+┃ ▾ HIGH  1 finding                                                                                                    ┃
+┃   │   smb-anon-null    //IRONCLAD/Public        READ via null session · 23 files                                1:52 ┃
+┃ ▾ MED   2 findings                                                                                                   ┃
+┃   │   web-probe        http://ironclad.htb:8080 Apache Tomcat 9.0.65 · /manager/html answers 401                2:05 ┃
+┃   │   smb-fingerprint  10.129.100.177:139       SMB signing not required · relay target                         2:40 ┃
+┃ ▸ LOW   2 findings                                                                                                   ┃
+┃ ▸ INFO  5 findings                                                                                                   ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ⏎ open / close   e evidence   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B..BB...B..BB...B............................................................BBBBB
+ 2: ..BBBBBBBBBB
+ 3: .BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 4: ......B...........................................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 5: ....BBBB
+ 7: ....BBB
+10: ....BBB
+11: ....BBBB
+39: ..BBB........BB........B................B............B........B
+=== none · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                                                            04:12
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┏━ FINDINGS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11 · by severity ━┓
+┃▌▾ CRIT  1 finding                                                                                                    ┃
+┃   │ ◆ loot-secrets     //IRONCLAD/Public/IT/de… credential svc_backup : S3cr… (12) → hand to wbird              0:04 ┃
+┃ ▾ HIGH  1 finding                                                                                                    ┃
+┃   │   smb-anon-null    //IRONCLAD/Public        READ via null session · 23 files                                1:52 ┃
+┃ ▾ MED   2 findings                                                                                                   ┃
+┃   │   web-probe        http://ironclad.htb:8080 Apache Tomcat 9.0.65 · /manager/html answers 401                2:05 ┃
+┃   │   smb-fingerprint  10.129.100.177:139       SMB signing not required · relay target                         2:40 ┃
+┃ ▸ LOW   2 findings                                                                                                   ┃
+┃ ▸ INFO  5 findings                                                                                                   ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ⏎ open / close   e evidence   ? help   q quit
+
+ 0: ..rrrrrrrr..BBBBBBBBBBBBBB..rrrrrr...B..BB...B..BB..BB............................................................BBBBB
+ 2: ..BBBBBBBBBB
+ 3: .RRRrrrrRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+ 4: ......B...........................................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 5: ....BBBB
+ 7: ....BBB
+10: ....BBB
+11: ....BBBB
+39: ..BBB........BB........B................B............B........B
+=== calm · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                                                            04:12
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┏━ FINDINGS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11 · by severity ━┓
+┃▌▾ CRIT  1 finding                                                                                                    ┃
+┃   │ ◆ loot-secrets     //IRONCLAD/Public/IT/de… credential svc_backup : S3cr… (12) → hand to wbird              0:04 ┃
+┃ ▾ HIGH  1 finding                                                                                                    ┃
+┃   │   smb-anon-null    //IRONCLAD/Public        READ via null session · 23 files                                1:52 ┃
+┃ ▾ MED   2 findings                                                                                                   ┃
+┃   │   web-probe        http://ironclad.htb:8080 Apache Tomcat 9.0.65 · /manager/html answers 401                2:05 ┃
+┃   │   smb-fingerprint  10.129.100.177:139       SMB signing not required · relay target                         2:40 ┃
+┃ ▸ LOW   2 findings                                                                                                   ┃
+┃ ▸ INFO  5 findings                                                                                                   ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ⏎ open / close   e evidence   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B............................................................BBBBB
+ 2: ..BBBBBBBBBB
+ 3: ....BBBB
+ 4: ......B
+ 5: ....BBBB
+ 7: ....BBB
+10: ....BBB
+11: ....BBBB
+39: ..BBB........BB........B................B............B........B

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Sun Dec 20 04:47:14 2026 as: /usr/lib/nmap/nmap -sU -p 53 -&#45;script dns-recursion -oX /home/kali/lanegaps-cap/dns-recursion.xml 172.30.77.10 -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -sU -p 53 -&#45;script dns-recursion -oX /home/kali/lanegaps-cap/dns-recursion.xml 172.30.77.10" start="1797760034" startstr="Sun Dec 20 04:47:14 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="udp" protocol="udp" numservices="1" services="53"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.10" addrtype="ipv4"/>
+<address addr="C2:1A:0B:76:8C:2B" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1797760035" endtime="1797760035"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.10" addrtype="ipv4"/>
+<address addr="C2:1A:0B:76:8C:2B" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="udp" portid="53"><state state="open" reason="udp-response" reason_ttl="64"/><service name="domain" method="table" conf="3"/><script id="dns-recursion" output="Recursion appears to be enabled"/></port>
+</ports>
+<times srtt="359" rttvar="4311" to="100000"/>
+</host>
+<runstats><finished time="1797760035" timestr="Sun Dec 20 04:47:15 2026" summary="Nmap done at Sun Dec 20 04:47:15 2026; 1 IP address (1 host up) scanned in 0.76 seconds" elapsed="0.76" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

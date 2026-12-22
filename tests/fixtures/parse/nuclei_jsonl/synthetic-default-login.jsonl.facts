@@ -1,0 +1,6 @@
+cred 10.10.10.5|tomcat|s3cret conf=Observed depth=1
+  {"ip":"10.10.10.5","kind":"default_login","principal":"tomcat","secret":"s3cret","service":"tomcat-default-login"}
+  ev: nuclei tomcat-default-login [high] http://10.10.10.5:8080/manager/html
+vuln 10.10.10.5|80|http://10.10.10.5:8080|nuclei|CVE-2021-41773 conf=Observed depth=1
+  {"cves":["CVE-2021-41773"],"epss":0.9733700156211853,"ip":"10.10.10.5","kev":true,"poc":false,"port":80,"reference":"CVE-2021-41773","severity":"high","source":"nuclei","template":"CVE-2021-41773","title":"Apache 2.4.49 - Path Traversal","web_root":"http://10.10.10.5:8080"}
+  ev: nuclei CVE-2021-41773 [high] http://10.10.10.5:80/cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd

@@ -1,0 +1,6 @@
+access 172.30.77.50|6379|anonymous|anonymous conf=Observed depth=1
+  {"ip":"172.30.77.50","level":"anonymous","port":6379,"principal":"anonymous"}
+  ev: nuclei exposed-redis [high] 172.30.77.50:6379
+vuln 172.30.77.50|6379||nuclei|exposed-redis conf=Observed depth=1
+  {"cves":[],"epss":null,"ip":"172.30.77.50","kev":false,"poc":false,"port":6379,"reference":"exposed-redis","severity":"high","source":"nuclei","template":"exposed-redis","title":"Redis Server - Unauthenticated Access","web_root":null}
+  ev: nuclei exposed-redis [high] 172.30.77.50:6379

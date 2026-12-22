@@ -1,0 +1,6 @@
+url http://10.10.10.6:80/web.config conf=Observed depth=1
+  {"kind":"file","status":null,"url":"http://10.10.10.6/web.config"}
+  ev: shortscan - http://10.10.10.6/web.config
+url http://10.10.10.6:80/aspnet_client conf=Observed depth=1
+  {"kind":"page","status":null,"url":"http://10.10.10.6/aspnet_client"}
+  ev: shortscan - http://10.10.10.6/aspnet_client

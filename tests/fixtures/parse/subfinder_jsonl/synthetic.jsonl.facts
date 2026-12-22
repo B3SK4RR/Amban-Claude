@@ -1,0 +1,6 @@
+hostname www.example.com conf=Reported depth=2
+  {"fqdn":"www.example.com","via":["passive"]}
+  ev: subfinder: www.example.com (sources: crtsh)
+hostname dev.example.com conf=Reported depth=2
+  {"fqdn":"dev.example.com","via":["passive"]}
+  ev: subfinder: dev.example.com (sources: alienvault)

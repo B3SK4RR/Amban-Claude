@@ -1,0 +1,63 @@
+---
+source: src/event/plain.rs
+expression: "buf.text().replace('\\x1b', \"␛\")"
+---
+
+  ␛[1;38;5;179m◆␛[0m locking onto 10.129.100.177. no cap, we ride at dawn.
+  ␛[38;5;110m›␛[0m engagement #7 · loud profile: speed over subtlety.
+  ␛[38;5;110m›␛[0m scope: 10.129.100.177/32
+  ␛[2m·␛[0m ␛[2mhands off: 10.10.14.200, 10.10.14.0/23␛[0m
+  ␛[2m·␛[0m ␛[2mtype any time: a <id> approve · d <id> decline · N approve all noisy · r reload scope · f finish · q quit␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;110m●␛[0m ␛[38;5;110mhost: 10.129.100.177␛[0m  ␛[2mip:10.129.100.177␛[0m
+
+  ␛[1;38;5;179m┣━␛[0m ␛[1m22/tcp  ssh  OpenSSH 9.6p1␛[0m  ␛[2mip:10.129.100.177␛[0m
+
+  ␛[1;38;5;179m┣━␛[0m ␛[1m445/tcp  smb  Samba smbd 4␛[0m  ␛[2mip:10.129.100.177␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#12]␛[0m ␛[38;5;110m›␛[0m firing smb-share-ls → ip:10.129.100.177
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#13]␛[0m ␛[38;5;110m›␛[0m firing ssh-audit → 10.129.100.177:22
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#12]␛[0m ␛[1;38;5;179m◆␛[0m ␛[1;38;5;179msmb-share-ls — BOUNTY SPOTTED. W.␛[0m ␛[2m[medium]␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#12]␛[0m ␛[1;38;5;179m◆␛[0m ␛[1;38;5;179m↳ Public: READ␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#12]␛[0m ␛[1;38;5;179m◆␛[0m ␛[1;38;5;179m↳ print$: READ␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#12]␛[0m ␛[1;38;5;179m◆␛[0m ␛[1;38;5;179m↳ Users: READ␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#12]␛[0m ␛[2m·␛[0m ␛[2m↳ +1 more in the dossier␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#13]␛[0m ␛[2m○␛[0m ␛[2mssh-audit — empty. skill issue (theirs). (7s)␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;208m◌␛[0m vhost: box.htb  ␛[2mname:box.htb␛[0m  ␛[2m[pending approval]␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;110m➜␛[0m ␛[38;5;110mscope: fact #4 pending approval → in scope (observed_on:10.129.100.177)␛[0m
+  ␛[38;5;110m›␛[0m /etc/hosts: +1 −0
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;78m✚␛[0m ␛[38;5;78m10.129.100.177  box.htb␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m○␛[0m ␛[2murl: https://cdn.jsdelivr.net/npm/x.js␛[0m  ␛[2mname:cdn.jsdelivr.net␛[0m  ␛[2m[third party]␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;110m●␛[0m ␛[38;5;110mtech: ]52;c;ZXZpbA==nginx [2Jowned␛[0m  ␛[2mip:10.129.100.177␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;208m◌␛[0m #3 ␛[1mcdn.jsdelivr.net␛[0m ␛[2m[third party]␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[2mwhy: script src on https://box.htb/␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[2ma 3 approve · d 3 decline␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;208m◌␛[0m #4 ␛[1mnuclei-web on https://box.htb/␛[0m ␛[2m[noisy]␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[2mwhy: noisy lane under --confirm-noisy␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[38;5;110mnuclei -u https://box.htb/ -H 'User-Agent: beskar'␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[2ma 4 approve · d 4 decline · N approves every noisy one␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#14]␛[0m ␛[2m⏸␛[0m ␛[2mnuclei-web parked: waiting for approval (risk_noisy)␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;167m☠␛[0m #5 ␛[1mllm suggestion for 8080/http␛[0m ␛[38;5;167mMANUAL GATE. this one's spicy.␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[2mwhy: banner: Jetty 9.4.z␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[38;5;110mcurl -s 'http://10.129.100.177:8080/$(id)' 'it'\''s'␛[0m
+  ␛[1;38;5;179m┃␛[0m     ␛[2ma 5 approve · d 5 decline␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[38;5;110m➜␛[0m ␛[38;5;110m#4 approved␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#14]␛[0m ␛[38;5;110m›␛[0m firing nuclei-web → https://box.htb/
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#14]␛[0m ␛[38;5;110m●␛[0m ␛[38;5;110mnuclei-web — intel (1m 4s)␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m·␛[0m ␛[2m#5 declined. you passed.␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#15]␛[0m ␛[1;38;5;179m➜␛[0m smb-spider — ready for wbird: password (12s)
+  ␛[1;38;5;179m┃␛[0m   ␛[1;38;5;179m➜␛[0m hand to wbird: 10.129.100.177:445 (password)
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#16]␛[0m ␛[2m↺␛[0m ␛[2mvhost-fuzz already ran for this fingerprint␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#17]␛[0m ␛[38;5;167m✗␛[0m ␛[38;5;167msearchsploit — failed: exit 2: bad args␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#18]␛[0m ␛[38;5;167m✗␛[0m ␛[38;5;167mlane #18 — tool unavailable: nxc: install failed␛[0m
+  ␛[1;38;5;179m┃␛[0m   ␛[2m[#19]␛[0m ␛[2m↺␛[0m ␛[2mlane #19 — cancelled (operator)␛[0m
+  ␛[38;5;208m⚠␛[0m cap reached: hostname. 3 held for approval.
+  ␛[38;5;208m⚠␛[0m quiet: nothing left to run. 1 approval(s) pending: #3.
+  ␛[2m·␛[0m ␛[2ma <id> approve · d <id> decline · N approve all noisy · r reload scope · f finish · q quit␛[0m
+  ␛[38;5;110m➜␛[0m ␛[38;5;110mupdate available: 0.4.0 → 0.5.0. run: beskar update␛[0m
+
+  ␛[38;5;110m══════════════════════════════════════════════════════════════════␛[0m
+  ␛[1;38;5;179mSUMMARY␛[0m ran 6 · bounties ␛[1;38;5;179m1␛[0m · intel 1 · empty 1 · remembered/skipped 1 · passed 1 · failed 2 · waiting 1
+  ␛[1;38;5;179m◆␛[0m ␛[1msmb-share-ls ip:10.129.100.177␛[0m ␛[2m[medium]␛[0m  Public: READ
+  ␛[38;5;208m⚠␛[0m WAITING FOR APPROVAL: 1 pending. continue: beskar --resume 7
+  ␛[38;5;110m›␛[0m dossier: /root/.local/share/beskar/loot/7/report.md
+  ␛[38;5;110m›␛[0m wbird: /root/.local/share/beskar/loot/7/wbird.json
+  ␛[1;38;5;179mtarget logged. it'll remember this next time.␛[0m

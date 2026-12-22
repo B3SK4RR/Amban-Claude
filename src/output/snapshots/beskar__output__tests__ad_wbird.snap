@@ -1,0 +1,356 @@
+---
+source: src/output/mod.rs
+expression: "wbird::to_json(&wbird::bundle(&load(&s, ad).await.unwrap(),\nHuntStatus::Done(DoneStatus::Complete), NOW))"
+---
+{
+  "schema": "beskar.wbird/1",
+  "engagement": {
+    "id": 2,
+    "label": "htb-ad",
+    "exported": "2026-12-19T20:40:00Z",
+    "status": "complete"
+  },
+  "hosts": [
+    {
+      "ip": "10.129.100.10",
+      "scope": "in_scope",
+      "authorized": true,
+      "provider": null
+    },
+    {
+      "ip": "10.129.100.11",
+      "scope": "in_scope",
+      "authorized": true,
+      "provider": null
+    },
+    {
+      "ip": "10.129.100.50",
+      "scope": "pending_approval",
+      "authorized": false,
+      "provider": null
+    }
+  ],
+  "services": [
+    {
+      "host": "10.129.100.10",
+      "port": 53,
+      "proto": "tcp",
+      "canon": "dns",
+      "product": "Simple DNS Plus",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 88,
+      "proto": "tcp",
+      "canon": "kerberos",
+      "product": "Microsoft Windows Kerberos",
+      "version": "",
+      "cpe": [
+        "cpe:/a:microsoft:kerberos"
+      ]
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 135,
+      "proto": "tcp",
+      "canon": "msrpc",
+      "product": "Microsoft Windows RPC",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 389,
+      "proto": "tcp",
+      "canon": "ldap",
+      "product": "Microsoft Windows Active Directory LDAP",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 445,
+      "proto": "tcp",
+      "canon": "smb",
+      "product": "Microsoft Windows SMB",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 636,
+      "proto": "tcp",
+      "canon": "ldaps",
+      "product": "Microsoft Windows Active Directory LDAP",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 3268,
+      "proto": "tcp",
+      "canon": "ldap",
+      "product": "Microsoft Windows Active Directory LDAP",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.10",
+      "port": 5985,
+      "proto": "tcp",
+      "canon": "http",
+      "product": "Microsoft HTTPAPI httpd",
+      "version": "2.0",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.11",
+      "port": 80,
+      "proto": "tcp",
+      "canon": "http",
+      "product": "Apache httpd",
+      "version": "2.4.49",
+      "cpe": [
+        "cpe:/a:apache:http_server:2.4.49"
+      ]
+    },
+    {
+      "host": "10.129.100.11",
+      "port": 445,
+      "proto": "tcp",
+      "canon": "smb",
+      "product": "Microsoft Windows SMB",
+      "version": "",
+      "cpe": []
+    },
+    {
+      "host": "10.129.100.11",
+      "port": 8080,
+      "proto": "tcp",
+      "canon": "http",
+      "product": "Apache Tomcat",
+      "version": "9.0.30",
+      "cpe": [
+        "cpe:/a:apache:tomcat:9.0.30"
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "name": "corp.htb",
+      "kind": "internal",
+      "netbios": "CORP",
+      "sid": "S-1-5-21-1004336348-1177238915-682003330",
+      "functional_level": "2016",
+      "forest": "corp.htb"
+    }
+  ],
+  "dcs": [
+    {
+      "host": "10.129.100.10",
+      "domain": "corp.htb",
+      "ports": [
+        53,
+        88,
+        135,
+        389,
+        445,
+        636,
+        3268,
+        5985
+      ],
+      "srv_evidence": [
+        "_kerberos._tcp.corp.htb",
+        "_ldap._tcp.dc._msdcs.corp.htb"
+      ]
+    }
+  ],
+  "clock_skew": [
+    {
+      "host": "10.129.100.10",
+      "skew_secs": 7
+    }
+  ],
+  "users": [
+    {
+      "principal": "Administrator",
+      "domain": "corp.htb",
+      "sources": [
+        "rid_cycling"
+      ],
+      "display_name": null
+    },
+    {
+      "principal": "akhan",
+      "domain": "corp.htb",
+      "sources": [
+        "ldap"
+      ],
+      "display_name": "Ahmed Khan"
+    },
+    {
+      "principal": "jsmith",
+      "domain": "corp.htb",
+      "sources": [
+        "ldap"
+      ],
+      "display_name": "John Smith"
+    },
+    {
+      "principal": "krbtgt",
+      "domain": "corp.htb",
+      "sources": [
+        "rid_cycling"
+      ],
+      "display_name": null
+    },
+    {
+      "principal": "lholm",
+      "domain": "corp.htb",
+      "sources": [
+        "ldap"
+      ],
+      "display_name": "Lars Holm"
+    },
+    {
+      "principal": "mlee",
+      "domain": "corp.htb",
+      "sources": [
+        "ldap"
+      ],
+      "display_name": "Mary Lee"
+    },
+    {
+      "principal": "sberg",
+      "domain": "corp.htb",
+      "sources": [
+        "ldap"
+      ],
+      "display_name": "Sofie Berg"
+    },
+    {
+      "principal": "svc_backup",
+      "domain": "corp.htb",
+      "sources": [
+        "ldap"
+      ],
+      "display_name": null
+    }
+  ],
+  "naming_convention": {
+    "pattern": "flast",
+    "confidence": 1.0,
+    "basis": 5
+  },
+  "password_policy": [
+    {
+      "host": "10.129.100.10",
+      "lockout_threshold": 5,
+      "lockout_window_min": 30,
+      "min_length": 7,
+      "complexity": true
+    }
+  ],
+  "smb": [
+    {
+      "host": "10.129.100.10",
+      "port": 445,
+      "signing_required": true,
+      "smbv1": false
+    },
+    {
+      "host": "10.129.100.11",
+      "port": 445,
+      "signing_required": false,
+      "smbv1": true
+    }
+  ],
+  "relay_targets": [
+    "10.129.100.11"
+  ],
+  "shares": [
+    {
+      "host": "10.129.100.10",
+      "proto": "smb",
+      "name": "Replication",
+      "access": "read",
+      "via": "null"
+    },
+    {
+      "host": "10.129.100.10",
+      "proto": "smb",
+      "name": "SYSVOL",
+      "access": "listed",
+      "via": null
+    }
+  ],
+  "generated_files": [
+    {
+      "kind": "hosts_file",
+      "path": "/etc/hosts"
+    },
+    {
+      "kind": "krb5_conf",
+      "path": "/home/kali/.local/share/beskar/loot/2/krb5.conf"
+    }
+  ],
+  "auth_surfaces": [
+    {
+      "host": "10.129.100.10",
+      "port": 5985,
+      "kind": "winrm",
+      "detail": "ntlm"
+    }
+  ],
+  "credential_artifacts": [
+    {
+      "host": "10.129.100.10",
+      "principal": "svc_backup",
+      "kind": "password",
+      "source_lane": "loot-secrets",
+      "evidence": "Groups.xml: cpassword (GPP) for svc_backup"
+    }
+  ],
+  "default_cred_hits": [
+    {
+      "host": "10.129.100.11",
+      "service": "tomcat",
+      "principal": "tomcat",
+      "evidence": "tomcat-default-login: tomcat:s3c…(6 chars) -> 200 /manager/html"
+    }
+  ],
+  "handoffs": [
+    {
+      "subject": "10.129.100.10",
+      "reason": "password"
+    },
+    {
+      "subject": "10.129.100.11:8080",
+      "reason": "default_login"
+    }
+  ],
+  "cve_candidates": [
+    {
+      "host": "10.129.100.11",
+      "port": 80,
+      "cves": [
+        "CVE-2021-41773",
+        "CVE-2021-42013"
+      ],
+      "severity": "critical",
+      "kev": true,
+      "poc": true,
+      "nuclei_template": "CVE-2021-41773",
+      "epss": 0.9700000286102295
+    }
+  ],
+  "pending_approvals": [
+    {
+      "id": 4,
+      "kind": "scope_unlinked",
+      "summary": "10.129.100.50 (printer.corp.htb): no org link"
+    }
+  ]
+}

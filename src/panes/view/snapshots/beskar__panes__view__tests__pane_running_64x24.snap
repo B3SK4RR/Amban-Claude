@@ -1,0 +1,95 @@
+---
+source: src/panes/view/tests.rs
+expression: "matrix(name, size)"
+---
+=== truecolor · 64×24 · t=60000ms
+▐ BESKAR ▌ pane smb-spider                      ⣄ running 2:14
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+  10.129.100.177:445 · backups
+  #4123 · /home/kali/.local/share/beskar/loot/7/4123
+
+  14 lines so far
+  ⠀⠀⠀⠀⠀⠀⠀⣀⣴⣄⣀⣾⣦⣤ 2.4/s
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+   10.129.100.177  445    IRONCLAD  [+] ironclad.htb\: (Guest)
+  [*] Started module spidering_plus with the following options
+  S 10.129.100.177  445    IRONCLAD  [*]  DOWNLOAD_FLAG: False
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]     STATS_F
+  eskar: nxc was missing; installed with pipx and retried once
+  CLAD  [*] SMB Shares:           4 (backups, IPC$, print$, pu
+   10.129.100.177  445    IRONCLAD  [*] SMB Readable Shares:
+  0.129.100.177  445    IRONCLAD  [+] backups/notes.txt [1.2 K
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/svc
+  PLUS 10.129.100.177  445    IRONCLAD  [+] public/welcome.pdf
+  10.129.100.177  445    IRONCLAD  [*] Total folders found:  6
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total files
+  .129.100.177  445    IRONCLAD  [*] File size average:    14.
+────────────────────────────────────────────────────────────────
+  q close   p pause scroll
+
+ 0: .BBBBBBBB.......BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: ..B.........B
+=== 256 · 64×24 · t=60000ms
+(same as truecolor)
+=== 16 · 64×24 · t=60000ms
+(same as truecolor)
+=== none · 64×24 · t=60000ms
+▐ BESKAR ▌ pane smb-spider                      ▸ running 2:14
+────────────────────────────────────────────────────────────────
+
+  10.129.100.177:445 · backups
+  #4123 · /home/kali/.local/share/beskar/loot/7/4123
+
+  14 lines so far
+  ⠀⠀⠀⠀⠀⠀⠀⣀⣴⣄⣀⣾⣦⣤ 2.4/s
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+  SMB         10.129.100.177  445    IRONCLAD  [+] ironclad.h…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Started mo…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]  DOWNLOAD_…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]     STATS_…
+  beskar: nxc was missing; installed with pipx and retried on…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] SMB Shares…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] SMB Readab…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/no…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/sv…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] public/wel…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total fold…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total file…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] File size …
+────────────────────────────────────────────────────────────────
+  q close   p pause scroll
+
+ 0: .rrrrrrrr.......BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: ..B.........B
+=== calm · 64×24 · t=60000ms
+▐ BESKAR ▌ pane smb-spider                      ▸ running 2:14
+────────────────────────────────────────────────────────────────
+
+  10.129.100.177:445 · backups
+  #4123 · /home/kali/.local/share/beskar/loot/7/4123
+
+  14 lines so far
+  ⠀⠀⠀⠀⠀⠀⠀⣀⣴⣄⣀⣾⣦⣤ 2.4/s
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+  SMB         10.129.100.177  445    IRONCLAD  [+] ironclad.h…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Started mo…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]  DOWNLOAD_…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]     STATS_…
+  beskar: nxc was missing; installed with pipx and retried on…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] SMB Shares…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] SMB Readab…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/no…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/sv…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] public/wel…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total fold…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total file…
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] File size …
+────────────────────────────────────────────────────────────────
+  q close   p pause scroll
+
+ 0: .BBBBBBBB.......BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: ..B.........B

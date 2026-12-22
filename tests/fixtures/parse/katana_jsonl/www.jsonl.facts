@@ -1,0 +1,21 @@
+url http://www.forge.lab:80/old-portal/ conf=Observed depth=1
+  {"kind":"page","status":200,"url":"http://www.forge.lab/old-portal/"}
+  ev: katana: 200 http://www.forge.lab/old-portal/
+url http://www.forge.lab:80/ conf=Observed depth=1
+  {"kind":"page","status":200,"url":"http://www.forge.lab/"}
+  ev: katana: 200 http://www.forge.lab/
+url http://www.forge.lab:80/about.html conf=Observed depth=1
+  {"kind":"page","status":200,"url":"http://www.forge.lab/about.html"}
+  ev: katana: 200 http://www.forge.lab/about.html
+url http://www.forge.lab:80/static/js/app.js conf=Observed depth=1
+  {"kind":"js","status":200,"url":"http://www.forge.lab/static/js/app.js"}
+  ev: katana: 200 http://www.forge.lab/static/js/app.js
+url http://api-dev.forge.lab:80/v2/ conf=Observed depth=2
+  {"kind":"endpoint","status":null,"url":"http://api-dev.forge.lab/v2/"}
+  ev: katana: - http://api-dev.forge.lab/v2/
+hostname api-dev.forge.lab conf=Observed depth=2
+  {"fqdn":"api-dev.forge.lab","via":["js"]}
+  ev: katana: api-dev.forge.lab referenced by http://www.forge.lab:80
+url http://www.forge.lab:80/robots.txt conf=Observed depth=1
+  {"kind":"file","status":null,"url":"http://www.forge.lab/robots.txt"}
+  ev: katana: http://www.forge.lab/robots.txt lists /old-portal/

@@ -1,0 +1,5 @@
+
+; <<>> DiG 9.20.31-1-Debian <<>> axfr ops.forge.lab @172.30.77.10 +time=5 +tries=1
+; (1 server found)
+;; global options: +cmd
+; Transfer failed.

@@ -1,0 +1,300 @@
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-14596 conf=Derived depth=2
+  {"cves":["CVE-2017-14596"],"epss":0.06877999752759933,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2017-14596","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - LDAP Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-14596 [critical] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-16634 conf=Derived depth=2
+  {"cves":["CVE-2017-16634"],"epss":0.04397999867796898,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2017-16634","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Authentication Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-16634 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-8917 conf=Derived depth=2
+  {"cves":["CVE-2017-8917"],"epss":0.9982600212097168,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2017-8917","severity":"critical","source":"vulnx","template":"https://github.com/projectdiscovery/nuclei-templates/blob/main/http/cves/2017/CVE-2017-8917.yaml","title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-8917 [critical] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-11325 conf=Derived depth=2
+  {"cves":["CVE-2018-11325"],"epss":0.03142999857664108,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-11325","severity":"critical","source":"vulnx","template":null,"title":"Joomla! Core - Information Disclosure","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-11325 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-15882 conf=Derived depth=2
+  {"cves":["CVE-2018-15882"],"epss":0.028939999639987946,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-15882","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Unrestricted File Upload","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-15882 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-6376 conf=Derived depth=2
+  {"cves":["CVE-2018-6376"],"epss":0.041370000690221786,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2018-6376","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-6376 [critical] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-10945 conf=Derived depth=2
+  {"cves":["CVE-2019-10945"],"epss":0.40011999011039734,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2019-10945","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Path Traversal","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-10945 [critical] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-19846 conf=Derived depth=2
+  {"cves":["CVE-2019-19846"],"epss":0.016860000789165497,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-19846","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-19846 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-7743 conf=Derived depth=2
+  {"cves":["CVE-2019-7743"],"epss":0.02670999988913536,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-7743","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Insecure Deserialization","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-7743 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-10243 conf=Derived depth=2
+  {"cves":["CVE-2020-10243"],"epss":0.018379999324679375,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-10243","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-10243 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-35613 conf=Derived depth=2
+  {"cves":["CVE-2020-35613"],"epss":0.2888700067996979,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-35613","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-35613 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2022-23795 conf=Derived depth=2
+  {"cves":["CVE-2022-23795"],"epss":0.011380000039935112,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2022-23795","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Authentication Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2022-23795 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2022-23797 conf=Derived depth=2
+  {"cves":["CVE-2022-23797"],"epss":0.010970000177621841,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2022-23797","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2022-23797 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-35221 conf=Derived depth=2
+  {"cves":["CVE-2026-35221"],"epss":0.003220000071451068,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-35221","severity":"critical","source":"vulnx","template":null,"title":"com_finder - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-35221 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-35222 conf=Derived depth=2
+  {"cves":["CVE-2026-35222"],"epss":0.003100000089034438,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-35222","severity":"critical","source":"vulnx","template":null,"title":"com_tags - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-35222 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-40383 conf=Derived depth=2
+  {"cves":["CVE-2026-40383"],"epss":0.1251700073480606,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-40383","severity":"critical","source":"vulnx","template":null,"title":"Unknown Product - Local File Inclusion","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-40383 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-48902 conf=Derived depth=2
+  {"cves":["CVE-2026-48902"],"epss":0.002520000096410513,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-48902","severity":"critical","source":"vulnx","template":null,"title":"Application - Misconfiguration","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-48902 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-73373 conf=Derived depth=2
+  {"cves":["CVE-2026-73373"],"epss":0.005450000055134296,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2026-73373","severity":"critical","source":"vulnx","template":null,"title":"Joomla! Core - Unrestricted File Upload","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-73373 [critical] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23127 conf=Derived depth=2
+  {"cves":["CVE-2021-23127"],"epss":0.013969999738037586,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-23127","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Broken Authentication","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23127 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23128 conf=Derived depth=2
+  {"cves":["CVE-2021-23128"],"epss":0.013969999738037586,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-23128","severity":"critical","source":"vulnx","template":null,"title":"Joomla! - Weak Cryptography","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23128 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2024-27185 conf=Derived depth=2
+  {"cves":["CVE-2024-27185"],"epss":0.004410000052303076,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2024-27185","severity":"critical","source":"vulnx","template":null,"title":"Pagination - Web Cache Poisoning","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2024-27185 [critical]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-11364 conf=Derived depth=2
+  {"cves":["CVE-2017-11364"],"epss":0.02181999944150448,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2017-11364","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-11364 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-11323 conf=Derived depth=2
+  {"cves":["CVE-2018-11323"],"epss":0.02662999927997589,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-11323","severity":"high","source":"vulnx","template":null,"title":"Joomla! Core - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-11323 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-12712 conf=Derived depth=2
+  {"cves":["CVE-2018-12712"],"epss":0.02201000042259693,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-12712","severity":"high","source":"vulnx","template":null,"title":"Joomla! - File Inclusion","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-12712 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-17855 conf=Derived depth=2
+  {"cves":["CVE-2018-17855"],"epss":0.01875000074505806,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-17855","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Authentication Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-17855 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-17858 conf=Derived depth=2
+  {"cves":["CVE-2018-17858"],"epss":0.009680000133812428,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-17858","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-17858 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-8045 conf=Derived depth=2
+  {"cves":["CVE-2018-8045"],"epss":0.28244999051094055,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2018-8045","severity":"high","source":"vulnx","template":null,"title":"Joomla! - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-8045 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-18650 conf=Derived depth=2
+  {"cves":["CVE-2019-18650"],"epss":0.004519999958574772,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-18650","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-18650 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-10239 conf=Derived depth=2
+  {"cves":["CVE-2020-10239"],"epss":0.02751999907195568,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2020-10239","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Access Control Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-10239 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-10241 conf=Derived depth=2
+  {"cves":["CVE-2020-10241"],"epss":0.007230000104755163,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-10241","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-10241 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-13760 conf=Derived depth=2
+  {"cves":["CVE-2020-13760"],"epss":0.007230000104755163,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-13760","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-13760 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-8419 conf=Derived depth=2
+  {"cves":["CVE-2020-8419"],"epss":0.005239999853074551,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-8419","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-8419 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-8420 conf=Derived depth=2
+  {"cves":["CVE-2020-8420"],"epss":0.008500000461935997,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-8420","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-8420 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-21630 conf=Derived depth=2
+  {"cves":["CVE-2026-21630"],"epss":0.003800000064074993,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-21630","severity":"high","source":"vulnx","template":null,"title":"Unknown Product - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-21630 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-23899 conf=Derived depth=2
+  {"cves":["CVE-2026-23899"],"epss":0.004470000043511391,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-23899","severity":"high","source":"vulnx","template":null,"title":"Unspecified Product - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-23899 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-48948 conf=Derived depth=2
+  {"cves":["CVE-2026-48948"],"epss":0.002409999957308173,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-48948","severity":"high","source":"vulnx","template":null,"title":"com_contact - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-48948 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-90906 conf=Derived depth=2
+  {"cves":["CVE-2026-90906"],"epss":0.00215999991632998,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-90906","severity":"high","source":"vulnx","template":null,"title":"Joomla! Core - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-90906 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2008-6852 conf=Derived depth=2
+  {"cves":["CVE-2008-6852"],"epss":0.009669999592006207,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2008-6852","severity":"high","source":"vulnx","template":null,"title":"Joomla! Ice Gallery - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2008-6852 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2009-1499 conf=Derived depth=2
+  {"cves":["CVE-2009-1499"],"epss":0.018360000103712082,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2009-1499","severity":"high","source":"vulnx","template":null,"title":"Joomla! MailTo - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2009-1499 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2010-2679 conf=Derived depth=2
+  {"cves":["CVE-2010-2679"],"epss":0.009669999592006207,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2010-2679","severity":"high","source":"vulnx","template":null,"title":"Joomla! Weblinks - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2010-2679 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2015-4654 conf=Derived depth=2
+  {"cves":["CVE-2015-4654"],"epss":0.0129399998113513,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2015-4654","severity":"high","source":"vulnx","template":null,"title":"Joomla! EQ Event Calendar - SQL Injection","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2015-4654 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-9933 conf=Derived depth=2
+  {"cves":["CVE-2017-9933"],"epss":0.023029999807476997,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2017-9933","severity":"high","source":"vulnx","template":null,"title":"Joomla! CMS - Information Disclosure","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-9933 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-11322 conf=Derived depth=2
+  {"cves":["CVE-2018-11322"],"epss":0.017109999433159828,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-11322","severity":"high","source":"vulnx","template":null,"title":"Joomla! Core - Remote Code Execution","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-11322 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-15881 conf=Derived depth=2
+  {"cves":["CVE-2018-15881"],"epss":0.021719999611377716,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-15881","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-15881 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-10946 conf=Derived depth=2
+  {"cves":["CVE-2019-10946"],"epss":0.011009999550879002,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-10946","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Access Control Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-10946 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-10238 conf=Derived depth=2
+  {"cves":["CVE-2020-10238"],"epss":0.0486299991607666,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2020-10238","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-10238 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-13763 conf=Derived depth=2
+  {"cves":["CVE-2020-13763"],"epss":0.01358999963849783,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-13763","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-13763 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-35610 conf=Derived depth=2
+  {"cves":["CVE-2020-35610"],"epss":0.013580000028014183,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-35610","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Access Control Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-35610 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-35611 conf=Derived depth=2
+  {"cves":["CVE-2020-35611"],"epss":0.013580000028014183,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-35611","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Information Disclosure","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-35611 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-35612 conf=Derived depth=2
+  {"cves":["CVE-2020-35612"],"epss":0.016279999166727066,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-35612","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Path Traversal","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-35612 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-35616 conf=Derived depth=2
+  {"cves":["CVE-2020-35616"],"epss":0.06285999715328217,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-35616","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-35616 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23131 conf=Derived depth=2
+  {"cves":["CVE-2021-23131"],"epss":0.013779999688267708,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-23131","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23131 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23132 conf=Derived depth=2
+  {"cves":["CVE-2021-23132"],"epss":0.0670899972319603,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2021-23132","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Unrestricted File Upload","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23132 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26036 conf=Derived depth=2
+  {"cves":["CVE-2021-26036"],"epss":0.012240000069141388,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26036","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Input Validation","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26036 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26038 conf=Derived depth=2
+  {"cves":["CVE-2021-26038"],"epss":0.009970000013709068,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26038","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26038 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2022-23793 conf=Derived depth=2
+  {"cves":["CVE-2022-23793"],"epss":0.02078000083565712,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2022-23793","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Path Traversal","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2022-23793 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2023-40626 conf=Derived depth=2
+  {"cves":["CVE-2023-40626"],"epss":0.010089999996125698,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2023-40626","severity":"high","source":"vulnx","template":null,"title":"Language File Parsing - Information Disclosure","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2023-40626 [high] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-21629 conf=Derived depth=2
+  {"cves":["CVE-2026-21629"],"epss":0.0028299998957663774,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-21629","severity":"high","source":"vulnx","template":null,"title":"TYPO3 CMS - Access Control Bypass","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-21629 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-17856 conf=Derived depth=2
+  {"cves":["CVE-2018-17856"],"epss":0.026590000838041306,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-17856","severity":"high","source":"vulnx","template":null,"title":"Joomla! - Remote Code Execution","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-17856 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-23898 conf=Derived depth=2
+  {"cves":["CVE-2026-23898"],"epss":0.005009999964386225,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-23898","severity":"high","source":"vulnx","template":null,"title":"Unspecified Product - Arbitrary File Deletion","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-23898 [high]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-92231 conf=Derived depth=2
+  {"cves":["CVE-2026-92231"],"epss":0.00267999991774559,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-92231","severity":"medium","source":"vulnx","template":null,"title":"Joomla! Core - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-92231 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-11321 conf=Derived depth=2
+  {"cves":["CVE-2018-11321"],"epss":0.018890000879764557,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-11321","severity":"medium","source":"vulnx","template":null,"title":"Joomla! Core - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-11321 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26033 conf=Derived depth=2
+  {"cves":["CVE-2021-26033"],"epss":0.005160000175237656,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26033","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26033 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26034 conf=Derived depth=2
+  {"cves":["CVE-2021-26034"],"epss":0.005160000175237656,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26034","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Cross-Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26034 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2024-21726 conf=Derived depth=2
+  {"cves":["CVE-2024-21726"],"epss":0.4883899986743927,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2024-21726","severity":"medium","source":"vulnx","template":null,"title":"Content Filtering - Cross-Site Scripting","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2024-21726 [medium] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2026-92232 conf=Derived depth=2
+  {"cves":["CVE-2026-92232"],"epss":0.002420000033453107,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2026-92232","severity":"medium","source":"vulnx","template":null,"title":"Joomla! Core - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2026-92232 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-15700 conf=Derived depth=2
+  {"cves":["CVE-2020-15700"],"epss":0.0052999998442828655,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-15700","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-15700 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-35615 conf=Derived depth=2
+  {"cves":["CVE-2020-35615"],"epss":0.003980000037699938,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-35615","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Cross Site Request Forgery","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-35615 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2024-21722 conf=Derived depth=2
+  {"cves":["CVE-2024-21722"],"epss":0.005119999870657921,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2024-21722","severity":"medium","source":"vulnx","template":null,"title":"MFA Management - Broken Access Control","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2024-21722 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-11612 conf=Derived depth=2
+  {"cves":["CVE-2017-11612"],"epss":0.009650000371038914,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2017-11612","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-11612 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2017-9934 conf=Derived depth=2
+  {"cves":["CVE-2017-9934"],"epss":0.02208000048995018,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2017-9934","severity":"medium","source":"vulnx","template":null,"title":"Joomla! CMS - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2017-9934 [medium] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-12711 conf=Derived depth=2
+  {"cves":["CVE-2018-12711"],"epss":0.01358999963849783,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-12711","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-12711 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-6377 conf=Derived depth=2
+  {"cves":["CVE-2018-6377"],"epss":0.5650200247764587,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-6377","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-6377 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-6378 conf=Derived depth=2
+  {"cves":["CVE-2018-6378"],"epss":0.01358999963849783,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-6378","severity":"medium","source":"vulnx","template":null,"title":"Joomla! Core - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-6378 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-6379 conf=Derived depth=2
+  {"cves":["CVE-2018-6379"],"epss":0.01665000058710575,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-6379","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-6379 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2018-6380 conf=Derived depth=2
+  {"cves":["CVE-2018-6380"],"epss":0.01665000058710575,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2018-6380","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2018-6380 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-11358 conf=Derived depth=2
+  {"cves":["CVE-2019-11358"],"epss":0.8682000041007996,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"CVE-2019-11358","severity":"medium","source":"vulnx","template":null,"title":"jQuery - Prototype Pollution","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-11358 [medium] PoC
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-11809 conf=Derived depth=2
+  {"cves":["CVE-2019-11809"],"epss":0.007930000312626362,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-11809","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-11809 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-12766 conf=Derived depth=2
+  {"cves":["CVE-2019-12766"],"epss":0.009220000356435776,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-12766","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-12766 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-16725 conf=Derived depth=2
+  {"cves":["CVE-2019-16725"],"epss":0.006709999870508909,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-16725","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-16725 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-6261 conf=Derived depth=2
+  {"cves":["CVE-2019-6261"],"epss":0.007540000136941671,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-6261","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-6261 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-6264 conf=Derived depth=2
+  {"cves":["CVE-2019-6264"],"epss":0.007540000136941671,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-6264","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-6264 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-7739 conf=Derived depth=2
+  {"cves":["CVE-2019-7739"],"epss":0.009239999577403069,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-7739","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Misconfiguration","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-7739 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-7740 conf=Derived depth=2
+  {"cves":["CVE-2019-7740"],"epss":0.00800000037997961,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-7740","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-7740 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-7741 conf=Derived depth=2
+  {"cves":["CVE-2019-7741"],"epss":0.00800000037997961,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-7741","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-7741 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-7742 conf=Derived depth=2
+  {"cves":["CVE-2019-7742"],"epss":0.007930000312626362,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-7742","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-7742 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-7744 conf=Derived depth=2
+  {"cves":["CVE-2019-7744"],"epss":0.00800000037997961,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-7744","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-7744 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-9711 conf=Derived depth=2
+  {"cves":["CVE-2019-9711"],"epss":0.007540000136941671,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-9711","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-9711 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-9712 conf=Derived depth=2
+  {"cves":["CVE-2019-9712"],"epss":0.007540000136941671,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-9712","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-9712 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2019-9714 conf=Derived depth=2
+  {"cves":["CVE-2019-9714"],"epss":0.007540000136941671,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2019-9714","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2019-9714 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-10242 conf=Derived depth=2
+  {"cves":["CVE-2020-10242"],"epss":0.010110000148415565,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-10242","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-10242 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-13761 conf=Derived depth=2
+  {"cves":["CVE-2020-13761"],"epss":0.010110000148415565,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-13761","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-13761 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-15696 conf=Derived depth=2
+  {"cves":["CVE-2020-15696"],"epss":0.02848000079393387,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-15696","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-15696 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2020-24598 conf=Derived depth=2
+  {"cves":["CVE-2020-24598"],"epss":0.009999999776482582,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2020-24598","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Open Redirect","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2020-24598 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23125 conf=Derived depth=2
+  {"cves":["CVE-2021-23125"],"epss":0.007689999882131815,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-23125","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23125 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23129 conf=Derived depth=2
+  {"cves":["CVE-2021-23129"],"epss":0.008139999583363533,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-23129","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23129 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-23130 conf=Derived depth=2
+  {"cves":["CVE-2021-23130"],"epss":0.008139999583363533,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-23130","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-23130 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26030 conf=Derived depth=2
+  {"cves":["CVE-2021-26030"],"epss":0.8058599829673767,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26030","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26030 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26032 conf=Derived depth=2
+  {"cves":["CVE-2021-26032"],"epss":0.008369999937713146,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26032","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Stored XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26032 [medium]
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|vulnx|CVE-2021-26035 conf=Derived depth=2
+  {"cves":["CVE-2021-26035"],"epss":0.007230000104755163,"ip":"172.30.77.70","kev":false,"poc":false,"port":80,"reference":"CVE-2021-26035","severity":"medium","source":"vulnx","template":null,"title":"Joomla! - Reflected XSS","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: vulnx CVE-2021-26035 [medium]

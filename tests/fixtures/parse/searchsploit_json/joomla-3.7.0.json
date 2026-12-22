@@ -1,0 +1,10 @@
+{
+	"SEARCH": "joomla 3.7.0",
+	"DB_PATH_EXPLOIT": "/usr/share/exploitdb",
+	"RESULTS_EXPLOIT": [
+		{"Title":"Joomla! 3.7.0 - 'com_fields' SQL Injection (SQLi)","EDB-ID":"42033","Date_Published":"2017-05-19","Date_Added":"2017-05-19","Date_Updated":"2017-05-22","Author":"Mateus Lino","Type":"webapps","Platform":"php","Port":"80","Verified":"0","Codes":"CVE-2017-8917","Tags":"SQL Injection (SQLi)","Aliases":"","Screenshot":"","Application":"","Source":"","Path":"/usr/share/exploitdb/exploits/php/webapps/42033.txt"},
+		{"Title":"Joomla! Component Easydiscuss < 4.0.21 - Cross-Site Scripting (XSS)","EDB-ID":"43488","Date_Published":"2018-01-10","Date_Added":"2018-01-10","Date_Updated":"2018-01-10","Author":"Mattia Furlani","Type":"webapps","Platform":"php","Port":"","Verified":"1","Codes":"CVE-2018-5263","Tags":"","Aliases":"","Screenshot":"","Application":"","Source":"","Path":"/usr/share/exploitdb/exploits/php/webapps/43488.txt"}
+	],
+	"DB_PATH_SHELLCODE": "/usr/share/exploitdb",
+	"RESULTS_SHELLCODE": [	]
+}

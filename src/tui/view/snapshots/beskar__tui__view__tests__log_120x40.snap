@@ -1,0 +1,199 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                                                            04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ EVERYTHING WE TRIED ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 21 runs ━┓
+┃   LANE                STATE       TIME  SUBJECT                REASON                                                ┃
+┃                                                                                                                      ┃
+┃ ✓ tcp-sweep-loud      done        1:02  10.129.100.177         +1 finding                                            ┃
+┃ ⊘ udp-top             cancelled   0:30  10.129.100.177         by operator                                           ┃
+┃ ✓ svc-version         done        0:48  4 ports                +1 finding                                            ┃
+┃ ∅ ssh-audit-loud      empty       0:09  10.129.100.177:22      no signal                                             ┃
+┃ ✓ smb-fingerprint     done        0:04  10.129.100.177:139     +2 findings                                           ┃
+┃ ✓ smb-anon-null       done        0:06  IRONCLAD               +2 findings                                           ┃
+┃ ✓ smb-list-fallback   done        0:02  IRONCLAD               +1 finding                                            ┃
+┃ ∅ dns-axfr            empty       0:01  ironclad.htb           no signal                                             ┃
+┃ ? smb-e4l             waiting           IRONCLAD               fix #13                                               ┃
+┃ ✗ web-screenshot      failed      0:04  ironclad.htb:8080      chromium exit 1: no display                           ┃
+┃ ▸ web-content-loud    running     2:31  ironclad.htb:8080                                                            ┃
+┃ ▸ smb-spider          running     1:47  //IRONCLAD/Public                                                            ┃
+┃ ▸ web-probe           running     0:05  ironclad.htb:8080                                                            ┃
+┃ ▸ loot-metadata       running     0:12  Public · 6 docs                                                              ┃
+┃ ◆ loot-secrets        ready       0:01  IT/deploy.ps1                                                                ┃
+┃ ▸ searchsploit        running     0:03  Samba smbd 4                                                                 ┃
+┃ ▸ dns-records         running     0:02  ironclad.htb                                                                 ┃
+┃ ? tcp-sweep-loud      waiting           10.129.100.180         scope #12                                             ┃
+┃ · web-crawl           queued            ironclad.htb:8080                                                            ┃
+┃ · web-nuclei          queued            ironclad.htb:8080                                                            ┃
+┃ · vulnx               queued            Apache Tomcat 9.0.65                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ ‹ prev    1   next ›    page 1 of 1 · 21 runs                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   [ ] pages   pgup/pgdn pages   ⏎ open   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B............................................................BBBBB
+ 2: ..BBBBBBBBBBBBBBBBBBBBB
+37: ...........BBB
+39: ..BBB........BBB.........BBBBBBBBB.........B........B........B
+=== 256 · 120×40 · t=252000ms
+(same as truecolor)
+=== 16 · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                                                            04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ EVERYTHING WE TRIED ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 21 runs ━┓
+┃   LANE                STATE       TIME  SUBJECT                REASON                                                ┃
+┃                                                                                                                      ┃
+┃ ✓ tcp-sweep-loud      done        1:02  10.129.100.177         +1 finding                                            ┃
+┃ ⊘ udp-top             cancelled   0:30  10.129.100.177         by operator                                           ┃
+┃ ✓ svc-version         done        0:48  4 ports                +1 finding                                            ┃
+┃ ∅ ssh-audit-loud      empty       0:09  10.129.100.177:22      no signal                                             ┃
+┃ ✓ smb-fingerprint     done        0:04  10.129.100.177:139     +2 findings                                           ┃
+┃ ✓ smb-anon-null       done        0:06  IRONCLAD               +2 findings                                           ┃
+┃ ✓ smb-list-fallback   done        0:02  IRONCLAD               +1 finding                                            ┃
+┃ ∅ dns-axfr            empty       0:01  ironclad.htb           no signal                                             ┃
+┃ ? smb-e4l             waiting           IRONCLAD               fix #13                                               ┃
+┃ ✗ web-screenshot      failed      0:04  ironclad.htb:8080      chromium exit 1: no display                           ┃
+┃ ▸ web-content-loud    running     2:31  ironclad.htb:8080                                                            ┃
+┃ ▸ smb-spider          running     1:47  //IRONCLAD/Public                                                            ┃
+┃ ▸ web-probe           running     0:05  ironclad.htb:8080                                                            ┃
+┃ ▸ loot-metadata       running     0:12  Public · 6 docs                                                              ┃
+┃ ◆ loot-secrets        ready       0:01  IT/deploy.ps1                                                                ┃
+┃ ▸ searchsploit        running     0:03  Samba smbd 4                                                                 ┃
+┃ ▸ dns-records         running     0:02  ironclad.htb                                                                 ┃
+┃ ? tcp-sweep-loud      waiting           10.129.100.180         scope #12                                             ┃
+┃ · web-crawl           queued            ironclad.htb:8080                                                            ┃
+┃ · web-nuclei          queued            ironclad.htb:8080                                                            ┃
+┃ · vulnx               queued            Apache Tomcat 9.0.65                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ ‹ prev    1   next ›    page 1 of 1 · 21 runs                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   [ ] pages   pgup/pgdn pages   ⏎ open   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B..BB...B..BB...B............................................................BBBBB
+ 2: ..BBBBBBBBBBBBBBBBBBBBB
+14: ..B.....................BBBBBB
+19: ..B.....................BBBBB
+37: ...........BBB
+39: ..BBB........BBB.........BBBBBBBBB.........B........B........B
+=== none · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                                                            04:12
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┏━ EVERYTHING WE TRIED ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 21 runs ━┓
+┃   LANE                STATE       TIME  SUBJECT                REASON                                                ┃
+┃                                                                                                                      ┃
+┃ ✓ tcp-sweep-loud      done        1:02  10.129.100.177         +1 finding                                            ┃
+┃ ⊘ udp-top             cancelled   0:30  10.129.100.177         by operator                                           ┃
+┃ ✓ svc-version         done        0:48  4 ports                +1 finding                                            ┃
+┃ ∅ ssh-audit-loud      empty       0:09  10.129.100.177:22      no signal                                             ┃
+┃ ✓ smb-fingerprint     done        0:04  10.129.100.177:139     +2 findings                                           ┃
+┃ ✓ smb-anon-null       done        0:06  IRONCLAD               +2 findings                                           ┃
+┃ ✓ smb-list-fallback   done        0:02  IRONCLAD               +1 finding                                            ┃
+┃ ∅ dns-axfr            empty       0:01  ironclad.htb           no signal                                             ┃
+┃ ? smb-e4l             waiting           IRONCLAD               fix #13                                               ┃
+┃ ✗ web-screenshot      failed      0:04  ironclad.htb:8080      chromium exit 1: no display                           ┃
+┃ ▸ web-content-loud    running     2:31  ironclad.htb:8080                                                            ┃
+┃ ▸ smb-spider          running     1:47  //IRONCLAD/Public                                                            ┃
+┃ ▸ web-probe           running     0:05  ironclad.htb:8080                                                            ┃
+┃ ▸ loot-metadata       running     0:12  Public · 6 docs                                                              ┃
+┃ ◆ loot-secrets        ready       0:01  IT/deploy.ps1                                                                ┃
+┃ ▸ searchsploit        running     0:03  Samba smbd 4                                                                 ┃
+┃ ▸ dns-records         running     0:02  ironclad.htb                                                                 ┃
+┃ ? tcp-sweep-loud      waiting           10.129.100.180         scope #12                                             ┃
+┃ · web-crawl           queued            ironclad.htb:8080                                                            ┃
+┃ · web-nuclei          queued            ironclad.htb:8080                                                            ┃
+┃ · vulnx               queued            Apache Tomcat 9.0.65                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ ‹ prev    1   next ›    page 1 of 1 · 21 runs                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   [ ] pages   pgup/pgdn pages   ⏎ open   ? help   q quit
+
+ 0: ..rrrrrrrr..BBBBBBBBBBBBBB..rrrrrr...B..BB...B..BB..BB............................................................BBBBB
+ 2: ..BBBBBBBBBBBBBBBBBBBBB
+ 5: ..B.....................BBBB
+ 7: ..B.....................BBBB
+ 9: ..B.....................BBBB
+10: ..B.....................BBBB
+11: ..B.....................BBBB
+14: ..B.....................BBBBBB
+19: ..B.....................BBBBB
+37: ...........rrr
+39: ..BBB........BBB.........BBBBBBBBB.........B........B........B
+=== calm · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                                                            04:12
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┏━ EVERYTHING WE TRIED ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 21 runs ━┓
+┃   LANE                STATE       TIME  SUBJECT                REASON                                                ┃
+┃                                                                                                                      ┃
+┃ ✓ tcp-sweep-loud      done        1:02  10.129.100.177         +1 finding                                            ┃
+┃ ⊘ udp-top             cancelled   0:30  10.129.100.177         by operator                                           ┃
+┃ ✓ svc-version         done        0:48  4 ports                +1 finding                                            ┃
+┃ ∅ ssh-audit-loud      empty       0:09  10.129.100.177:22      no signal                                             ┃
+┃ ✓ smb-fingerprint     done        0:04  10.129.100.177:139     +2 findings                                           ┃
+┃ ✓ smb-anon-null       done        0:06  IRONCLAD               +2 findings                                           ┃
+┃ ✓ smb-list-fallback   done        0:02  IRONCLAD               +1 finding                                            ┃
+┃ ∅ dns-axfr            empty       0:01  ironclad.htb           no signal                                             ┃
+┃ ? smb-e4l             waiting           IRONCLAD               fix #13                                               ┃
+┃ ✗ web-screenshot      failed      0:04  ironclad.htb:8080      chromium exit 1: no display                           ┃
+┃ ▸ web-content-loud    running     2:31  ironclad.htb:8080                                                            ┃
+┃ ▸ smb-spider          running     1:47  //IRONCLAD/Public                                                            ┃
+┃ ▸ web-probe           running     0:05  ironclad.htb:8080                                                            ┃
+┃ ▸ loot-metadata       running     0:12  Public · 6 docs                                                              ┃
+┃ ◆ loot-secrets        ready       0:01  IT/deploy.ps1                                                                ┃
+┃ ▸ searchsploit        running     0:03  Samba smbd 4                                                                 ┃
+┃ ▸ dns-records         running     0:02  ironclad.htb                                                                 ┃
+┃ ? tcp-sweep-loud      waiting           10.129.100.180         scope #12                                             ┃
+┃ · web-crawl           queued            ironclad.htb:8080                                                            ┃
+┃ · web-nuclei          queued            ironclad.htb:8080                                                            ┃
+┃ · vulnx               queued            Apache Tomcat 9.0.65                                                         ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ ‹ prev    1   next ›    page 1 of 1 · 21 runs                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   [ ] pages   pgup/pgdn pages   ⏎ open   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B............................................................BBBBB
+ 2: ..BBBBBBBBBBBBBBBBBBBBB
+37: ...........BBB
+39: ..BBB........BBB.........BBBBBBBBB.........B........B........B

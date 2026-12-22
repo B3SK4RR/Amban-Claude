@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Sat Dec 19 23:00:49 2026 as: /usr/lib/nmap/nmap -&#45;privileged -Pn -n -sV -sC -p 21 -oX /home/kali/t3a-fx/nmap_xml/ftp-anon.xml 172.30.77.30 -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -&#45;privileged -Pn -n -sV -sC -p 21 -oX /home/kali/t3a-fx/nmap_xml/ftp-anon.xml 172.30.77.30" start="1797739249" startstr="Sat Dec 19 23:00:49 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="1" services="21"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.30" addrtype="ipv4"/>
+<address addr="3A:06:A0:26:22:5B" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1797739249" endtime="1797739250"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.30" addrtype="ipv4"/>
+<address addr="3A:06:A0:26:22:5B" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="21"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="ftp" product="vsftpd" version="2.3.4" ostype="Unix" method="probed" conf="10"><cpe>cpe:/a:vsftpd:vsftpd:2.3.4</cpe></service><script id="ftp-syst" output="&#xa;  STAT: &#xa;FTP server status:&#xa;     Connected to 172.30.76.1&#xa;     Logged in as ftp&#xa;     TYPE: ASCII&#xa;     No session bandwidth limit&#xa;     Session timeout in seconds is 300&#xa;     Control connection is plain text&#xa;     Data connections will be plain text&#xa;     At session startup, client count was 2&#xa;     vsFTPd 3.0.5 - secure, fast, stable&#xa;End of status"><elem key="STAT">&#xa;FTP server status:&#xa;     Connected to 172.30.76.1&#xa;     Logged in as ftp&#xa;     TYPE: ASCII&#xa;     No session bandwidth limit&#xa;     Session timeout in seconds is 300&#xa;     Control connection is plain text&#xa;     Data connections will be plain text&#xa;     At session startup, client count was 2&#xa;     vsFTPd 3.0.5 - secure, fast, stable&#xa;End of status</elem>
+</script><script id="ftp-anon" output="Anonymous FTP login allowed (FTP code 230)&#xa;drwxr-xr-x    2 0        0            4096 Dec 19 21:08 pub"/></port>
+</ports>
+<times srtt="247" rttvar="3774" to="100000"/>
+</host>
+<runstats><finished time="1797739250" timestr="Sat Dec 19 23:00:50 2026" summary="Nmap done at Sat Dec 19 23:00:50 2026; 1 IP address (1 host up) scanned in 0.41 seconds" elapsed="0.41" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

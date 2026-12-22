@@ -1,0 +1,24 @@
+vuln 10.0.0.5|22||searchsploit|EDB-45210 conf=Derived depth=1
+  {"cves":["CVE-2018-15473"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-45210","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH 2.3 < 7.7 - Username Enumeration (PoC)","web_root":null}
+  ev: searchsploit EDB-45210: OpenSSH 2.3 < 7.7 - Username Enumeration (PoC)
+vuln 10.0.0.5|22||searchsploit|EDB-45233 conf=Derived depth=1
+  {"cves":["CVE-2018-15473"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-45233","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH 2.3 < 7.7 - Username Enumeration","web_root":null}
+  ev: searchsploit EDB-45233: OpenSSH 2.3 < 7.7 - Username Enumeration
+vuln 10.0.0.5|22||searchsploit|EDB-40888 conf=Derived depth=1
+  {"cves":["CVE-2016-6515"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-40888","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH 7.2 - Denial of Service (DoS)","web_root":null}
+  ev: searchsploit EDB-40888: OpenSSH 7.2 - Denial of Service (DoS)
+vuln 10.0.0.5|22||searchsploit|EDB-40136 conf=Derived depth=1
+  {"cves":["CVE-2016-6210"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-40136","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH 7.2p2 - Username Enumeration","web_root":null}
+  ev: searchsploit EDB-40136: OpenSSH 7.2p2 - Username Enumeration
+vuln 10.0.0.5|22||searchsploit|EDB-40962 conf=Derived depth=1
+  {"cves":["CVE-2016-10010"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-40962","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH < 7.4 - 'UsePrivilegeSeparation Disabled' Forwarded Unix Domain Sockets Privilege Escalation","web_root":null}
+  ev: searchsploit EDB-40962: OpenSSH < 7.4 - 'UsePrivilegeSeparation Disabled' Forwarded Unix Domain Sockets Privilege Escalation
+vuln 10.0.0.5|22||searchsploit|EDB-40963 conf=Derived depth=1
+  {"cves":["CVE-2016-10009"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-40963","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH < 7.4 - agent Protocol Arbitrary Library Loading","web_root":null}
+  ev: searchsploit EDB-40963: OpenSSH < 7.4 - agent Protocol Arbitrary Library Loading
+vuln 10.0.0.5|22||searchsploit|EDB-45939 conf=Derived depth=1
+  {"cves":["CVE-2018-15473"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-45939","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSH < 7.7 - User Enumeration","web_root":null}
+  ev: searchsploit EDB-45939: OpenSSH < 7.7 - User Enumeration
+vuln 10.0.0.5|22||searchsploit|EDB-40113 conf=Derived depth=1
+  {"cves":["CVE-2016-6210"],"epss":null,"ip":"10.0.0.5","kev":false,"poc":true,"port":22,"reference":"EDB-40113","severity":"unknown","source":"searchsploit","template":null,"title":"OpenSSHd 7.2p2 - Username Enumeration","web_root":null}
+  ev: searchsploit EDB-40113: OpenSSHd 7.2p2 - Username Enumeration

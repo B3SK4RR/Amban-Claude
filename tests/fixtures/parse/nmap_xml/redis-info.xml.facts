@@ -1,0 +1,9 @@
+port 172.30.77.50|6379|tcp conf=Observed depth=1
+  {"ip":"172.30.77.50","port":6379,"proto":"tcp","state":"open"}
+  ev: nmap 6379/tcp open
+access 172.30.77.50|6379|anonymous|anonymous conf=Observed depth=1
+  {"ip":"172.30.77.50","level":"anonymous","port":6379,"principal":"anonymous"}
+  ev: nmap redis-info 172.30.77.50:6379: redis INFO without authentication
+service 172.30.77.50|6379|tcp conf=Observed depth=1
+  {"canon":"redis","cpe":["cpe:/a:redis:redis:8.8.1"],"extra":"64 bits","fingerprint":"redis||8.8.1|","ip":"172.30.77.50","name":"redis","port":6379,"product":"","proto":"tcp","scripts":{"redis-info":"Version: 8.8.1\n  Operating System: Linux 7.2.15+kali-amd64 x86_64\n  Architecture: 64 bits\n  Process ID: 8\n  Used CPU (sys): 0.634865\n  Used CPU (user): 0.269332\n  Connected clients: 1\n  Connected slaves: 0\n  Used memory: 738.92K\n  Role: master\n  Bind addresses: \n    0.0.0.0\n  Client connections: \n    172.30.76.1"},"tunnel":"","version":"8.8.1"}
+  ev: nmap 6379/tcp redis  8.8.1 64 bits

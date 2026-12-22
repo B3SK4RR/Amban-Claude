@@ -1,0 +1,61 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 40×12 · t=252000ms
+╭──────────────────────────────────────╮
+│                                      │
+│              ▐ BESKAR ▌              │
+│                                      │
+│            terminal 40×12            │
+│          beskar needs 80×24          │
+│                                      │
+│        the hunt keeps running        │
+│    6 running · 1 ready · 2 waiting   │
+│                                      │
+│        resize, or   q quit           │
+╰──────────────────────────────────────╯
+
+ 2: ................BBBBBBBB
+ 4: .............BBBBBBBBBBBBBB
+10: ......................B
+=== 256 · 40×12 · t=252000ms
+(same as truecolor)
+=== 16 · 40×12 · t=252000ms
+╭──────────────────────────────────────╮
+│                                      │
+│              ▐ BESKAR ▌              │
+│                                      │
+│            terminal 40×12            │
+│          beskar needs 80×24          │
+│                                      │
+│        the hunt keeps running        │
+│    6 running · 1 ready · 2 waiting   │
+│                                      │
+│        resize, or   q quit           │
+╰──────────────────────────────────────╯
+
+ 2: ................BBBBBBBB
+ 4: .............BBBBBBBBBBBBBB
+ 8: .....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+10: ......................B
+=== none · 40×12 · t=252000ms
+╭──────────────────────────────────────╮
+│                                      │
+│              ▐ BESKAR ▌              │
+│                                      │
+│            terminal 40×12            │
+│          beskar needs 80×24          │
+│                                      │
+│        the hunt keeps running        │
+│    6 running · 1 ready · 2 waiting   │
+│                                      │
+│        resize, or   q quit           │
+╰──────────────────────────────────────╯
+
+ 2: ................rrrrrrrr
+ 4: .............BBBBBBBBBBBBBB
+ 8: .....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+10: ......................B
+=== calm · 40×12 · t=252000ms
+(same as truecolor)

@@ -1,0 +1,21 @@
+web_root http://172.30.77.10:80 conf=Observed depth=1
+  {"base_url":"http://172.30.77.10:80","hostname":null,"ip":"172.30.77.10","port":80,"reach":"direct","redirect_target":"http://www.forge.lab/","status":301,"title":"301 Moved Permanently"}
+  ev: httpx http://172.30.77.10:80: 301 → http://www.forge.lab/ "301 Moved Permanently"
+tech http://172.30.77.10:80|nginx conf=Observed depth=1
+  {"name":"nginx","version":"1.30.9","web_root":"http://172.30.77.10:80"}
+  ev: httpx -td http://172.30.77.10:80: Nginx
+web_root https://172.30.77.10:443 conf=Observed depth=1
+  {"base_url":"https://172.30.77.10:443","hostname":null,"ip":"172.30.77.10","port":443,"reach":"direct","redirect_target":"https://www.forge.lab/","status":301,"title":"301 Moved Permanently"}
+  ev: httpx https://172.30.77.10:443: 301 → https://www.forge.lab/ "301 Moved Permanently"
+tech https://172.30.77.10:443|nginx conf=Observed depth=1
+  {"name":"nginx","version":"1.30.9","web_root":"https://172.30.77.10:443"}
+  ev: httpx -td https://172.30.77.10:443: Nginx
+cert 7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c conf=Observed depth=2
+  {"cn":"www.forge.lab","issuer":"www.forge.lab","not_after":1868996434,"org":"Forge Industries Group","sans":["forge.lab","gw.forge.lab","intranet.forge.lab","www.forge.lab"],"self_signed":true,"served_by":[["172.30.77.10",443]],"sha256":"7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c"}
+  ev: httpx -tls-grab https://172.30.77.10:443: cn www.forge.lab
+web_root http://172.30.77.10:41337 conf=Observed depth=1
+  {"base_url":"http://172.30.77.10:41337","hostname":null,"ip":"172.30.77.10","port":41337,"reach":"direct","redirect_target":null,"status":200,"title":null}
+  ev: httpx http://172.30.77.10:41337: 200
+tech http://172.30.77.10:41337|forgetelemetry conf=Observed depth=1
+  {"name":"forgetelemetry","version":"0.9.3","web_root":"http://172.30.77.10:41337"}
+  ev: httpx -td http://172.30.77.10:41337: ForgeTelemetry

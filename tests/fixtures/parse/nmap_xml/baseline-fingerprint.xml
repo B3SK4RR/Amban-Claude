@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Sat Dec 19 16:41:37 2026 as: /usr/lib/nmap/nmap -&#45;privileged -Pn -n -sV -&#45;version-intensity 5 -sC -T4 -&#45;script-args http.useragent=B3SK4R -p T:53,80,443,41337 -oX /home/kali/.local/share/beskar/loot/172.30.77.10/2026-12-19-21-41/fingerprint.xml 172.30.77.10 -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -&#45;privileged -Pn -n -sV -&#45;version-intensity 5 -sC -T4 -&#45;script-args http.useragent=B3SK4R -p T:53,80,443,41337 -oX /home/kali/.local/share/beskar/loot/172.30.77.10/2026-12-19-21-41/fingerprint.xml 172.30.77.10" start="1797716497" startstr="Sat Dec 19 16:41:37 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="4" services="53,80,443,41337"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.10" addrtype="ipv4"/>
+<address addr="DA:67:B4:53:78:E6" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1797716497" endtime="1797716511"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.10" addrtype="ipv4"/>
+<address addr="DA:67:B4:53:78:E6" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="53"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="domain" product="ISC BIND" version="9.20.30" method="probed" conf="10"><cpe>cpe:/a:isc:bind:9.20.30</cpe></service><script id="dns-nsid" output="&#xa;  bind.version: &#xa;    9.20.30"><table key="bind.version">
+<elem>9.20.30</elem>
+</table>
+</script></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="nginx" version="1.30.9" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.30.9</cpe></service><script id="http-title" output="Did not follow redirect to http://www.forge.lab/"><elem key="redirect_url">http://www.forge.lab/</elem>
+</script></port>
+<port protocol="tcp" portid="443"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="nginx" version="1.30.9" tunnel="ssl" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.30.9</cpe></service><script id="http-title" output="Did not follow redirect to https://www.forge.lab/"><elem key="redirect_url">https://www.forge.lab/</elem>
+</script><script id="ssl-cert" output="Subject: commonName=www.forge.lab/organizationName=Forge Industries Group/countryName=DK&#xa;Subject Alternative Name: DNS:www.forge.lab, DNS:forge.lab, DNS:gw.forge.lab, DNS:intranet.forge.lab&#xa;Not valid before: 2026-12-19T21:40:34&#xa;Not valid after:  2029-03-23T21:40:34"><table key="subject">
+<elem key="commonName">www.forge.lab</elem>
+<elem key="countryName">DK</elem>
+<elem key="localityName">Aarhus</elem>
+<elem key="organizationName">Forge Industries Group</elem>
+<elem key="organizationalUnitName">IT Operations</elem>
+</table>
+<table key="issuer">
+<elem key="commonName">www.forge.lab</elem>
+<elem key="countryName">DK</elem>
+<elem key="localityName">Aarhus</elem>
+<elem key="organizationName">Forge Industries Group</elem>
+<elem key="organizationalUnitName">IT Operations</elem>
+</table>
+<table key="pubkey">
+<elem key="type">rsa</elem>
+<elem key="bits">2048</elem>
+<elem key="modulus">BFC199CB2B9B25AA3DD7532CB1B22167197DAF925E08CF4491E9544843B41396234E552E36705032EF18547F334D7B2D546B6E1A58EB2E13D0C331EDBD24D6CAE3E397B6D47ABE5DED5357757507A628113D0BBF867FC37B9602C809DC12BEE666D90CB296D7D758907D545935C9B6FE37B3E2579EEB96B47CDAA69826D5BD830836016C08254049E4E9CBB238CB92B40CF3312CAF669341215E7E315894B228EA616AD3D28CF2E921480511B9282B405B29360F01DEF533ECD9DCA51DE03E14844E5D3C9D5498C8B24FE8F723CD65C2A1DB76ACF630D0829A8D0F2290B5570C90B2E44658460DEE4E1396E1A7B78C0D6AFC26ECD0F42F5EA70D561800280999</elem>
+<elem key="exponent">65537</elem>
+</table>
+<table key="extensions">
+<table>
+<elem key="name">X509v3 Subject Key Identifier</elem>
+<elem key="value">E8:B8:DB:6C:30:9C:BE:A9:38:4A:E8:A0:94:63:78:22:45:33:F8:E7</elem>
+</table>
+<table>
+<elem key="name">X509v3 Authority Key Identifier</elem>
+<elem key="value">E8:B8:DB:6C:30:9C:BE:A9:38:4A:E8:A0:94:63:78:22:45:33:F8:E7</elem>
+</table>
+<table>
+<elem key="name">X509v3 Basic Constraints</elem>
+<elem key="value">CA:TRUE</elem>
+<elem key="critical">true</elem>
+</table>
+<table>
+<elem key="name">X509v3 Subject Alternative Name</elem>
+<elem key="value">DNS:www.forge.lab, DNS:forge.lab, DNS:gw.forge.lab, DNS:intranet.forge.lab</elem>
+</table>
+</table>
+<elem key="sig_algo">sha256WithRSAEncryption</elem>
+<table key="validity">
+<elem key="notBefore">2026-12-19T21:40:34</elem>
+<elem key="notAfter">2029-03-23T21:40:34</elem>
+</table>
+<elem key="md5">865b69d497cd8d46e1823e7a280c927a</elem>
+<elem key="sha1">6b179da7247a84f4b44791c1637a15d2ed442eea</elem>
+<elem key="sha256">7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c</elem>
+<elem key="pem">-&#45;&#45;&#45;&#45;BEGIN CERTIFICATE-&#45;&#45;&#45;&#45;&#xa;MIIECDCCAvCgAwIBAgIUQcSmsA6pI325rl0IZiNcm25/nKAwDQYJKoZIhvcNAQEL&#xa;BQAwbzELMAkGA1UEBhMCREsxDzANBgNVBAcMBkFhcmh1czEfMB0GA1UECgwWRm9y&#xa;Z2UgSW5kdXN0cmllcyBHcm91cDEWMBQGA1UECwwNSVQgT3BlcmF0aW9uczEWMBQG&#xa;A1UEAwwNd3d3LmZvcmdlLmxhYjAeFw0yNjEyMTkyMTQwMzRaFw0yOTAzMjMyMTQw&#xa;MzRaMG8xCzAJBgNVBAYTAkRLMQ8wDQYDVQQHDAZBYXJodXMxHzAdBgNVBAoMFkZv&#xa;cmdlIEluZHVzdHJpZXMgR3JvdXAxFjAUBgNVBAsMDUlUIE9wZXJhdGlvbnMxFjAU&#xa;BgNVBAMMDXd3dy5mb3JnZS5sYWIwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEK&#xa;AoIBAQC/wZnLK5slqj3XUyyxsiFnGX2vkl4Iz0SR6VRIQ7QTliNOVS42cFAy7xhU&#xa;fzNNey1Ua24aWOsuE9DDMe29JNbK4+OXttR6vl3tU1d1dQemKBE9C7+Gf8N7lgLI&#xa;CdwSvuZm2QyyltfXWJB9VFk1ybb+N7PiV57rlrR82qaYJtW9gwg2AWwIJUBJ5OnL&#xa;sjjLkrQM8zEsr2aTQSFefjFYlLIo6mFq09KM8ukhSAURuSgrQFspNg8B3vUz7Nnc&#xa;pR3gPhSETl08nVSYyLJP6PcjzWXCodt2rPYw0IKajQ8ikLVXDJCy5EZYRg3uThOW&#xa;4ae3jA1q/Cbs0PQvXqcNVhgAKAmZAgMBAAGjgZswgZgwHQYDVR0OBBYEFOi422ww&#xa;nL6pOErooJRjeCJFM/jnMB8GA1UdIwQYMBaAFOi422wwnL6pOErooJRjeCJFM/jn&#xa;MA8GA1UdEwEB/wQFMAMBAf8wRQYDVR0RBD4wPIINd3d3LmZvcmdlLmxhYoIJZm9y&#xa;Z2UubGFiggxndy5mb3JnZS5sYWKCEmludHJhbmV0LmZvcmdlLmxhYjANBgkqhkiG&#xa;9w0BAQsFAAOCAQEAuqTTtr/l6y59q/+L68yWfk9xnzLAZUjWq4ZutmUnHaLE+dTB&#xa;Ef65xQ2sc/VHW2U+yIwmqM21vp0zIeYqaZF31S7gLOI8svVXOAailvChepK+rCPO&#xa;kCJESqsT28YhYUxTV2BwCh7V5416Rs46I1eTuVeNtk1ZBfTSYh0v0yOZE0i3CENu&#xa;66B4Y11dEewpM06c21VCBG6NlvNzm8wxP60L8BGr4l5WAsT3fZFFU73PxdKaTYAr&#xa;Jj6X6sP/Z9JHTfJq/Dy2yT9/12nPM/HnK9GhIEpwBOxckI8qpKDpylLSD7YShLNr&#xa;nNePjEnySKtyEltcLB/8slDZHQbL2Iq43Q52pA==&#xa;-&#45;&#45;&#45;&#45;END CERTIFICATE-&#45;&#45;&#45;&#45;&#xa;</elem>
+</script><script id="tls-alpn" output="&#xa;  http/1.1&#xa;  http/1.0&#xa;  http/0.9"><elem>http/1.1</elem>
+<elem>http/1.0</elem>
+<elem>http/0.9</elem>
+</script><script id="ssl-date" output="TLS randomness does not represent time"></script></port>
+<port protocol="tcp" portid="41337"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="nginx" version="1.30.9" method="probed" conf="10"><cpe>cpe:/a:igor_sysoev:nginx:1.30.9</cpe></service><script id="http-title" output="Site doesn&apos;t have a title (application/json)."></script></port>
+</ports>
+<times srtt="90" rttvar="1638" to="100000"/>
+</host>
+<runstats><finished time="1797716511" timestr="Sat Dec 19 16:41:51 2026" summary="Nmap done at Sat Dec 19 16:41:51 2026; 1 IP address (1 host up) scanned in 14.03 seconds" elapsed="14.03" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

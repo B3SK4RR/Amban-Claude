@@ -1,0 +1,158 @@
+[
+ {
+  "ifindex": 1,
+  "ifname": "lo",
+  "flags": [
+   "LOOPBACK",
+   "UP",
+   "LOWER_UP"
+  ],
+  "mtu": 65536,
+  "operstate": "UNKNOWN",
+  "link_type": "loopback",
+  "addr_info": [
+   {
+    "family": "inet",
+    "local": "127.0.0.1",
+    "prefixlen": 8,
+    "scope": "host",
+    "label": "lo"
+   },
+   {
+    "family": "inet6",
+    "local": "::1",
+    "prefixlen": 128,
+    "scope": "host",
+    "noprefixroute": true
+   }
+  ]
+ },
+ {
+  "ifindex": 2,
+  "ifname": "eth0",
+  "flags": [
+   "BROADCAST",
+   "MULTICAST",
+   "UP",
+   "LOWER_UP"
+  ],
+  "mtu": 1500,
+  "operstate": "UP",
+  "link_type": "ether",
+  "addr_info": [
+   {
+    "family": "inet",
+    "local": "10.0.2.15",
+    "prefixlen": 24,
+    "broadcast": "10.0.2.255",
+    "scope": "global",
+    "dynamic": true,
+    "noprefixroute": true,
+    "label": "eth0"
+   },
+   {
+    "family": "inet6",
+    "local": "fd17:625c:f037:2::15",
+    "prefixlen": 64,
+    "scope": "global",
+    "dynamic": true,
+    "noprefixroute": true
+   },
+   {
+    "family": "inet6",
+    "local": "fe80::2",
+    "prefixlen": 64,
+    "scope": "link",
+    "noprefixroute": true
+   }
+  ]
+ },
+ {
+  "ifindex": 3,
+  "ifname": "docker0",
+  "flags": [
+   "NO-CARRIER",
+   "BROADCAST",
+   "MULTICAST",
+   "UP"
+  ],
+  "mtu": 1500,
+  "operstate": "DOWN",
+  "link_type": "ether",
+  "addr_info": [
+   {
+    "family": "inet",
+    "local": "172.17.0.1",
+    "prefixlen": 16,
+    "broadcast": "172.17.255.255",
+    "scope": "global",
+    "label": "docker0"
+   }
+  ]
+ },
+ {
+  "ifindex": 4,
+  "ifname": "br-lab",
+  "flags": [
+   "BROADCAST",
+   "MULTICAST",
+   "UP",
+   "LOWER_UP"
+  ],
+  "mtu": 1500,
+  "operstate": "UP",
+  "link_type": "ether",
+  "addr_info": [
+   {
+    "family": "inet",
+    "local": "172.30.76.1",
+    "prefixlen": 22,
+    "broadcast": "172.30.79.255",
+    "scope": "global",
+    "label": "br-lab"
+   },
+   {
+    "family": "inet6",
+    "local": "fe80::4",
+    "prefixlen": 64,
+    "scope": "link"
+   }
+  ]
+ },
+ {
+  "ifindex": 5,
+  "ifname": "tun0",
+  "flags": [
+   "POINTOPOINT",
+   "MULTICAST",
+   "NOARP",
+   "UP",
+   "LOWER_UP"
+  ],
+  "mtu": 1500,
+  "operstate": "UNKNOWN",
+  "link_type": "none",
+  "addr_info": [
+   {
+    "family": "inet",
+    "local": "10.10.14.200",
+    "prefixlen": 23,
+    "broadcast": "10.10.15.255",
+    "scope": "global",
+    "label": "tun0"
+   },
+   {
+    "family": "inet6",
+    "local": "dead:beef:2::1030",
+    "prefixlen": 64,
+    "scope": "global"
+   },
+   {
+    "family": "inet6",
+    "local": "fe80::5",
+    "prefixlen": 64,
+    "scope": "link"
+   }
+  ]
+ }
+]

@@ -1,0 +1,21 @@
+hostname www.forge.lab conf=Observed depth=2
+  {"fqdn":"www.forge.lab","via":["cert_san","cert_cn"]}
+  ev: tlsx 172.30.77.10:443: www.forge.lab in the certificate
+hostname forge.lab conf=Observed depth=2
+  {"fqdn":"forge.lab","via":["cert_san"]}
+  ev: tlsx 172.30.77.10:443: forge.lab in the certificate
+hostname gw.forge.lab conf=Observed depth=2
+  {"fqdn":"gw.forge.lab","via":["cert_san"]}
+  ev: tlsx 172.30.77.10:443: gw.forge.lab in the certificate
+hostname intranet.forge.lab conf=Observed depth=2
+  {"fqdn":"intranet.forge.lab","via":["cert_san"]}
+  ev: tlsx 172.30.77.10:443: intranet.forge.lab in the certificate
+cert 7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c conf=Observed depth=2
+  {"cn":"www.forge.lab","issuer":"www.forge.lab","not_after":1868996434,"org":"Forge Industries Group","sans":["forge.lab","gw.forge.lab","intranet.forge.lab","www.forge.lab"],"self_signed":true,"served_by":[["172.30.77.10",443]],"sha256":"7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c"}
+  ev: tlsx 172.30.77.10:443: cn www.forge.lab o Forge Industries Group
+misconfig 172.30.77.10|443|tls_cert_self_signed conf=Observed depth=1
+  {"detail":"self-signed certificate cn=www.forge.lab","ip":"172.30.77.10","kind":"tls_cert_self_signed","port":443}
+  ev: tlsx 172.30.77.10:443: tls_cert_self_signed
+misconfig 172.30.77.10|443|tls_cert_mismatched conf=Observed depth=1
+  {"detail":"certificate does not match the host (cn=www.forge.lab)","ip":"172.30.77.10","kind":"tls_cert_mismatched","port":443}
+  ev: tlsx 172.30.77.10:443: tls_cert_mismatched

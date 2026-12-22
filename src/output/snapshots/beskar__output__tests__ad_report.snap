@@ -1,0 +1,264 @@
+---
+source: src/output/mod.rs
+expression: md
+---
+# amban2 dossier: 10.129.100.10 — engagement #2 "htb-ad", loud, 2026-12-19 20:40 UTC
+
+## Status
+
+**WAITING FOR APPROVAL (1)**: everything amban2 could do on its own is done; 1 approval is waiting for you.
+
+- How to continue: Answer each one under "Pending approvals" (the TUI's approval list, or `a <id>` / `d <id>` in plain mode), then continue with `beskar --resume 2`. Nothing was declined for you.
+- Ready for wbird: 2 subjects: 10.129.100.10 (password), 10.129.100.11:8080 (default login). Hand over with `beskar export --wbird --engagement 2 -o wbird.json`.
+
+## Pending approvals
+
+Each needs one key press; nothing here runs until you approve it.
+
+### #4 · scope\_unlinked · 10.129.100.50 (printer.corp.htb): no org link
+
+- subject: host `10.129.100.50` (waiting for approval, unlinked)
+- evidence: named by the DC's DNS only
+- answer: `a 4` approves · `d 4` declines
+
+## Summary
+
+| ran | findings | intel | empty | failed | skipped | waiting for approval | declined | not run |
+|---|---|---|---|---|---|---|---|---|
+| 9 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- Hosts: 2 in scope, 0 third party, 1 waiting for approval, 0 out of scope · services: 11 · names in scope: 0 · web roots: 0
+- Loot: 1 share readable · 1 file downloaded · 2 secrets found
+- Hand-offs to wbird: 10.129.100.10 (password), 10.129.100.11:8080 (default login)
+- Egress classes used: `none` (8 runs), `vuln_meta` (1 run)
+- Services contacted besides the targets: api.securitycontext.com
+
+## Scope
+
+**In scope: hosts**
+
+| host | why (classify step) | depth | names |
+|---|---|---|---|
+| 10.129.100.10 | explicit | 0 | — |
+| 10.129.100.11 | explicit | 1 | — |
+
+**In scope: domains and names**
+
+| name | kind | why (classify step) | seen via |
+|---|---|---|---|
+| corp.htb | domain (internal) | observed\_on:10.129.100.10 | — |
+
+**/etc/hosts**
+
+No entries for this engagement in `/etc/hosts`.
+
+**Third parties (listed, untested)**
+
+None.
+
+**Waiting for a scope decision**
+
+Seen, but not linked to the target's organisation strongly enough to test on its own.
+
+| item | kind | why (classify step) | approval |
+|---|---|---|---|
+| 10.129.100.50 | host | unlinked | #4 pending |
+
+**External references and out of scope (listed, not queued)**
+
+None.
+
+## Hosts & services
+
+| host | port | state | service | product | version | cpe |
+|---|---|---|---|---|---|---|
+| 10.129.100.10 | 53/tcp | — | dns | Simple DNS Plus | — | — |
+| 10.129.100.10 | 88/tcp | — | kerberos | Microsoft Windows Kerberos | — | `cpe:/a:microsoft:kerberos` |
+| 10.129.100.10 | 135/tcp | — | msrpc | Microsoft Windows RPC | — | — |
+| 10.129.100.10 | 389/tcp | — | ldap | Microsoft Windows Active Directory LDAP | — | — |
+| 10.129.100.10 | 445/tcp | — | smb | Microsoft Windows SMB | — | — |
+| 10.129.100.10 | 636/tcp | — | ldaps | Microsoft Windows Active Directory LDAP | — | — |
+| 10.129.100.10 | 3268/tcp | — | ldap | Microsoft Windows Active Directory LDAP | — | — |
+| 10.129.100.10 | 5985/tcp | — | http | Microsoft HTTPAPI httpd | 2.0 | — |
+| 10.129.100.11 | 80/tcp | — | http | Apache httpd | 2.4.49 | `cpe:/a:apache:http_server:2.4.49` |
+| 10.129.100.11 | 445/tcp | — | smb | Microsoft Windows SMB | — | — |
+| 10.129.100.11 | 8080/tcp | — | http | Apache Tomcat | 9.0.30 | `cpe:/a:apache:tomcat:9.0.30` |
+
+Hosts with no services recorded: 10.129.100.50 (waiting for approval)
+
+## Findings
+
+### 1. CRITICAL · 10.129.100.11:80/tcp · vulnx
+
+- `CVE-2021-41773`: Apache 2.4.49 path traversal and RCE (CVE-2021-41773, CVE-2021-42013)
+- evidence: CVE-2021-41773 critical, KEV
+- command: `vulnx search --cpe 'cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*' --json`
+- raw output: `/home/kali/.local/share/beskar/loot/2/32`
+
+### 2. HIGH · 10.129.100.10 · loot-secrets
+
+- password for `svc_backup` on 10.129.100.10: `Back…(11 chars)`
+- hand-off to wbird: 10.129.100.10 (password)
+- evidence: Groups.xml cpassword for CORP\\svc\_backup
+- command: `trufflehog filesystem /home/kali/.local/share/beskar/loot/2/28/files --json --no-verification --no-update`
+- raw output: `/home/kali/.local/share/beskar/loot/2/28`
+
+### 3. HIGH · 10.129.100.11:8080/tcp · net-default-creds
+
+- default login for `tomcat` on 10.129.100.11: `s3c…(6 chars)`
+- hand-off to wbird: 10.129.100.11:8080 (default login)
+- evidence: tomcat-default-login: tomcat:s3c…(6 chars) -\> 200 /manager/html
+- command: `nuclei -u http://10.129.100.11:8080 -ni -tags default-login -jsonl -o /home/kali/.local/share/beskar/loot/2/31/artifact.jsonl`
+- raw output: `/home/kali/.local/share/beskar/loot/2/31`
+
+### 4. MEDIUM · 10.129.100.10:445/tcp · smb-fingerprint
+
+- anonymous access on 10.129.100.10:445 as `anonymous`
+- smb share `Replication` on 10.129.100.10: read via null
+- password policy on 10.129.100.10: lockout after 5 attempts for 30 min, minimum length 7, complexity on
+- users (8): `Administrator`, `krbtgt`, `jsmith`, `mlee`, `akhan`, `sberg`, `lholm`, `svc_backup`
+- evidence: SMB 10.129.100.10 445 DC01 (domain:corp.htb) (signing:True) (SMBv1:False) (Null Auth:True)
+- command: `nxc smb 10.129.100.10 -u '' -p '' --users --pass-pol --shares`
+- raw output: `/home/kali/.local/share/beskar/loot/2/26`
+
+### 5. MEDIUM · 10.129.100.11:445/tcp · smb-fingerprint
+
+- `smb_signing_not_required` on 10.129.100.11:445: signing:False
+- `smbv1_enabled` on 10.129.100.11:445: SMBv1:True
+- evidence: SMB 10.129.100.11 445 WEB01 (domain:corp.htb) (signing:False) (SMBv1:True)
+- command: `nxc smb 10.129.100.11 -u '' -p ''`
+- raw output: `/home/kali/.local/share/beskar/loot/2/30`
+
+### 6. LOW · 10.129.100.10:445/tcp · smb-spider
+
+- downloaded `/home/kali/.local/share/beskar/loot/2/27/files/Groups.xml` (text, 533 B)
+- evidence: 1 file, 533 B
+- command: `smbclient -N //10.129.100.10/Replication -c 'recurse ON; prompt OFF; lcd /home/kali/.local/share/beskar/loot/2/27/files; mget *'`
+- raw output: `/home/kali/.local/share/beskar/loot/2/27`
+
+## Vulnerabilities
+
+| where | reference | title | CVEs | severity | KEV | PoC | template | EPSS | source |
+|---|---|---|---|---|---|---|---|---|---|
+| 10.129.100.11:80 | `CVE-2021-41773` | Apache 2.4.49 path traversal and RCE | CVE-2021-41773, CVE-2021-42013 | critical | yes | yes | `CVE-2021-41773` | 0.97 | vulnx |
+
+## Shares & loot
+
+**Shares**
+
+| host | proto | share | access | via | comment | entries |
+|---|---|---|---|---|---|---|
+| 10.129.100.10 | smb | `Replication` | read | null | — | 1: `corp.htb` |
+| 10.129.100.10 | smb | `SYSVOL` | listed | — | Logon server share | — |
+
+**Downloaded files**
+
+| file | kind | size | from |
+|---|---|---|---|
+| `/home/kali/.local/share/beskar/loot/2/27/files/Groups.xml` | text | 533 B | `smb://10.129.100.10/Replication` |
+
+**Secrets found** (redacted to 4 characters and the length)
+
+| where | principal | kind | secret | found by |
+|---|---|---|---|---|
+| 10.129.100.10 | `svc_backup` | password | `Back…(11 chars)` | loot-secrets |
+| 10.129.100.11 | `tomcat` | default\_login | `s3c…(6 chars)` | net-default-creds |
+
+## Access & creds
+
+**Anonymous and guest access** (amban2 keeps working these itself)
+
+| host | port | principal | level | found by |
+|---|---|---|---|---|
+| 10.129.100.10 | 445 | `anonymous` | anonymous | smb-fingerprint |
+
+**Default-credential hits** → hand to wbird
+
+| where | service | principal | secret | evidence |
+|---|---|---|---|---|
+| 10.129.100.11 | tomcat | `tomcat` | `s3c…(6 chars)` | tomcat-default-login: tomcat:s3c…(6 chars) -\> 200 /manager/html |
+
+**Credential artifacts** → hand to wbird
+
+| where | principal | kind | secret | found by | evidence |
+|---|---|---|---|---|---|
+| 10.129.100.10 | `svc_backup` | password | `Back…(11 chars)` | loot-secrets | Groups.xml: cpassword (GPP) for svc\_backup |
+
+**Hand-offs** (subjects marked `ready_for_wbird`; every other lane kept running)
+
+| subject | reason | raised by |
+|---|---|---|
+| 10.129.100.10 | password | loot-secrets |
+| 10.129.100.11:8080 | default login | net-default-creds |
+
+Lanes that ended `ready_for_wbird`: `loot-secrets` (#28), `net-default-creds` (#31)
+
+## Active Directory
+
+**Domains**
+
+| domain | NetBIOS | SID | functional level | forest | base DN |
+|---|---|---|---|---|---|
+| corp.htb | CORP | S-1-5-21-1004336348-1177238915-682003330 | 2016 | corp.htb | DC=corp,DC=htb |
+
+**Domain controllers**
+
+| host | domain | roles | ports | SRV evidence |
+|---|---|---|---|---|
+| 10.129.100.10 | corp.htb | gc, kdc, ldap | 53, 88, 135, 389, 445, 636, 3268, 5985 | `_kerberos._tcp.corp.htb`, `_ldap._tcp.dc._msdcs.corp.htb` |
+
+**Users (8)**
+
+Naming convention: `flast` (confidence 1.00, from 5 users with a two-word display name).
+
+| principal | domain | display name | sources |
+|---|---|---|---|
+| `Administrator` | corp.htb | — | rid\_cycling |
+| `akhan` | corp.htb | Ahmed Khan | ldap |
+| `jsmith` | corp.htb | John Smith | ldap |
+| `krbtgt` | corp.htb | — | rid\_cycling |
+| `lholm` | corp.htb | Lars Holm | ldap |
+| `mlee` | corp.htb | Mary Lee | ldap |
+| `sberg` | corp.htb | Sofie Berg | ldap |
+| `svc_backup` | corp.htb | — | ldap |
+
+**Password policy** (wbird plans any spraying around the lockout)
+
+| host | lockout threshold | lockout window (min) | min length | complexity |
+|---|---|---|---|---|
+| 10.129.100.10 | 5 | 30 | 7 | yes |
+
+**SMB signing and relay**
+
+| host | port | signing required | SMBv1 |
+|---|---|---|---|
+| 10.129.100.10 | 445 | yes | no |
+| 10.129.100.11 | 445 | **no** | **yes** |
+
+Relay targets (signing not required, in scope): 10.129.100.11
+
+**Clock skew** (Kerberos needs it within 5 minutes): 10.129.100.10 +7 s
+
+## Operator notes
+
+No `beskar teach` note matches this engagement.
+
+## Everything we tried
+
+Every lane run, including the ones that found nothing: negatives are recorded on purpose.
+
+| # | lane | subject | mode | state | result | reason | took | evidence |
+|---|---|---|---|---|---|---|---|---|
+| 24 | `svc-version` | 10.129.100.10 | loud | done | info | — | 1 m 35 s | 8 services, Windows Server 2019 DC |
+| 25 | `ldap-rootdse` | 10.129.100.10:389/tcp ldap | loud | done | info | — | 0.3 s | defaultNamingContext: DC=corp,DC=htb |
+| 26 | `smb-fingerprint` | 10.129.100.10:445/tcp smb | loud | done | finding | — | 4.4 s | SMB 10.129.100.10 445 DC01 (domain:corp.htb) (signing:True) (SMBv1:False) (Null Auth:True) |
+| 27 | `smb-spider` | smb://10.129.100.10/Replication | loud | done | finding | — | 2.0 s | 1 file, 533 B |
+| 28 | `loot-secrets` | /home/kali/.local/share/beskar/loot/2/27/files/Groups.xml | loud | ready\_for\_wbird | finding | handoff: password | 1.7 s | Groups.xml cpassword for CORP\\svc\_backup |
+| 29 | `svc-version` | 10.129.100.11 | loud | done | info | — | 1 m 28 s | 3 services |
+| 30 | `smb-fingerprint` | 10.129.100.11:445/tcp smb | loud | done | finding | — | 2.2 s | SMB 10.129.100.11 445 WEB01 (domain:corp.htb) (signing:False) (SMBv1:True) |
+| 31 | `net-default-creds` | 10.129.100.11:8080/tcp http | loud | ready\_for\_wbird | finding | handoff: default\_login | 9.8 s | tomcat-default-login: tomcat:s3c…(6 chars) -\> 200 /manager/html |
+| 32 | `vulnx` | 10.129.100.11:80/tcp http | loud | done | finding | — | 1.0 s | CVE-2021-41773 critical, KEV |
+
+---
+
+_Read from engagement #2's fact store through its `v_*` views. Target-controlled text is escaped; secrets show at most 4 characters and their length._

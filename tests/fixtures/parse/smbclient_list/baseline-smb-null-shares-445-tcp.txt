@@ -1,0 +1,14 @@
+$ smbclient -N -L //10.129.100.177
+
+
+	Sharename       Type      Comment
+	---------       ----      -------
+	HP-Frontdesk    Printer   Frontdesk printer
+	projects        Disk      Ironway Group Project Files
+	transfer        Disk      Staff file transfer
+	IPC$            IPC       IPC Service (Ironway Group Document Services)
+Reconnecting with SMB1 for workgroup listing.
+Protocol negotiation to server 10.129.100.177 (for a protocol between LANMAN1 and NT1) failed: NT_STATUS_INVALID_NETWORK_RESPONSE
+Unable to connect with SMB1 -- no workgroup available
+
+smbXcli_negprot_smb1_done: No compatible protocol selected by server.

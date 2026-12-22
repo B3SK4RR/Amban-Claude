@@ -1,0 +1,9 @@
+port 172.30.77.30|21|tcp conf=Observed depth=1
+  {"ip":"172.30.77.30","port":21,"proto":"tcp","state":"open"}
+  ev: nmap 21/tcp open
+access 172.30.77.30|21|anonymous|anonymous conf=Observed depth=1
+  {"ip":"172.30.77.30","level":"anonymous","port":21,"principal":"anonymous"}
+  ev: nmap ftp-anon 172.30.77.30:21: anonymous FTP login allowed
+service 172.30.77.30|21|tcp conf=Observed depth=1
+  {"canon":"ftp","cpe":["cpe:/a:vsftpd:vsftpd:2.3.4"],"extra":"","fingerprint":"ftp|vsftpd|2.3.4|","ip":"172.30.77.30","name":"ftp","port":21,"product":"vsftpd","proto":"tcp","scripts":{"ftp-anon":"Anonymous FTP login allowed (FTP code 230)\ndrwxr-xr-x    2 0        0            4096 Dec 19 21:08 pub","ftp-syst":"STAT: \nFTP server status:\n     Connected to 172.30.76.1\n     Logged in as ftp\n     TYPE: ASCII\n     No session bandwidth limit\n     Session timeout in seconds is 300\n     Control connection is plain text\n     Data connections will be plain text\n     At session startup, client count was 2\n     vsFTPd 3.0.5 - secure, fast, stable\nEnd of status"},"tunnel":"","version":"2.3.4"}
+  ev: nmap 21/tcp ftp vsftpd 2.3.4 

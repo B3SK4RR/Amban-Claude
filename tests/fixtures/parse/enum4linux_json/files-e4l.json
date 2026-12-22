@@ -1,0 +1,188 @@
+{
+    "target": {
+        "host": "172.30.77.20"
+    },
+    "credentials": {
+        "auth_method": "null",
+        "user": "",
+        "password": "",
+        "domain": "",
+        "ticket_file": "",
+        "nthash": "",
+        "random_user": "zmvlqdnf"
+    },
+    "listeners": {
+        "LDAP": {
+            "port": 389,
+            "accessible": false
+        },
+        "LDAPS": {
+            "port": 636,
+            "accessible": false
+        },
+        "SMB": {
+            "port": 445,
+            "accessible": true
+        },
+        "SMB over NetBIOS": {
+            "port": 139,
+            "accessible": true
+        }
+    },
+    "domain": null,
+    "nmblookup": null,
+    "smb_dialects": {
+        "Supported dialects": {
+            "SMB 1.0": false,
+            "SMB 2.0.2": true,
+            "SMB 2.1": true,
+            "SMB 3.0": true,
+            "SMB 3.1.1": true
+        },
+        "Preferred dialect": "SMB 3.1.1",
+        "SMB1 only": false,
+        "SMB signing required": true
+    },
+    "smb_domain_info": {
+        "NetBIOS computer name": "FILES",
+        "NetBIOS domain name": "",
+        "DNS domain": "",
+        "FQDN": "files",
+        "Derived membership": "workgroup member",
+        "Derived domain": "unknown"
+    },
+    "sessions": {
+        "sessions_possible": true,
+        "null": true,
+        "password": false,
+        "Kerberos": false,
+        "NTLM": false,
+        "guest": true
+    },
+    "rpc_domain_info": {
+        "Domain": "FORGE",
+        "Domain SID": "NULL SID",
+        "Membership": "workgroup member"
+    },
+    "os_info": {
+        "OS": "Windows 7, Windows Server 2008 R2",
+        "OS version": "6.1",
+        "OS release": "",
+        "OS build": "0",
+        "Native OS": "not supported",
+        "Native LAN manager": "not supported",
+        "Platform id": "500",
+        "Server type": "0x809a03",
+        "Server type string": "Wk Sv PrQ Unx NT SNT Forge File Server"
+    },
+    "users": {
+        "1000": {
+            "username": "jdoe",
+            "name": "",
+            "acb": "0x00000010",
+            "description": ""
+        },
+        "1002": {
+            "username": "svc_deploy",
+            "name": "",
+            "acb": "0x00000010",
+            "description": ""
+        },
+        "1001": {
+            "username": "asmith",
+            "name": "",
+            "acb": "0x00000010",
+            "description": ""
+        }
+    },
+    "groups": {},
+    "shares": {
+        "public": {
+            "type": "Disk",
+            "comment": "Public documents",
+            "access": {
+                "mapping": "ok",
+                "listing": "ok"
+            }
+        },
+        "deploy": {
+            "type": "Disk",
+            "comment": "Deployment bundles",
+            "access": {
+                "mapping": "ok",
+                "listing": "ok"
+            }
+        },
+        "finance": {
+            "type": "Disk",
+            "comment": "Finance (restricted)",
+            "access": {
+                "mapping": "denied",
+                "listing": "n/a"
+            }
+        },
+        "IPC$": {
+            "type": "IPC",
+            "comment": "IPC Service (Forge File Server)",
+            "access": {
+                "mapping": "ok",
+                "listing": "not supported"
+            }
+        }
+    },
+    "policy": {
+        "Domain password information": {
+            "Password history length": "None",
+            "Minimum password length": 5,
+            "Minimum password age": "none",
+            "Maximum password age": "49710 days (136 years) 6 hours 21 minutes",
+            "Password properties": [
+                {
+                    "DOMAIN_PASSWORD_COMPLEX": false
+                },
+                {
+                    "DOMAIN_PASSWORD_NO_ANON_CHANGE": false
+                },
+                {
+                    "DOMAIN_PASSWORD_NO_CLEAR_CHANGE": false
+                },
+                {
+                    "DOMAIN_PASSWORD_LOCKOUT_ADMINS": false
+                },
+                {
+                    "DOMAIN_PASSWORD_PASSWORD_STORE_CLEARTEXT": false
+                },
+                {
+                    "DOMAIN_PASSWORD_REFUSE_PASSWORD_CHANGE": false
+                }
+            ]
+        },
+        "Domain lockout information": {
+            "Lockout observation window": "30 minutes",
+            "Lockout duration": "30 minutes",
+            "Lockout threshold": "None"
+        },
+        "Domain logoff information": {
+            "Force logoff time": "49710 days (136 years) 6 hours 21 minutes"
+        }
+    },
+    "printers": "",
+    "errors": {
+        "listeners": {
+            "enum_listeners": [
+                "Could not connect to LDAP on 389/tcp: connection refused",
+                "Could not connect to LDAPS on 636/tcp: connection refused"
+            ]
+        },
+        "nmblookup": {
+            "enum_netbios": [
+                "Could not get NetBIOS names information via 'nmblookup': timed out"
+            ]
+        },
+        "domain": {
+            "enum_netbios": [
+                "Could not get NetBIOS names information via 'nmblookup': timed out"
+            ]
+        }
+    }
+}

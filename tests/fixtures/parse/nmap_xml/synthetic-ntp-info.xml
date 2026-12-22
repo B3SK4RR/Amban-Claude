@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- SYNTHETIC: no lab host serves NTP. Hand-written in nmap 7.993's -oX layout from the dns-recursion.xml capture and ntp-info.nse's documented @xmloutput (`datetime.format_timestamp`, UTC). Three hosts: a server 7h ahead, one inside the scan window, one 5 s behind. -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -Pn -n -sU -p 123 -&#45;script ntp-info -oX synthetic-ntp-info.xml 10.10.10.123 10.10.10.124 10.10.10.125" start="1797760034" startstr="Sun Dec 20 04:47:14 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="udp" protocol="udp" numservices="1" services="123"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1797760035" endtime="1797760036"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="10.10.10.123" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="udp" portid="123"><state state="open" reason="udp-response" reason_ttl="64"/><service name="ntp" method="table" conf="3"/><script id="ntp-info" output="&#xa;  receive time stamp: 2026-12-20T16:47:17&#xa;  version: ntpd 4.2.8p15@1.3728-o&#xa;  stratum: 2&#xa;  refid: 10.10.10.1"><elem key="receive time stamp">2026-12-20T16:47:17</elem>
+<elem key="version">ntpd 4.2.8p15@1.3728-o</elem>
+<elem key="stratum">2</elem>
+<elem key="refid">10.10.10.1</elem>
+</script></port>
+</ports>
+<times srtt="359" rttvar="4311" to="100000"/>
+</host>
+<host starttime="1797760035" endtime="1797760036"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="10.10.10.124" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="udp" portid="123"><state state="open" reason="udp-response" reason_ttl="64"/><service name="ntp" method="table" conf="3"/><script id="ntp-info" output="&#xa;  receive time stamp: 2026-12-20T09:47:15"><elem key="receive time stamp">2026-12-20T09:47:15</elem>
+</script></port>
+</ports>
+<times srtt="359" rttvar="4311" to="100000"/>
+</host>
+<host starttime="1797760035" endtime="1797760036"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="10.10.10.125" addrtype="ipv4"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="udp" portid="123"><state state="open" reason="udp-response" reason_ttl="64"/><service name="ntp" method="table" conf="3"/><script id="ntp-info" output="&#xa;  receive time stamp: 2026-12-20T09:47:10"><elem key="receive time stamp">2026-12-20T09:47:10</elem>
+</script></port>
+</ports>
+<times srtt="359" rttvar="4311" to="100000"/>
+</host>
+<runstats><finished time="1797760036" timestr="Sun Dec 20 04:47:16 2026" summary="Nmap done at Sun Dec 20 04:47:16 2026; 3 IP addresses (3 hosts up) scanned in 1.80 seconds" elapsed="1.80" exit="success"/><hosts up="3" down="0" total="3"/>
+</runstats>
+</nmaprun>

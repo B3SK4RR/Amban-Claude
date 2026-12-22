@@ -1,0 +1,42 @@
+service 172.30.77.10|443|tcp conf=Observed depth=1
+  {"canon":"https","cpe":["cpe:2.3:a:f5:nginx:1.30.9:*:*:*:*:*:*:*"],"extra":"","fingerprint":"https|nginx|1.30.9|ssl","ip":"172.30.77.10","name":"https","port":443,"product":"Nginx","proto":"tcp","scripts":{},"tunnel":"ssl","version":"1.30.9"}
+  ev: nerva 172.30.77.10:443/tcp https 1.30.9
+misconfig 172.30.77.10|443|tls_self_signed conf=Observed depth=1
+  {"detail":"TLS certificate is self-signed, which may indicate trust chain issues or potential for MITM attacks subject=\"www.forge.lab\", issuer=\"www.forge.lab\"","ip":"172.30.77.10","kind":"tls_self_signed","port":443}
+  ev: nerva 172.30.77.10:443 tls_self_signed (info)
+service 172.30.77.20|445|tcp conf=Observed depth=2
+  {"canon":"smb","cpe":[],"extra":"","fingerprint":"smb||6.1.0|","ip":"172.30.77.20","name":"smb","port":445,"product":"","proto":"tcp","scripts":{},"tunnel":"","version":"6.1.0"}
+  ev: nerva 172.30.77.20:445/tcp smb 6.1.0
+misconfig 172.30.77.20|445|smb_signing_not_required conf=Observed depth=2
+  {"detail":"SMB signing is not required, enabling relay attacks SigningEnabled=true, SigningRequired=false","ip":"172.30.77.20","kind":"smb_signing_not_required","port":445}
+  ev: nerva 172.30.77.20:445 smb_signing_not_required (low)
+service 172.30.77.30|21|tcp conf=Observed depth=2
+  {"canon":"ftp","cpe":["cpe:2.3:a:vsftpd:vsftpd:2.3.4:*:*:*:*:*:*:*"],"extra":"","fingerprint":"ftp||2.3.4|","ip":"172.30.77.30","name":"ftp","port":21,"product":"","proto":"tcp","scripts":{},"tunnel":"","version":"2.3.4"}
+  ev: nerva 172.30.77.30:21/tcp ftp 2.3.4
+access 172.30.77.30|21|anonymous|anonymous conf=Observed depth=2
+  {"ip":"172.30.77.30","level":"anonymous","port":21,"principal":"anonymous"}
+  ev: nerva 172.30.77.30:21 anonymous access
+misconfig 172.30.77.30|21|ftp_cleartext conf=Observed depth=2
+  {"detail":"FTP transmits data including credentials in cleartext","ip":"172.30.77.30","kind":"ftp_cleartext","port":21}
+  ev: nerva 172.30.77.30:21 ftp_cleartext (low)
+misconfig 172.30.77.30|21|ftp_anonymous_login conf=Observed depth=2
+  {"detail":"FTP permits anonymous login anonymous login 230 after USER","ip":"172.30.77.30","kind":"ftp_anonymous_login","port":21}
+  ev: nerva 172.30.77.30:21 ftp_anonymous_login (medium)
+service 172.30.77.50|6379|tcp conf=Observed depth=2
+  {"canon":"redis","cpe":["cpe:2.3:a:redis:redis:8.8.1:*:*:*:*:*:*:*"],"extra":"","fingerprint":"redis||8.8.1|","ip":"172.30.77.50","name":"redis","port":6379,"product":"","proto":"tcp","scripts":{},"tunnel":"","version":"8.8.1"}
+  ev: nerva 172.30.77.50:6379/tcp redis 8.8.1
+access 172.30.77.50|6379|anonymous|anonymous conf=Observed depth=2
+  {"ip":"172.30.77.50","level":"anonymous","port":6379,"principal":"anonymous"}
+  ev: nerva 172.30.77.50:6379 anonymous access
+misconfig 172.30.77.50|6379|redis_no_auth conf=Observed depth=2
+  {"detail":"Redis accessible without authentication PING command succeeded without AUTH","ip":"172.30.77.50","kind":"redis_no_auth","port":6379}
+  ev: nerva 172.30.77.50:6379 redis_no_auth (medium)
+service 172.30.77.60|389|tcp conf=Observed depth=2
+  {"canon":"ldap","cpe":[],"extra":"","fingerprint":"ldap|||","ip":"172.30.77.60","name":"ldap","port":389,"product":"","proto":"tcp","scripts":{},"tunnel":"","version":""}
+  ev: nerva 172.30.77.60:389/tcp ldap 
+misconfig 172.30.77.60|389|ldap_cleartext conf=Observed depth=2
+  {"detail":"LDAP transmits data including credentials in cleartext","ip":"172.30.77.60","kind":"ldap_cleartext","port":389}
+  ev: nerva 172.30.77.60:389 ldap_cleartext (low)
+misconfig 172.30.77.60|389|ldap_anonymous_bind conf=Observed depth=2
+  {"detail":"LDAP anonymous bind succeeded (empty DN and password accepted) LDAP anonymous bind succeeded (empty DN and password accepted)","ip":"172.30.77.60","kind":"ldap_anonymous_bind","port":389}
+  ev: nerva 172.30.77.60:389 ldap_anonymous_bind (low)

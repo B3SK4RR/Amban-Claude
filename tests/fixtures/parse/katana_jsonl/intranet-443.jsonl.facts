@@ -1,0 +1,9 @@
+url https://intranet.forge.lab:443/ conf=Observed depth=1
+  {"kind":"page","status":200,"url":"https://intranet.forge.lab/"}
+  ev: katana: 200 https://intranet.forge.lab/
+url https://intranet.forge.lab:443/login conf=Observed depth=1
+  {"kind":"form","status":null,"url":"https://intranet.forge.lab/login"}
+  ev: katana: - https://intranet.forge.lab/login
+auth_surface 172.30.77.10|443|web_login conf=Observed depth=2
+  {"detail":"POST https://intranet.forge.lab/login fields username,password","ip":"172.30.77.10","kind":"web_login","port":443}
+  ev: katana: login form POST https://intranet.forge.lab/login fields username,password

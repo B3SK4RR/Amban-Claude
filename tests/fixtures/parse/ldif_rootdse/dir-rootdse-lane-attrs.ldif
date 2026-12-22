@@ -1,0 +1,17 @@
+# extended LDIF
+#
+# LDAPv3
+# base <> with scope baseObject
+# filter: (objectClass=*)
+# requesting: defaultNamingContext dnsHostName domainFunctionality rootDomainNamingContext 
+#
+
+#
+dn:
+
+# search result
+search: 2
+result: 0 Success
+
+# numResponses: 2
+# numEntries: 1

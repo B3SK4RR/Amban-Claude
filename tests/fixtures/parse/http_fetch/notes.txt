@@ -1,0 +1,6 @@
+2026-11-30 web migration notes (jdoe)
+
+- www.forge.lab moved to the new nginx box (gw).
+- legacy.anvilworks.lab still runs the old Apache 2.4.49 build with the Joomla 3.7 site.
+  Decommission after Q1, Anvil Works still uses it for order lookups.
+- TODO: remove this directory before go-live.

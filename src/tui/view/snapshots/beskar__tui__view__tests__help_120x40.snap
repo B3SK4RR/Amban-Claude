@@ -1,0 +1,303 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ⣾ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+ ┏━ LANES ━━━━━╔═ HELP ════════════════════════════════════════════════════════════════════ esc closes ═╗nning 1:47 ──╮
+ ┃    LANE     ║                                                                                        ║             │
+ ┃             ║   Keys 1  Lanes 2  Signals 3  About 4                                                  ║OAD_FLAG=Tr  │
+ ┃ ▌◆ loot-secr║──━━━━━━────────────────────────────────────────────────────────────────────────────────║             │
+ ┃  ? smb-e4l  ║                                                                                        ║14/23 files  │
+ ┃  ? tcp-sweep║  MOVE                                                                                  ║et           │
+ ┃  ✗ web-scree║  ↑ k          move up                      ↓ j          move down                      ║             ┃
+ ┃  ⠒ dns-recor║  pgup         page up                      pgdn         page down                      ║ 11:02       ┃
+ ┃  ⠏ searchspl║  home         first                        end          last                           ║ 08:55       ┃
+ ┃  ▇ web-probe║  ← h          previous                     → l          next                           ║:57          ┃
+ ┃  ⡀ loot-meta║  tab          next pane                    shift-tab    previous pane                  ║30 13:20     ┃
+ ┃ ▌⣤ smb-spide║  ⏎            open                         esc          back / close                   ║13:21        ┃
+ ┃  ▇ web-conte║  [            previous page                ]            next page                      ║ 10:12       ┃
+ ┃  ✓ smb-anon-║                                                                                        ║5:03         ┃
+ ┃  ✓ smb-finge║  HUNT                                                                                  ║12:00        ┃
+ ┃  ✓ mb-list-f║  a            approve the selected row     d            decline the selected row       ║:04          ┃
+ ┃  ✓ svc-versi║  e            evidence of the selection    N            approve all noisy lanes        ║18:22        ┃
+ ┃  ✓ tcp-sweep║  c            cancel the selected lane     ctrl-r       reload scope                   ║             ┃
+ ┗━━━━━━━━━━━━━║  F            finish now: write outputs    q            quit                           ║─────────────╯
+               ║  ctrl-c       stop the hunt                                                            ║
+ ╭─ FINDINGS ──║                                                                                        ║ey, one row ─╮
+ │ CRIT ◆ loot-║  VIEW                                                                                  ║lad.htb      │
+ │        crede║  g            chase graph                  M            network map                    ║no org link  │
+ │ LOW    loot-║  /            filter lanes by state        ?            help                           ║vidence      │
+ │        autho║  s            settings                     m            mouse on / off                 ║             │
+ │ HIGH   smb-a║  r            data rain behind findings    L            everything we tried            ║             │
+ │        READ ║  o            host dossiers                t            facts tree                     ║n catalog    │
+ │ MED    web-p║  F12          frame stats                                                              ║p3           │
+ │        Apach║                                                                                        ║             │
+ │ MED    smb-f╚════════════════════════════════════════════════════════════════════════════════════════╝             │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B.............B............B
+ 5: ...BBBBBBB.......BBBBBB
+ 7: ..................BBBBBB
+ 8: ....B.BBBBBBBBB
+ 9: ....B
+10: ....B.............BBBB...................................................................................BB
+11: ......BBBBBBBBB...BBB.......................................BBB
+12: ..................BBBB......................................BBBB
+13: ..................BBBB......................................BBB
+14: ..................BBB.......................................BBB
+15: ..................BBB.......................................BBBBBBBBB
+16: ......BBBBBBBBB...B.........................................BBB
+17: ..................B.........................................B
+19: ..................BBBB
+20: ..................B.........................................B
+21: ..................B.........................................B
+22: ..................B.........................................BBBBBB
+23: ..................B.........................................B
+24: ..................BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBB...BBBB...................................................................................BBBBBBBBBBBB
+27: ..................B.........................................B
+28: ...BBB............B.........................................B
+29: ..................B.........................................B
+30: ...BBBB...........B.........................................B
+31: ..................B.........................................B
+32: ...BBB............BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== 256 · 120×40 · t=252000ms
+(same as truecolor)
+=== 16 · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ⣾ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+ ┏━ LANES ━━━━━╔═ HELP ════════════════════════════════════════════════════════════════════ esc closes ═╗nning 1:47 ──╮
+ ┃    LANE     ║                                                                                        ║             │
+ ┃             ║   Keys 1  Lanes 2  Signals 3  About 4                                                  ║OAD_FLAG=Tr  │
+ ┃ ▌◆ loot-secr║──━━━━━━────────────────────────────────────────────────────────────────────────────────║             │
+ ┃  ? smb-e4l  ║                                                                                        ║14/23 files  │
+ ┃  ? tcp-sweep║  MOVE                                                                                  ║et           │
+ ┃  ✗ web-scree║  ↑ k          move up                      ↓ j          move down                      ║             ┃
+ ┃  ⠒ dns-recor║  pgup         page up                      pgdn         page down                      ║ 11:02       ┃
+ ┃  ⠏ searchspl║  home         first                        end          last                           ║ 08:55       ┃
+ ┃  ▇ web-probe║  ← h          previous                     → l          next                           ║:57          ┃
+ ┃  ⡀ loot-meta║  tab          next pane                    shift-tab    previous pane                  ║30 13:20     ┃
+ ┃ ▌⣤ smb-spide║  ⏎            open                         esc          back / close                   ║13:21        ┃
+ ┃  ▇ web-conte║  [            previous page                ]            next page                      ║ 10:12       ┃
+ ┃  ✓ smb-anon-║                                                                                        ║5:03         ┃
+ ┃  ✓ smb-finge║  HUNT                                                                                  ║12:00        ┃
+ ┃  ✓ mb-list-f║  a            approve the selected row     d            decline the selected row       ║:04          ┃
+ ┃  ✓ svc-versi║  e            evidence of the selection    N            approve all noisy lanes        ║18:22        ┃
+ ┃  ✓ tcp-sweep║  c            cancel the selected lane     ctrl-r       reload scope                   ║             ┃
+ ┗━━━━━━━━━━━━━║  F            finish now: write outputs    q            quit                           ║─────────────╯
+               ║  ctrl-c       stop the hunt                                                            ║
+ ╭─ FINDINGS ──║                                                                                        ║ey, one row ─╮
+ │ CRIT ◆ loot-║  VIEW                                                                                  ║lad.htb      │
+ │        crede║  g            chase graph                  M            network map                    ║no org link  │
+ │ LOW    loot-║  /            filter lanes by state        ?            help                           ║vidence      │
+ │        autho║  s            settings                     m            mouse on / off                 ║             │
+ │ HIGH   smb-a║  r            data rain behind findings    L            everything we tried            ║             │
+ │        READ ║  o            host dossiers                t            facts tree                     ║n catalog    │
+ │ MED    web-p║  F12          frame stats                                                              ║p3           │
+ │        Apach║                                                                                        ║             │
+ │ MED    smb-f╚════════════════════════════════════════════════════════════════════════════════════════╝             │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B...........B.B............B
+ 5: ...BBBBBBB.......BBBBBB
+ 7: ..................BBBBBB
+ 8: ....B.BBBBBBBBB
+ 9: ....B
+10: ....B.............BBBB...................................................................................BB
+11: ....B.BBBBBBBBB...BBB.......................................BBB
+12: ..................BBBB......................................BBBB
+13: ..................BBBB......................................BBB
+14: ..................BBB.......................................BBB
+15: ..................BBB.......................................BBBBBBBBB
+16: ...BBBBBBBBBBBB...B.........................................BBB
+17: ..................B.........................................B
+19: ..................BBBB
+20: ..................B.........................................B
+21: ..................B.........................................B
+22: ..................B.........................................BBBBBB
+23: ..................B.........................................B
+24: ..................BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBB...BBBB...................................................................................BBBBBBBBBBBBB
+27: ..........BBBBB...B.........................................B..............................................BBBBBBBBBBB
+28: ...BBB............B.........................................B............................................BBBBBBBBBBBBB
+29: ..................B.........................................B
+30: ...BBBB...........B.........................................B
+31: ..................B.........................................B
+32: ...BBB............BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== none · 120×40 · t=252000ms
+  █████▄ ██████▄▄█████▄██▄▄██▄▄████▄ █████▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██████▀█████▄  ▀███▄ █████▀ █████████████▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀█████▀▀█████▄▀█████▀▀██ ▀█▄▀██ ▀██▀██ ▀█▄    ▸ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ┏━ LANES ━━━━━╔═ HELP ════════════════════════════════════════════════════════════════════ esc closes ═╗nning 1:47 ──╮
+ ┃    LANE     ║                                                                                        ║             │
+ ┃             ║   Keys 1  Lanes 2  Signals 3  About 4                                                  ║ider_plus …  │
+ ┃ ▌◆ loot-secr║──━━━━━━────────────────────────────────────────────────────────────────────────────────║             │
+ ┃  ? smb-e4l  ║                                                                                        ║14/23 files  │
+ ┃  ? tcp-sweep║  MOVE                                                                                  ║et           │
+ ┃  ✗ web-scree║  ↑ k          move up                      ↓ j          move down                      ║             ┃
+ ┃  ▸ dns-recor║  pgup         page up                      pgdn         page down                      ║ 11:02       ┃
+ ┃  ▸ searchspl║  home         first                        end          last                           ║ 08:55       ┃
+ ┃  ▸ web-probe║  ← h          previous                     → l          next                           ║:57          ┃
+ ┃  ▸ loot-meta║  tab          next pane                    shift-tab    previous pane                  ║30 13:20     ┃
+ ┃ ▌▸ smb-spide║  ⏎            open                         esc          back / close                   ║13:21        ┃
+ ┃  ▸ web-conte║  [            previous page                ]            next page                      ║ 10:12       ┃
+ ┃  ✓ smb-anon-║                                                                                        ║5:03         ┃
+ ┃  ✓ smb-finge║  HUNT                                                                                  ║12:00        ┃
+ ┃  ✓ smb-list-║  a            approve the selected row     d            decline the selected row       ║:04          ┃
+ ┃  ✓ svc-versi║  e            evidence of the selection    N            approve all noisy lanes        ║18:22        ┃
+ ┃  ✓ tcp-sweep║  c            cancel the selected lane     ctrl-r       reload scope                   ║             ┃
+ ┗━━━━━━━━━━━━━║  F            finish now: write outputs    q            quit                           ║─────────────╯
+               ║  ctrl-c       stop the hunt                                                            ║
+ ╭─ FINDINGS ──║                                                                                        ║ey, one row ─╮
+ │ CRIT ◆ loot-║  VIEW                                                                                  ║lad.htb      │
+ │        crede║  g            chase graph                  M            network map                    ║no org link  │
+ │ LOW    loot-║  /            filter lanes by state        ?            help                           ║vidence      │
+ │        autho║  s            settings                     m            mouse on / off                 ║             │
+ │ HIGH   smb-a║  r            data rain behind findings    L            everything we tried            ║             │
+ │        READ ║  o            host dossiers                t            facts tree                     ║n catalog    │
+ │ MED    web-p║  F12          frame stats                                                              ║p3           │
+ │        Apach║                                                                                        ║             │
+ │ MED    smb-f╚════════════════════════════════════════════════════════════════════════════════════════╝             │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................rrrrrr.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B...........B.B..........B.B
+ 5: ...BBBBBBB.......BBBBBB
+ 7: ..................BBBBBB
+ 8: ....B.BBBBBBBBB
+ 9: ....r
+10: ....r.............BBBB...................................................................................BB
+11: ....B.BBBBBBBBB...BBB.......................................BBB
+12: ..................BBBB......................................BBBB
+13: ..................BBBB......................................BBB
+14: ..................BBB.......................................BBB
+15: ..................BBB.......................................BBBBBBBBB
+16: ...R.Rrrrrrrrrr...B.........................................BBB
+17: ..................B.........................................B
+18: ....B
+19: ....B.............BBBB
+20: ....B.............B.........................................B
+21: ....B.............B.........................................B
+22: ....B.............B.........................................BBBBBB
+23: ..................B.........................................B
+24: ..................BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBB...BBBB...................................................................................rrrrrrrrrrrrR
+27: ..........BBBBB...B.........................................B............................................RRRRRRRRRRRRR
+28: ...BBB............B.........................................B............................................RRRRRRRRRRRRR
+29: ..................B.........................................B
+30: ...BBBB...........B.........................................B
+31: ..................B.........................................B
+32: ...BBB............BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== calm · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ▸ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ┏━ LANES ━━━━━╔═ HELP ════════════════════════════════════════════════════════════════════ esc closes ═╗nning 1:47 ──╮
+ ┃    LANE     ║                                                                                        ║             │
+ ┃             ║   Keys 1  Lanes 2  Signals 3  About 4                                                  ║ider_plus …  │
+ ┃ ▌◆ loot-secr║──━━━━━━────────────────────────────────────────────────────────────────────────────────║             │
+ ┃  ? smb-e4l  ║                                                                                        ║14/23 files  │
+ ┃  ? tcp-sweep║  MOVE                                                                                  ║et           │
+ ┃  ✗ web-scree║  ↑ k          move up                      ↓ j          move down                      ║             ┃
+ ┃  ▸ dns-recor║  pgup         page up                      pgdn         page down                      ║ 11:02       ┃
+ ┃  ▸ searchspl║  home         first                        end          last                           ║ 08:55       ┃
+ ┃  ▸ web-probe║  ← h          previous                     → l          next                           ║:57          ┃
+ ┃  ▸ loot-meta║  tab          next pane                    shift-tab    previous pane                  ║30 13:20     ┃
+ ┃ ▌▸ smb-spide║  ⏎            open                         esc          back / close                   ║13:21        ┃
+ ┃  ▸ web-conte║  [            previous page                ]            next page                      ║ 10:12       ┃
+ ┃  ✓ smb-anon-║                                                                                        ║5:03         ┃
+ ┃  ✓ smb-finge║  HUNT                                                                                  ║12:00        ┃
+ ┃  ✓ smb-list-║  a            approve the selected row     d            decline the selected row       ║:04          ┃
+ ┃  ✓ svc-versi║  e            evidence of the selection    N            approve all noisy lanes        ║18:22        ┃
+ ┃  ✓ tcp-sweep║  c            cancel the selected lane     ctrl-r       reload scope                   ║             ┃
+ ┗━━━━━━━━━━━━━║  F            finish now: write outputs    q            quit                           ║─────────────╯
+               ║  ctrl-c       stop the hunt                                                            ║
+ ╭─ FINDINGS ──║                                                                                        ║ey, one row ─╮
+ │ CRIT ◆ loot-║  VIEW                                                                                  ║lad.htb      │
+ │        crede║  g            chase graph                  M            network map                    ║no org link  │
+ │ LOW    loot-║  /            filter lanes by state        ?            help                           ║vidence      │
+ │        autho║  s            settings                     m            mouse on / off                 ║             │
+ │ HIGH   smb-a║  r            data rain behind findings    L            everything we tried            ║             │
+ │        READ ║  o            host dossiers                t            facts tree                     ║n catalog    │
+ │ MED    web-p║  F12          frame stats                                                              ║p3           │
+ │        Apach║                                                                                        ║             │
+ │ MED    smb-f╚════════════════════════════════════════════════════════════════════════════════════════╝             │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B.............B............B
+ 5: ...BBBBBBB.......BBBBBB
+ 7: ..................BBBBBB
+ 8: ....B.BBBBBBBBB
+ 9: ....B
+10: ....B.............BBBB...................................................................................BB
+11: ......BBBBBBBBB...BBB.......................................BBB
+12: ..................BBBB......................................BBBB
+13: ..................BBBB......................................BBB
+14: ..................BBB.......................................BBB
+15: ..................BBB.......................................BBBBBBBBB
+16: ......BBBBBBBBB...B.........................................BBB
+17: ..................B.........................................B
+19: ..................BBBB
+20: ..................B.........................................B
+21: ..................B.........................................B
+22: ..................B.........................................BBBBBB
+23: ..................B.........................................B
+24: ..................BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBB...BBBB...................................................................................BBBBBBBBBBBB
+27: ..................B.........................................B
+28: ...BBB............B.........................................B
+29: ..................B.........................................B
+30: ...BBBB...........B.........................................B
+31: ..................B.........................................B
+32: ...BBB............BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B

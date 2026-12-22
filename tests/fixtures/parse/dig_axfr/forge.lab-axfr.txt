@@ -1,0 +1,25 @@
+
+; <<>> DiG 9.20.31-1-Debian <<>> axfr forge.lab @172.30.77.10 +time=5 +tries=1
+; (1 server found)
+;; global options: +cmd
+forge.lab.		3600	IN	SOA	ns1.forge.lab. hostmaster.forge.lab. 2026121901 3600 900 604800 300
+forge.lab.		3600	IN	NS	ns1.forge.lab.
+forge.lab.		3600	IN	A	172.30.77.10
+forge.lab.		3600	IN	MX	10 mx.mailguard-saas.lab.
+forge.lab.		3600	IN	TXT	"v=spf1 include:_spf.mailguard-saas.lab -all"
+_ldap._tcp.forge.lab.	3600	IN	SRV	0 0 389 dir.forge.lab.
+assets.forge.lab.	3600	IN	CNAME	edge-12.fastedge-cdn.lab.
+cache.forge.lab.	3600	IN	A	172.30.77.50
+dir.forge.lab.		3600	IN	A	172.30.77.60
+files.forge.lab.	3600	IN	A	172.30.77.20
+ftp.forge.lab.		3600	IN	A	172.30.77.30
+gw.forge.lab.		3600	IN	A	172.30.77.10
+ns1.forge.lab.		3600	IN	A	172.30.77.10
+ops.forge.lab.		3600	IN	NS	ns1.forge.lab.
+www.forge.lab.		3600	IN	A	172.30.77.10
+forge.lab.		3600	IN	SOA	ns1.forge.lab. hostmaster.forge.lab. 2026121901 3600 900 604800 300
+;; Query time: 4 msec
+;; SERVER: 172.30.77.10#53(172.30.77.10) (TCP)
+;; WHEN: Sat Dec 19 23:02:42 EST 2026
+;; XFR size: 16 records (messages 1, bytes 512)
+

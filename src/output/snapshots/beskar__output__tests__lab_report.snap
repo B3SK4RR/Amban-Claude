@@ -1,0 +1,306 @@
+---
+source: src/output/mod.rs
+expression: md
+---
+# amban2 dossier: 172.30.77.10 — engagement #1 "forge-lab", loud, 2026-12-19 20:40 UTC
+
+## Status
+
+**WAITING FOR APPROVAL (3)**: everything amban2 could do on its own is done; 3 approvals are waiting for you.
+
+- How to continue: Answer each one under "Pending approvals" (the TUI's approval list, or `a <id>` / `d <id>` in plain mode), then continue with `beskar --resume 1`. Nothing was declined for you.
+- Ready for wbird: 1 subject: 172.30.77.20 (password). Hand over with `beskar export --wbird --engagement 1 -o wbird.json`.
+
+## Pending approvals
+
+Each needs one key press; nothing here runs until you approve it.
+
+### #1 · scope\_third\_party · cdn: fastedge-cdn 172.30.79.10
+
+- subject: host `172.30.79.10` (third party, provider:fastedge-cdn)
+- evidence: assets.forge.lab CNAME edge-12.fastedge-cdn.lab -\> 172.30.79.10
+- answer: `a 1` approves · `d 1` declines
+
+### #2 · endpoint · web-probe-name on assets.forge.lab: its endpoint 172.30.79.10 is a third party
+
+- subject: hostname `assets.forge.lab` (in scope, org\_domain)
+- lane: `web-probe-name` (lane run #23) on `assets.forge.lab`
+- evidence: endpoint check: 172.30.79.10 is provider:fastedge-cdn
+- command: `httpx -u http://assets.forge.lab:80 -json -title -status-code`
+- answer: `a 2` approves · `d 2` declines
+
+### #3 · scope\_unlinked · www.forgeworks.lab: one footer link, no org evidence
+
+- subject: hostname `www.forgeworks.lab` (waiting for approval, unlinked)
+- evidence: footer link on http://www.forge.lab/: "Forgeworks Trading"
+- answer: `a 3` approves · `d 3` declines
+
+## Summary
+
+| ran | findings | intel | empty | failed | skipped | waiting for approval | declined | not run |
+|---|---|---|---|---|---|---|---|---|
+| 22 | 9 | 9 | 2 | 2 | 1 | 1 | 0 | 0 |
+
+- Hosts: 3 in scope, 1 third party, 0 waiting for approval, 0 out of scope · services: 7 · names in scope: 8 · web roots: 2
+- Loot: 2 shares readable · 3 files downloaded · 1 secret found
+- Hand-offs to wbird: 172.30.77.20 (password)
+- Egress classes used: `none` (21 runs), `vuln_meta` (1 run)
+- Services contacted besides the targets: api.securitycontext.com
+
+## Scope
+
+**In scope: hosts**
+
+| host | why (classify step) | depth | names |
+|---|---|---|---|
+| 172.30.77.10 | seed | 0 | www.forge.lab |
+| 172.30.77.20 | explicit | 2 | files.forge.lab |
+| 172.30.77.30 | explicit | 2 | ftp.forge.lab |
+
+**In scope: domains and names**
+
+| name | kind | why (classify step) | seen via |
+|---|---|---|---|
+| api-dev.forge.lab | hostname | org\_domain | js |
+| assets.forge.lab | hostname | org\_domain | axfr |
+| files.forge.lab | hostname | org\_domain | axfr |
+| forge.lab | domain (internal) | observed\_on:172.30.77.10 | — |
+| ftp.forge.lab | hostname | org\_domain | axfr |
+| gw.forge.lab | hostname | org\_domain | cert\_san |
+| intranet.forge.lab | hostname | org\_domain | cert\_san |
+| ns1.forge.lab | hostname | org\_domain | axfr |
+| www.forge.lab | hostname | observed\_on:172.30.77.10 | redirect |
+
+**/etc/hosts**
+
+Beskar's block `# >>> beskar:1 >>>` in `/etc/hosts`:
+
+- `172.30.77.10 www.forge.lab forge.lab`
+
+Remove it with `beskar hosts --clean --engagement 1`.
+
+**Third parties (listed, untested)**
+
+Never tested without your approval, whatever the scope setting.
+
+| item | kind | why (classify step) | approval |
+|---|---|---|---|
+| edge-12.fastedge-cdn.lab | hostname | provider:fastedge-cdn | — |
+| 172.30.79.10 | host (fastedge-cdn, CDN) | provider:fastedge-cdn | #1 pending |
+
+**Waiting for a scope decision**
+
+Seen, but not linked to the target's organisation strongly enough to test on its own.
+
+| item | kind | why (classify step) | approval |
+|---|---|---|---|
+| www.forgeworks.lab | hostname | unlinked | #3 pending |
+
+**External references and out of scope (listed, not queued)**
+
+None.
+
+## Hosts & services
+
+| host | port | state | service | product | version | cpe |
+|---|---|---|---|---|---|---|
+| 172.30.77.10 | 53/tcp | open | dns | ISC BIND | 9.20.30 | `cpe:/a:isc:bind:9.20.30` |
+| 172.30.77.10 | 80/tcp | open | http | nginx | 1.30.9 | `cpe:/a:nginx:nginx:1.30.9` |
+| 172.30.77.10 | 443/tcp | open | https | nginx | 1.30.9 | `cpe:/a:nginx:nginx:1.30.9` |
+| 172.30.77.10 | 41337/tcp | open | http | nginx | 1.30.9 | `cpe:/a:nginx:nginx:1.30.9` |
+| 172.30.77.20 | 139/tcp | — | smb | Samba smbd | 4 | `cpe:/a:samba:samba` |
+| 172.30.77.20 | 445/tcp | — | smb | Samba smbd | 4.23.14 | `cpe:/a:samba:samba:4.23.14` |
+| 172.30.77.30 | 21/tcp | — | ftp | vsftpd | 2.3.4 | `cpe:/a:vsftpd:vsftpd:2.3.4` |
+
+Hosts with no services recorded: 172.30.79.10 (third party)
+
+**Web roots**
+
+| web root | status | title | reach | redirects to |
+|---|---|---|---|---|
+| `http://172.30.77.10:80` | 301 | — | direct | `http://www.forge.lab/` |
+| `http://www.forge.lab:80` | 200 | Forge Industries Group \| Precision metalworks since 1962 | hosts\_block | — |
+
+## Findings
+
+### 1. CRITICAL · 172.30.77.30:21/tcp · searchsploit
+
+- `EDB-49757`: vsftpd 2.3.4 - Backdoor Command Execution (CVE-2011-2523)
+- evidence: 2 exploits: EDB-49757, EDB-17491
+- command: `searchsploit -j --disable-colour vsftpd 2.3.4`
+- raw output: `/home/kali/.local/share/beskar/loot/1/20`
+
+### 2. CRITICAL · 172.30.77.30:21/tcp · vulnx
+
+- `CVE-2011-2523`: vsftpd 2.3.4 backdoor (CVE-2011-2523)
+- evidence: CVE-2011-2523 critical, EPSS 0.94
+- command: `vulnx search --cpe 'cpe:2.3:a:vsftpd:vsftpd:2.3.4:*:*:*:*:*:*:*' --json`
+- raw output: `/home/kali/.local/share/beskar/loot/1/21`
+
+### 3. HIGH · 172.30.77.20 · loot-secrets
+
+- password for `svc_deploy` on 172.30.77.20: `Anvi…(16 chars)`
+- hand-off to wbird: 172.30.77.20 (password)
+- users (3): `svc_deploy`, `jdoe`, `asmith`
+- evidence: deploy.env:4 DEPLOY\_PASS=Anvi…(16 chars)
+- command: `trufflehog filesystem /home/kali/.local/share/beskar/loot/1/17/files --json --no-verification --no-update`
+- raw output: `/home/kali/.local/share/beskar/loot/1/17`
+
+### 4. MEDIUM · 172.30.77.10:53/tcp · dns-axfr
+
+- `dns_axfr_allowed` on 172.30.77.10:53: zone forge.lab: 15 records to anyone
+- evidence: Transfer of forge.lab: 15 records
+- command: `dig axfr forge.lab @172.30.77.10 +nocookie`
+- raw output: `/home/kali/.local/share/beskar/loot/1/5`
+
+### 5. MEDIUM · 172.30.77.20:445/tcp · smb-fingerprint
+
+- anonymous access on 172.30.77.20:445 as `anonymous`
+- `smb_signing_not_required` on 172.30.77.20:445: signing:False
+- evidence: SMB 172.30.77.20 445 FILES \[+\] FORGE\\: (Null Auth:True) (signing:False) (SMBv1:False)
+- command: `nxc smb 172.30.77.20 --port 445 -u '' -p '' --log /home/kali/.local/share/beskar/loot/1/13/artifact.log`
+- raw output: `/home/kali/.local/share/beskar/loot/1/13`
+
+### 6. MEDIUM · 172.30.77.20:445/tcp · smb-share-ls
+
+- smb share `public` on 172.30.77.20: read via null
+- smb share `deploy` on 172.30.77.20: read via null
+- evidence: Disk\|public\|Public documents Disk\|deploy\|Deployment bundles Disk\|finance\|Finance (restricted)
+- command: `smbclient -N -g -L //172.30.77.20`
+- raw output: `/home/kali/.local/share/beskar/loot/1/14`
+
+### 7. MEDIUM · 172.30.77.30:21/tcp · ftp-anon
+
+- anonymous access on 172.30.77.30:21 as `anonymous`
+- evidence: ftp-anon: Anonymous FTP login allowed (FTP code 230)
+- command: `nmap -Pn -n -p 21 --script ftp-anon,ftp-syst -oX /home/kali/.local/share/beskar/loot/1/19/artifact.xml 172.30.77.30`
+- raw output: `/home/kali/.local/share/beskar/loot/1/19`
+
+### 8. LOW · 172.30.77.20:445/tcp · smb-spider
+
+- downloaded `/home/kali/.local/share/beskar/loot/1/15/files/Welcome.txt` (text, 611 B)
+- downloaded `/home/kali/.local/share/beskar/loot/1/15/files/IT/network-notes.txt` (text, 1.0 KiB)
+- evidence: 2 files, 1.6 KiB
+- command: `smbclient -N //172.30.77.20/public -c 'recurse ON; prompt OFF; lcd /home/kali/.local/share/beskar/loot/1/15/files; mget *'`
+- raw output: `/home/kali/.local/share/beskar/loot/1/15`
+
+### 9. LOW · 172.30.77.20:445/tcp · smb-spider
+
+- downloaded `/home/kali/.local/share/beskar/loot/1/16/files/deploy.env` (text, 212 B)
+- evidence: 1 file, 212 B
+- command: `smbclient -N //172.30.77.20/deploy -c 'recurse ON; prompt OFF; lcd /home/kali/.local/share/beskar/loot/1/16/files; mget *'`
+- raw output: `/home/kali/.local/share/beskar/loot/1/16`
+
+## Vulnerabilities
+
+| where | reference | title | CVEs | severity | KEV | PoC | template | EPSS | source |
+|---|---|---|---|---|---|---|---|---|---|
+| 172.30.77.30:21 | `CVE-2011-2523` | vsftpd 2.3.4 backdoor | CVE-2011-2523 | critical | — | yes | `CVE-2011-2523` | 0.94 | vulnx |
+| 172.30.77.30:21 | `EDB-49757` | vsftpd 2.3.4 - Backdoor Command Execution | CVE-2011-2523 | critical | — | yes | — | — | searchsploit |
+
+## Shares & loot
+
+**Shares**
+
+| host | proto | share | access | via | comment | entries |
+|---|---|---|---|---|---|---|
+| 172.30.77.20 | smb | `deploy` | read | null | Deployment bundles | 1: `deploy.env` |
+| 172.30.77.20 | smb | `finance` | listed | — | Finance (restricted) | — |
+| 172.30.77.20 | smb | `public` | read | null | Public documents | 2: `IT`, `Welcome.txt` |
+
+**Downloaded files**
+
+| file | kind | size | from |
+|---|---|---|---|
+| `/home/kali/.local/share/beskar/loot/1/15/files/Welcome.txt` | text | 611 B | `smb://172.30.77.20/public` |
+| `/home/kali/.local/share/beskar/loot/1/15/files/IT/network-notes.txt` | text | 1.0 KiB | `smb://172.30.77.20/public` |
+| `/home/kali/.local/share/beskar/loot/1/16/files/deploy.env` | text | 212 B | `smb://172.30.77.20/deploy` |
+
+**Secrets found** (redacted to 4 characters and the length)
+
+| where | principal | kind | secret | found by |
+|---|---|---|---|---|
+| 172.30.77.20 | `svc_deploy` | password | `Anvi…(16 chars)` | loot-secrets |
+
+## Access & creds
+
+**Anonymous and guest access** (amban2 keeps working these itself)
+
+| host | port | principal | level | found by |
+|---|---|---|---|---|
+| 172.30.77.20 | 445 | `anonymous` | anonymous | smb-fingerprint |
+| 172.30.77.30 | 21 | `anonymous` | anonymous | ftp-anon |
+
+**Credential artifacts** → hand to wbird
+
+| where | principal | kind | secret | found by | evidence |
+|---|---|---|---|---|---|
+| 172.30.77.20 | `svc_deploy` | password | `Anvi…(16 chars)` | loot-secrets | deploy.env:3-4 DEPLOY\_USER=svc\_deploy DEPLOY\_PASS=Anvi…(16 chars) |
+
+**Hand-offs** (subjects marked `ready_for_wbird`; every other lane kept running)
+
+| subject | reason | raised by |
+|---|---|---|
+| 172.30.77.20 | password | loot-secrets |
+
+Lanes that ended `ready_for_wbird`: `loot-secrets` (#17)
+
+## Active Directory
+
+**Users (3)**
+
+Naming convention: no first/last pattern; principals are mostly `single_token` (confidence 0.33 over 3 principals).
+
+| principal | domain | display name | sources |
+|---|---|---|---|
+| `asmith` | forge.lab | Alan Smith | loot |
+| `jdoe` | forge.lab | Jane Doe | loot |
+| `svc_deploy` | forge.lab | — | loot |
+
+**SMB signing and relay**
+
+| host | port | signing required | SMBv1 |
+|---|---|---|---|
+| 172.30.77.20 | 139 | not checked | not checked |
+| 172.30.77.20 | 445 | **no** | no |
+
+Relay targets (signing not required, in scope): 172.30.77.20
+
+## Operator notes
+
+- `vsftpd 2.3.4`: backdoor: a USER ending in :) opens a shell on 6200; do it by hand (matches 172.30.77.30)
+
+## Everything we tried
+
+Every lane run, including the ones that found nothing: negatives are recorded on purpose.
+
+| # | lane | subject | mode | state | result | reason | took | evidence |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `tcp-sweep-loud` | 172.30.77.10 | loud | done | info | — | 41.3 s | 4 open ports: 53, 80, 443, 41337 |
+| 2 | `svc-version` | 172.30.77.10:53/tcp | loud | done | info | — | 1 m 03 s | 4 services: domain ISC BIND 9.20.30, http nginx 1.30.9 (x3) |
+| 3 | `web-probe` | 172.30.77.10:80/tcp http | loud | done | info | — | 2.1 s | 301 -\> http://www.forge.lab/ |
+| 4 | `tls-cert` | 172.30.77.10:443/tcp https | loud | done | info | — | 0.8 s | CN=www.forge.lab O=Forge Industries Group; 4 SANs |
+| 5 | `dns-axfr` | forge.lab NS ns1.forge.lab | loud | done | finding | — | 0.4 s | Transfer of forge.lab: 15 records |
+| 6 | `dns-resolve` | assets.forge.lab | loud | done | info | — | 0.2 s | assets.forge.lab CNAME edge-12.fastedge-cdn.lab A 172.30.79.10 |
+| 7 | `vhost-probe` | www.forge.lab | loud | done | info | — | 1.2 s | 200 Forge Industries Group \| Precision metalworks since 1962 |
+| 8 | `web-crawl` | http://www.forge.lab:80 | loud | done | info | — | 34.6 s | 4 URLs; API\_BASE http://api-dev.forge.lab in app.js |
+| 9 | `web-nuclei` | http://www.forge.lab:80 | loud | done | negative | — | 3 m 32 s | — |
+| 10 | `web-content-loud` | http://www.forge.lab:80 | loud | failed | failed | exit 1 after the automatic fix | 3.9 s | exit 1: Auto-filtering found 404-like response and created new filter; toggle off with --dont-filter |
+| 11 | `web-screenshot` | http://www.forge.lab:80 | loud | skipped | — | remembered | — | — |
+| 12 | `svc-version` | 172.30.77.20 | loud | done | info | — | 11.7 s | Samba smbd 4.23.14 on 139 and 445 |
+| 13 | `smb-fingerprint` | 172.30.77.20:445/tcp smb | loud | done | finding | — | 2.6 s | SMB 172.30.77.20 445 FILES \[+\] FORGE\\: (Null Auth:True) (signing:False) (SMBv1:False) |
+| 14 | `smb-share-ls` | 172.30.77.20:445/tcp smb | loud | done | finding | — | 0.9 s | Disk\|public\|Public documents Disk\|deploy\|Deployment bundles Disk\|finance\|Finance (restricted) |
+| 15 | `smb-spider` | smb://172.30.77.20/public | loud | done | finding | — | 1.4 s | 2 files, 1.6 KiB |
+| 16 | `smb-spider` | smb://172.30.77.20/deploy | loud | done | finding | — | 1.1 s | 1 file, 212 B |
+| 17 | `loot-secrets` | /home/kali/.local/share/beskar/loot/1/16/files/deploy.env | loud | ready\_for\_wbird | finding | handoff: password | 3.2 s | deploy.env:4 DEPLOY\_PASS=Anvi…(16 chars) |
+| 18 | `svc-version` | 172.30.77.30 | loud | done | info | — | 7.5 s | 21/tcp vsftpd 2.3.4 |
+| 19 | `ftp-anon` | 172.30.77.30:21/tcp ftp | loud | done | finding | — | 1.8 s | ftp-anon: Anonymous FTP login allowed (FTP code 230) |
+| 20 | `searchsploit` | 172.30.77.30:21/tcp ftp | loud | done | finding | — | 0.6 s | 2 exploits: EDB-49757, EDB-17491 |
+| 21 | `vulnx` | 172.30.77.30:21/tcp ftp | loud | done | finding | — | 1.1 s | CVE-2011-2523 critical, EPSS 0.94 |
+| 22 | `searchsploit` | 172.30.77.10:80/tcp http | loud | done | negative | — | 0.5 s | — |
+| 23 | `web-probe-name` | assets.forge.lab | loud | waiting\_approval | — | endpoint: assets.forge.lab resolves to a third party | — | — |
+| — | `web-content-loud` | www.forge.lab:80/tcp | loud | earlier attempt of #10 | failed | — | 0.3 s | exit 1: could not open wordlist (fixed: installed seclists) |
+
+---
+
+_Read from engagement #1's fact store through its `v_*` views. Target-controlled text is escaped; secrets show at most 4 characters and their length._

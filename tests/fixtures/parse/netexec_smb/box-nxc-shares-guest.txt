@@ -1,0 +1,3 @@
+SMB                      10.129.100.177  445    IRONCLAD         [*] Unix - Samba (name:IRONCLAD) (domain:IRONCLAD) (signing:True) (SMBv1:None) (Null Auth:True)
+SMB                      10.129.100.177  445    IRONCLAD         [+] IRONCLAD\guest: (Guest)
+SMB                      10.129.100.177  445    IRONCLAD         [-] Error enumerating shares: STATUS_ACCESS_DENIED

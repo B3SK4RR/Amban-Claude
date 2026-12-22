@@ -1,0 +1,6 @@
+dns_record 10.77.30.172.in-addr.arpa|ptr|gw.forge.lab conf=Observed depth=2
+  {"name":"10.77.30.172.in-addr.arpa","rtype":"ptr","value":"gw.forge.lab"}
+  ev: dnsx 10.77.30.172.in-addr.arpa PTR gw.forge.lab
+hostname gw.forge.lab conf=Observed depth=2
+  {"fqdn":"gw.forge.lab","via":["ptr"]}
+  ev: dnsx 10.77.30.172.in-addr.arpa ptr gw.forge.lab

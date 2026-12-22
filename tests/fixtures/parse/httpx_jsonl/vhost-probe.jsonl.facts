@@ -1,0 +1,15 @@
+web_root http://www.forge.lab:80 conf=Observed depth=1
+  {"base_url":"http://www.forge.lab:80","hostname":"www.forge.lab","ip":"172.30.77.10","port":80,"reach":"pinned","redirect_target":null,"status":200,"title":"Forge Industries Group | Precision metalworks since 1962"}
+  ev: httpx http://www.forge.lab:80: 200 "Forge Industries Group | Precision metalworks since 1962"
+tech http://www.forge.lab:80|nginx conf=Observed depth=1
+  {"name":"nginx","version":"1.30.9","web_root":"http://www.forge.lab:80"}
+  ev: httpx -td http://www.forge.lab:80: Nginx
+web_root https://intranet.forge.lab:443 conf=Observed depth=2
+  {"base_url":"https://intranet.forge.lab:443","hostname":"intranet.forge.lab","ip":"172.30.77.10","port":443,"reach":"pinned","redirect_target":null,"status":200,"title":"Forge Intranet | Sign in"}
+  ev: httpx https://intranet.forge.lab:443: 200 "Forge Intranet | Sign in"
+tech https://intranet.forge.lab:443|nginx conf=Observed depth=2
+  {"name":"nginx","version":"1.30.9","web_root":"https://intranet.forge.lab:443"}
+  ev: httpx -td https://intranet.forge.lab:443: Nginx
+cert 7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c conf=Observed depth=2
+  {"cn":"www.forge.lab","issuer":"www.forge.lab","not_after":1868996434,"org":"Forge Industries Group","sans":["forge.lab","gw.forge.lab","intranet.forge.lab","www.forge.lab"],"self_signed":true,"served_by":[["172.30.77.10",443]],"sha256":"7c59fbc0fabdbe07baf3fbdf91ff4e2d9f9328a42164940b7d81ec83af4b3e9c"}
+  ev: httpx -tls-grab https://intranet.forge.lab:443: cn www.forge.lab

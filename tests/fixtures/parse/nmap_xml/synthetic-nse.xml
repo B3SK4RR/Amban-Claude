@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- SYNTHETIC: hand-written in nmap 7.99 -oX layout to cover the NSE handlers no lab host can answer (see README.md) -->
+<nmaprun scanner="nmap" args="nmap -Pn -n -sV -sC -oX synthetic-nse.xml 10.10.10.5" start="1797739233" startstr="Sun Dec 20 04:00:33 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="20" services="21-23,25,80,389,445,1433,2375,3128,3306,3389,5900,5985,6000,8009,8080,9999,11211,27017"/>
+<host starttime="1797739233" endtime="1797739299"><status state="up" reason="user-set" reason_ttl="0"/>
+<address addr="10.10.10.5" addrtype="ipv4"/>
+<hostnames>
+<hostname name="dc01.corp.local" type="PTR"/>
+<hostname name="10.10.10.5" type="user"/>
+</hostnames>
+<ports><extraports state="closed" count="980"><extrareasons reason="conn-refused" count="980" proto="tcp" ports="1-20"/></extraports>
+<port protocol="tcp" portid="21"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ftp" product="vsftpd" version="3.0.3" ostype="Unix" method="probed" conf="10"><cpe>cpe:/a:vsftpd:vsftpd:3.0.3</cpe></service><script id="ftp-anon" output="Anonymous FTP login allowed (FTP code 230)&#xa;drwxrwxrwx    2 0        0            4096 Dec 19 21:08 upload [NSE: writeable]"/><script id="ftp-syst" output="&#xa;  STAT: &#xa;FTP server status:&#xa;     vsFTPd 3.0.3 - secure, fast, stable&#xa;End of status"/></port>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ssh" product="OpenSSH" version="8.2p1 Ubuntu 4ubuntu0.5" extrainfo="Ubuntu Linux; protocol 2.0" ostype="Linux" method="probed" conf="10"><cpe>cpe:/a:openbsd:openssh:8.2p1</cpe><cpe>cpe:/o:linux:linux_kernel</cpe></service></port>
+<port protocol="tcp" portid="23"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="telnet" product="Linux telnetd" method="probed" conf="10"/><script id="telnet-encryption" output="&#xa;  Telnet server does not support encryption"/></port>
+<port protocol="tcp" portid="25"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="smtp" product="Postfix smtpd" hostname="mail.corp.local" method="probed" conf="10"><cpe>cpe:/a:postfix:postfix</cpe></service><script id="smtp-commands" output="mail.corp.local, PIPELINING, SIZE 10240000, VRFY, ETRN, STARTTLS, ENHANCEDSTATUSCODES, 8BITMIME, DSN, SMTPUTF8"/><script id="smtp-open-relay" output="Server is an open relay (16/16 tests)&#xa;  MAIL FROM:&lt;&gt; -&gt; RCPT TO:&lt;relaytest@nmap.scanme.org&gt;"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="Apache httpd" version="2.4.49" extrainfo="(Unix)" method="probed" conf="10"><cpe>cpe:/a:apache:http_server:2.4.49</cpe></service><script id="http-title" output="Did not follow redirect to http://intranet.corp.local/"><elem key="redirect_url">http://intranet.corp.local/</elem>
+</script><script id="http-git" output="&#xa;  10.10.10.5:80/.git/&#xa;    Git repository found!&#xa;    Repository description: Unnamed repository; edit this file &apos;description&apos; to name the...&#xa;"/><script id="http-webdav-scan" output="&#xa;  WebDAV type: Apache DAV&#xa;  Allowed Methods: OPTIONS,GET,HEAD,POST,PROPFIND,PROPPATCH,COPY,MOVE,DELETE,LOCK,UNLOCK&#xa;  Server Type: Apache/2.4.49 (Unix)"/></port>
+<port protocol="tcp" portid="389"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ldap" product="Microsoft Windows Active Directory LDAP" extrainfo="Domain: corp.local, Site: Default-First-Site-Name" ostype="Windows" method="probed" conf="10"/><script id="ldap-rootdse" output="&#xa;LDAP Results&#xa;  &lt;ROOT&gt;&#xa;      domainFunctionality: 7&#xa;      defaultNamingContext: DC=corp,DC=local&#xa;      rootDomainNamingContext: DC=corp,DC=local&#xa;      dnsHostName: DC01.corp.local"/></port>
+<port protocol="tcp" portid="445"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="microsoft-ds" method="table" conf="3"/></port>
+<port protocol="tcp" portid="1433"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ms-sql-s" product="Microsoft SQL Server 2019" version="15.00.2000.00; RTM" method="probed" conf="10"><cpe>cpe:/a:microsoft:sql_server:2019</cpe></service><script id="ms-sql-ntlm-info" output="&#xa;  10.10.10.5:1433: &#xa;    Target_Name: CORP&#xa;    NetBIOS_Domain_Name: CORP&#xa;    NetBIOS_Computer_Name: DC01&#xa;    DNS_Domain_Name: corp.local&#xa;    DNS_Computer_Name: dc01.corp.local&#xa;    DNS_Tree_Name: corp.local&#xa;    Product_Version: 10.0.17763"><table key="10.10.10.5:1433">
+<elem key="Target_Name">CORP</elem>
+<elem key="NetBIOS_Domain_Name">CORP</elem>
+<elem key="NetBIOS_Computer_Name">DC01</elem>
+<elem key="DNS_Domain_Name">corp.local</elem>
+<elem key="DNS_Computer_Name">dc01.corp.local</elem>
+<elem key="DNS_Tree_Name">corp.local</elem>
+<elem key="Product_Version">10.0.17763</elem>
+</table>
+</script><script id="ms-sql-empty-password" output="&#xa;  [10.10.10.5:1433]&#xa;    sa:&lt;empty&gt; =&gt; Login Success"/></port>
+<port protocol="tcp" portid="2375"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="docker" product="Docker" version="20.10.7" method="probed" conf="10"/><script id="docker-version" output="&#xa;  Version: 20.10.7&#xa;  ApiVersion: 1.41&#xa;  Os: linux"/></port>
+<port protocol="tcp" portid="3128"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http-proxy" product="Squid http proxy" version="4.13" method="probed" conf="10"/><script id="http-open-proxy" output="Potentially OPEN proxy.&#xa;Methods supported: GET HEAD"/></port>
+<port protocol="tcp" portid="3306"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="mysql" product="MySQL" version="5.5.62" method="probed" conf="10"/><script id="mysql-empty-password" output="&#xa;  root account has empty password"/></port>
+<port protocol="tcp" portid="3389"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ms-wbt-server" product="Microsoft Terminal Services" method="probed" conf="10"/><script id="rdp-ntlm-info" output="&#xa;  Target_Name: CORP&#xa;  NetBIOS_Domain_Name: CORP&#xa;  NetBIOS_Computer_Name: DC01&#xa;  DNS_Domain_Name: corp.local&#xa;  DNS_Computer_Name: dc01.corp.local&#xa;  DNS_Tree_Name: corp.local&#xa;  Product_Version: 10.0.17763&#xa;  System_Time: 2026-12-20T04:00:44+00:00"><elem key="Target_Name">CORP</elem>
+<elem key="NetBIOS_Domain_Name">CORP</elem>
+<elem key="NetBIOS_Computer_Name">DC01</elem>
+<elem key="DNS_Domain_Name">corp.local</elem>
+<elem key="DNS_Computer_Name">dc01.corp.local</elem>
+<elem key="DNS_Tree_Name">corp.local</elem>
+<elem key="Product_Version">10.0.17763</elem>
+<elem key="System_Time">2026-12-20T04:00:44+00:00</elem>
+</script><script id="rdp-enum-encryption" output="&#xa;  Security layer&#xa;    CredSSP (NLA): SUCCESS&#xa;    CredSSP with Early User Auth: SUCCESS&#xa;    Native RDP: SUCCESS&#xa;    RDSTLS: SUCCESS&#xa;    SSL: SUCCESS&#xa;  RDP Encryption level: Client Compatible&#xa;    40-bit RC4: SUCCESS&#xa;    128-bit RC4: SUCCESS"/></port>
+<port protocol="tcp" portid="5900"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="vnc" product="RealVNC" version="4.1.1" method="probed" conf="10"/><script id="vnc-info" output="&#xa;  Protocol version: 3.8&#xa;  Security types: &#xa;    None (1)&#xa;    VNC Authentication (2)"/><script id="realvnc-auth-bypass" output="&#xa;  VULNERABLE:&#xa;  RealVNC 4.1.0 - 4.1.1 Authentication Bypass&#xa;    State: VULNERABLE&#xa;    IDs:  CVE:CVE-2006-2369&#xa;    Risk factor: High  CVSSv2: 7.5 (HIGH) (AV:N/AC:L/Au:N/C:P/I:P/A:P)&#xa;      RealVNC 4.1.1 and other products that use RealVNC such as AdderLink IP and&#xa;      Cisco CallManager, contain an authentication bypass vulnerability.&#xa;"><table key="CVE-2006-2369">
+<elem key="title">RealVNC 4.1.0 - 4.1.1 Authentication Bypass</elem>
+<elem key="state">VULNERABLE</elem>
+<table key="ids">
+<elem>CVE:CVE-2006-2369</elem>
+</table>
+<table key="scores">
+<elem key="CVSSv2">7.5 (HIGH) (AV:N/AC:L/Au:N/C:P/I:P/A:P)</elem>
+</table>
+<elem key="risk factor">High</elem>
+</table>
+</script></port>
+<port protocol="tcp" portid="5985"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="http" product="Microsoft HTTPAPI httpd" version="2.0" extrainfo="SSDP/UPnP" ostype="Windows" method="probed" conf="10"><cpe>cpe:/o:microsoft:windows</cpe></service><script id="http-ntlm-info" output="&#xa;  Target_Name: CORP&#xa;  NetBIOS_Domain_Name: CORP&#xa;  NetBIOS_Computer_Name: DC01&#xa;  DNS_Domain_Name: corp.local&#xa;  DNS_Computer_Name: dc01.corp.local&#xa;  DNS_Tree_Name: corp.local&#xa;  Product_Version: 10.0.17763"><elem key="Target_Name">CORP</elem>
+<elem key="NetBIOS_Domain_Name">CORP</elem>
+<elem key="NetBIOS_Computer_Name">DC01</elem>
+<elem key="DNS_Domain_Name">corp.local</elem>
+<elem key="DNS_Computer_Name">dc01.corp.local</elem>
+<elem key="DNS_Tree_Name">corp.local</elem>
+<elem key="Product_Version">10.0.17763</elem>
+</script></port>
+<port protocol="tcp" portid="6000"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="X11" method="probed" conf="10"/><script id="x11-access" output="X server access is granted"/></port>
+<port protocol="tcp" portid="8009"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ajp13" product="Apache Jserv" version="Protocol v1.3" method="probed" conf="10"/><script id="ajp-methods" output="&#xa;  Supported methods: GET HEAD POST PUT DELETE OPTIONS&#xa;  Potentially risky methods: PUT DELETE&#xa;  See https://nmap.org/nsedoc/scripts/ajp-methods.html"/></port>
+<port protocol="tcp" portid="8080"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="http-proxy" method="table" conf="3"/></port>
+<port protocol="tcp" portid="9999"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="unknown" method="table" conf="3"/><script id="banner" output="SSH-2.0-dropbear_2020.81"/></port>
+<port protocol="tcp" portid="11211"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="memcached" product="Memcached" version="1.6.9" method="probed" conf="10"/><script id="memcached-info" output="&#xa;  Process ID: 1&#xa;  Uptime: 1234 seconds&#xa;  Server time: 2026-12-20T04:00:44&#xa;  Architecture: 64 bit&#xa;  Used CPU (user): 0.1&#xa;  Current connections: 2&#xa;  Total connections: 5&#xa;  Maximum connections: 1024&#xa;  TCP Port: 11211&#xa;  UDP Port: 0&#xa;  Authentication: no"/></port>
+<port protocol="tcp" portid="27017"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="mongodb" product="MongoDB" version="4.4.6" method="probed" conf="10"><cpe>cpe:/a:mongodb:mongodb:4.4.6</cpe></service><script id="mongodb-databases" output="&#xa;  databases&#xa;    0&#xa;      name = admin&#xa;      sizeOnDisk = 40960.0&#xa;      empty = false&#xa;  totalSize = 163840.0&#xa;  ok = 1.0"/></port>
+<port protocol="udp" portid="123"><state state="open" reason="udp-response" reason_ttl="0"/><service name="ntp" product="NTP" version="v4" method="probed" conf="10"/><script id="ntp-info" output="&#xa;  receive time stamp: 2026-12-20T11:00:45"><elem key="receive time stamp">2026-12-20T11:00:45</elem>
+</script></port>
+<port protocol="udp" portid="161"><state state="open|filtered" reason="no-response" reason_ttl="0"/><service name="snmp" method="table" conf="3"/></port>
+<port protocol="udp" portid="623"><state state="open|filtered" reason="no-response" reason_ttl="0"/><service name="asf-rmcp" method="table" conf="3"/><script id="ipmi-cipher-zero" output="&#xa;  VULNERABLE:&#xa;  IPMI 2.0 RAKP Cipher Zero Authentication Bypass&#xa;    State: VULNERABLE&#xa;    Risk factor: High&#xa;"><table key="NMAP-1">
+<elem key="title">IPMI 2.0 RAKP Cipher Zero Authentication Bypass</elem>
+<elem key="state">VULNERABLE</elem>
+<elem key="risk factor">High</elem>
+</table>
+</script></port>
+</ports>
+<hostscript><script id="smb-os-discovery" output="&#xa;  OS: Windows Server 2019 Standard 17763 (Windows Server 2019 Standard 6.3)&#xa;  Computer name: DC01&#xa;  NetBIOS computer name: DC01\x00&#xa;  Domain name: corp.local&#xa;  Forest name: corp.local&#xa;  FQDN: DC01.corp.local&#xa;  System time: 2026-12-20T04:00:44-08:00&#xa;"><elem key="os">Windows Server 2019 Standard 17763</elem>
+<elem key="lanmanager">Windows Server 2019 Standard 6.3</elem>
+<elem key="domain">CORP</elem>
+<elem key="server">DC01\x00</elem>
+<elem key="date">2026-12-20T04:00:44-08:00</elem>
+<elem key="fqdn">DC01.corp.local</elem>
+<elem key="domain_dns">corp.local</elem>
+<elem key="forest_dns">corp.local</elem>
+<elem key="workgroup">CORP\x00</elem>
+</script><script id="smb-security-mode" output="&#xa;  account_used: guest&#xa;  authentication_level: user&#xa;  challenge_response: supported&#xa;  message_signing: disabled (dangerous, but default)"><elem key="account_used">guest</elem>
+<elem key="authentication_level">user</elem>
+<elem key="challenge_response">supported</elem>
+<elem key="message_signing">disabled</elem>
+</script><script id="smb-protocols" output="&#xa;  dialects: &#xa;    NT LM 0.12 (SMBv1) [dangerous, but default]&#xa;    2.0.2&#xa;    3.1.1"><table key="dialects">
+<elem>NT LM 0.12 (SMBv1) [dangerous, but default]</elem>
+<elem>2.0.2</elem>
+<elem>3.1.1</elem>
+</table>
+</script><script id="clock-skew" output="mean: 7h00m01s, deviation: 0s, median: 7h00m01s"><elem key="mean">25201</elem>
+<elem key="stddev">0</elem>
+<elem key="median">25201</elem>
+</script></hostscript><times srtt="200" rttvar="100" to="100000"/>
+</host>
+<runstats><finished time="1797739299" timestr="Sun Dec 20 04:01:39 2026" summary="Nmap done; 1 IP address (1 host up)" elapsed="66.00" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

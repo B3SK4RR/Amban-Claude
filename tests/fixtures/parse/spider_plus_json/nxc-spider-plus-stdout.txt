@@ -1,0 +1,27 @@
+SMB                      172.30.77.20    445    FILES            [*] Unix - Samba (name:FILES) (domain:FILES) (signing:True) (SMBv1:None) (Null Auth:True)
+SMB                      172.30.77.20    445    FILES            [+] FILES\: 
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] Started module spidering_plus with the following options:
+SPIDER_PLUS              172.30.77.20    445    FILES            [*]  DOWNLOAD_FLAG: True
+SPIDER_PLUS              172.30.77.20    445    FILES            [*]     STATS_FLAG: True
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] EXCLUDE_FILTER: ['print$', 'ipc$']
+SPIDER_PLUS              172.30.77.20    445    FILES            [*]   EXCLUDE_EXTS: ['ico', 'lnk']
+SPIDER_PLUS              172.30.77.20    445    FILES            [*]  MAX_FILE_SIZE: 10 MB
+SPIDER_PLUS              172.30.77.20    445    FILES            [*]  OUTPUT_FOLDER: /tmp/t3b-spider
+SMB                      172.30.77.20    445    FILES            [*] Enumerated shares
+SMB                      172.30.77.20    445    FILES            Share           Permissions     Remark
+SMB                      172.30.77.20    445    FILES            -----           -----------     ------
+SMB                      172.30.77.20    445    FILES            public          READ            Public documents
+SMB                      172.30.77.20    445    FILES            deploy          READ            Deployment bundles
+SMB                      172.30.77.20    445    FILES            finance                         Finance (restricted)
+SMB                      172.30.77.20    445    FILES            IPC$                            IPC Service (Forge File Server)
+SPIDER_PLUS              172.30.77.20    445    FILES            [+] Saved share-file metadata to "/tmp/t3b-spider/172.30.77.20.json".
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] SMB Shares:           4 (public, deploy, finance, IPC$)
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] SMB Readable Shares:  2 (public, deploy)
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] Total folders found:  1
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] Total files found:    3
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] File size average:    282.67 B
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] File size min:        218 B
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] File size max:        398 B
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] File unique exts:     2 (txt, env)
+SPIDER_PLUS              172.30.77.20    445    FILES            [*] Downloads successful: 3
+SPIDER_PLUS              172.30.77.20    445    FILES            [+] All files processed successfully.

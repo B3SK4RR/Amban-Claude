@@ -1,0 +1,263 @@
+---
+source: src/output/mod.rs
+expression: json
+---
+{
+  "schema": "beskar.wbird/1",
+  "engagement": {
+    "id": 1,
+    "label": "forge-lab",
+    "exported": "2026-12-19T20:40:00Z",
+    "status": "waiting_for_approval"
+  },
+  "hosts": [
+    {
+      "ip": "172.30.77.10",
+      "scope": "in_scope",
+      "authorized": true,
+      "provider": null
+    },
+    {
+      "ip": "172.30.77.20",
+      "scope": "in_scope",
+      "authorized": true,
+      "provider": null
+    },
+    {
+      "ip": "172.30.77.30",
+      "scope": "in_scope",
+      "authorized": true,
+      "provider": null
+    },
+    {
+      "ip": "172.30.79.10",
+      "scope": "third_party",
+      "authorized": false,
+      "provider": "fastedge-cdn"
+    }
+  ],
+  "services": [
+    {
+      "host": "172.30.77.10",
+      "port": 53,
+      "proto": "tcp",
+      "canon": "dns",
+      "product": "ISC BIND",
+      "version": "9.20.30",
+      "cpe": [
+        "cpe:/a:isc:bind:9.20.30"
+      ]
+    },
+    {
+      "host": "172.30.77.10",
+      "port": 80,
+      "proto": "tcp",
+      "canon": "http",
+      "product": "nginx",
+      "version": "1.30.9",
+      "cpe": [
+        "cpe:/a:nginx:nginx:1.30.9"
+      ]
+    },
+    {
+      "host": "172.30.77.10",
+      "port": 443,
+      "proto": "tcp",
+      "canon": "https",
+      "product": "nginx",
+      "version": "1.30.9",
+      "cpe": [
+        "cpe:/a:nginx:nginx:1.30.9"
+      ]
+    },
+    {
+      "host": "172.30.77.10",
+      "port": 41337,
+      "proto": "tcp",
+      "canon": "http",
+      "product": "nginx",
+      "version": "1.30.9",
+      "cpe": [
+        "cpe:/a:nginx:nginx:1.30.9"
+      ]
+    },
+    {
+      "host": "172.30.77.20",
+      "port": 139,
+      "proto": "tcp",
+      "canon": "smb",
+      "product": "Samba smbd",
+      "version": "4",
+      "cpe": [
+        "cpe:/a:samba:samba"
+      ]
+    },
+    {
+      "host": "172.30.77.20",
+      "port": 445,
+      "proto": "tcp",
+      "canon": "smb",
+      "product": "Samba smbd",
+      "version": "4.23.14",
+      "cpe": [
+        "cpe:/a:samba:samba:4.23.14"
+      ]
+    },
+    {
+      "host": "172.30.77.30",
+      "port": 21,
+      "proto": "tcp",
+      "canon": "ftp",
+      "product": "vsftpd",
+      "version": "2.3.4",
+      "cpe": [
+        "cpe:/a:vsftpd:vsftpd:2.3.4"
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "name": "forge.lab",
+      "kind": "internal",
+      "netbios": null,
+      "sid": null,
+      "functional_level": null,
+      "forest": null
+    }
+  ],
+  "dcs": [],
+  "clock_skew": [],
+  "users": [
+    {
+      "principal": "asmith",
+      "domain": "forge.lab",
+      "sources": [
+        "loot"
+      ],
+      "display_name": "Alan Smith"
+    },
+    {
+      "principal": "jdoe",
+      "domain": "forge.lab",
+      "sources": [
+        "loot"
+      ],
+      "display_name": "Jane Doe"
+    },
+    {
+      "principal": "svc_deploy",
+      "domain": "forge.lab",
+      "sources": [
+        "loot"
+      ],
+      "display_name": null
+    }
+  ],
+  "naming_convention": {
+    "pattern": "single_token",
+    "confidence": 0.33,
+    "basis": 3
+  },
+  "password_policy": [],
+  "smb": [
+    {
+      "host": "172.30.77.20",
+      "port": 139,
+      "signing_required": null,
+      "smbv1": null
+    },
+    {
+      "host": "172.30.77.20",
+      "port": 445,
+      "signing_required": false,
+      "smbv1": false
+    }
+  ],
+  "relay_targets": [
+    "172.30.77.20"
+  ],
+  "shares": [
+    {
+      "host": "172.30.77.20",
+      "proto": "smb",
+      "name": "deploy",
+      "access": "read",
+      "via": "null"
+    },
+    {
+      "host": "172.30.77.20",
+      "proto": "smb",
+      "name": "finance",
+      "access": "listed",
+      "via": null
+    },
+    {
+      "host": "172.30.77.20",
+      "proto": "smb",
+      "name": "public",
+      "access": "read",
+      "via": "null"
+    }
+  ],
+  "generated_files": [],
+  "auth_surfaces": [],
+  "credential_artifacts": [
+    {
+      "host": "172.30.77.20",
+      "principal": "svc_deploy",
+      "kind": "password",
+      "source_lane": "loot-secrets",
+      "evidence": "deploy.env:3-4 DEPLOY_USER=svc_deploy DEPLOY_PASS=Anvi…(16 chars)"
+    }
+  ],
+  "default_cred_hits": [],
+  "handoffs": [
+    {
+      "subject": "172.30.77.20",
+      "reason": "password"
+    }
+  ],
+  "cve_candidates": [
+    {
+      "host": "172.30.77.30",
+      "port": 21,
+      "cves": [
+        "CVE-2011-2523"
+      ],
+      "severity": "critical",
+      "kev": false,
+      "poc": true,
+      "nuclei_template": null,
+      "epss": null
+    },
+    {
+      "host": "172.30.77.30",
+      "port": 21,
+      "cves": [
+        "CVE-2011-2523"
+      ],
+      "severity": "critical",
+      "kev": false,
+      "poc": true,
+      "nuclei_template": "CVE-2011-2523",
+      "epss": 0.9399999976158142
+    }
+  ],
+  "pending_approvals": [
+    {
+      "id": 1,
+      "kind": "scope_third_party",
+      "summary": "cdn: fastedge-cdn 172.30.79.10"
+    },
+    {
+      "id": 2,
+      "kind": "endpoint",
+      "summary": "web-probe-name on assets.forge.lab: its endpoint 172.30.79.10 is a third party"
+    },
+    {
+      "id": 3,
+      "kind": "scope_unlinked",
+      "summary": "www.forgeworks.lab: one footer link, no org evidence"
+    }
+  ]
+}

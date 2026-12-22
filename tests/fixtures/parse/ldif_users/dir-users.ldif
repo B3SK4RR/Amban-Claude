@@ -1,0 +1,14 @@
+dn: uid=jdoe,ou=People,dc=forge,dc=lab
+uid: jdoe
+cn: Jane Doe
+mail: jdoe@forge.lab
+
+dn: uid=asmith,ou=People,dc=forge,dc=lab
+uid: asmith
+cn: Alan Smith
+mail: asmith@forge.lab
+
+dn: uid=svc_deploy,ou=People,dc=forge,dc=lab
+uid: svc_deploy
+cn: Deploy Service
+

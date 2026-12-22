@@ -1,0 +1,41 @@
+# build
+/target
+
+# what a hunt leaves behind. never commit a target's data
+loot/
+/report.md
+/wbird.json
+*.log
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.pcap
+*.pcapng
+*.cap
+*.kdbx
+manual-commands.txt
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.ovpn
+id_rsa*
+id_ed25519*
+allowed_signers
+
+# yours, not the repo's
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+*.cast

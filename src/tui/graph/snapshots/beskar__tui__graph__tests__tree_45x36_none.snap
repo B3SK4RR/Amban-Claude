@@ -1,0 +1,139 @@
+---
+source: src/tui/graph/tests.rs
+expression: "g.canvas.dump(tier, calm, GlyphTier::A)"
+---
+legend: .=void ,=void-raised :=void-hover ;=void-select 1-5=beskar-1..5 T=text t=text-dim s=signal S=signal-hi i=ion e=ember F=focus q=signal-deep I=ion-deep E=ember-deep h=ember-hot Y=gold y=gold-deep k=on-accent A=alarm a=alarm-deep ~=mix | mods b=bold r=reversed R=both
+--- text
+                                             
+ ◆ 10.129.100.177 seed · IRONCLAD            
+ │                                           
+ ├─ ✓ 22/tcp ssh OpenSSH 9.6p1               
+ │                                           
+ ├─ ✓ 445/tcp smb Samba smbd 4               
+ │  │                                        
+ │  ├─ ✓ share Public READ · null            
+ │  │  │                                     
+ │  │  ├─ ▸ IT/deploy.ps1 loot · 3.4K        
+ │  │  │  │                                  
+▌│  │  │  ╰─ ◆ svc_backup  READY             
+ │  │  │                                     
+ │  │  ╰─ ▸ IT/hosts.bak loot · 0.3K         
+ │  │     │                                  
+ │  │     ╰╌ ? 10.129.100.180 scope #12 wai… 
+ │  │                                        
+ │  ╰╌ ∅ share Development denied            
+ │                                           
+ ╰─ ✓ 8080/tcp http Tomcat 9.0.65            
+    │                                        
+    ╰─ ✓ vhost ironclad.htb /etc/hosts added 
+       │                                     
+       ╰─ ▸ web-content 1.2k / 30k           
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+--- fg
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+--- bg
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+                                             
+--- mods
+                                             
+ b bbbbbbbbbbbbbb                            
+                                             
+    b                                        
+                                             
+    b                                        
+                                             
+       b                                     
+                                             
+                                             
+          b                                  
+rrrrrrrrrrRRrRrRRRRRRRRRRrRRRRRRRrrrrrrrrrrrr
+                                             
+                                             
+                                             
+             b                               
+                                             
+       b                                     
+                                             
+    b                                        
+                                             
+       b

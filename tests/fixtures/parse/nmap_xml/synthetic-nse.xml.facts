@@ -1,0 +1,243 @@
+hostname dc01.corp.local conf=Observed depth=2
+  {"fqdn":"dc01.corp.local","via":["ptr","ldap","smb"]}
+  ev: nmap PTR 10.10.10.5 → dc01.corp.local
+port 10.10.10.5|21|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":21,"proto":"tcp","state":"open"}
+  ev: nmap 21/tcp open
+access 10.10.10.5|21|anonymous|anonymous conf=Observed depth=1
+  {"ip":"10.10.10.5","level":"anonymous","port":21,"principal":"anonymous"}
+  ev: nmap ftp-anon 10.10.10.5:21: anonymous FTP login allowed
+misconfig 10.10.10.5|21|ftp_anon_writable conf=Observed depth=1
+  {"detail":"anonymous FTP has a writeable directory","ip":"10.10.10.5","kind":"ftp_anon_writable","port":21}
+  ev: nmap ftp-anon 10.10.10.5:21: ftp_anon_writable
+port 10.10.10.5|22|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":22,"proto":"tcp","state":"open"}
+  ev: nmap 22/tcp open
+port 10.10.10.5|23|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":23,"proto":"tcp","state":"open"}
+  ev: nmap 23/tcp open
+misconfig 10.10.10.5|23|telnet_no_encryption conf=Observed depth=1
+  {"detail":"Telnet server does not support encryption","ip":"10.10.10.5","kind":"telnet_no_encryption","port":23}
+  ev: nmap telnet-encryption 10.10.10.5:23: telnet_no_encryption
+port 10.10.10.5|25|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":25,"proto":"tcp","state":"open"}
+  ev: nmap 25/tcp open
+misconfig 10.10.10.5|25|smtp_vrfy conf=Observed depth=1
+  {"detail":"SMTP advertises VRFY (capability only; guessing users is wbird's)","ip":"10.10.10.5","kind":"smtp_vrfy","port":25}
+  ev: nmap smtp-commands 10.10.10.5:25: smtp_vrfy
+misconfig 10.10.10.5|25|smtp_open_relay conf=Observed depth=1
+  {"detail":"Server is an open relay (16/16 tests) MAIL FROM:<> -> RCPT TO:<relaytest@nmap.scanme.org>","ip":"10.10.10.5","kind":"smtp_open_relay","port":25}
+  ev: nmap smtp-open-relay 10.10.10.5:25: smtp_open_relay
+port 10.10.10.5|80|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":80,"proto":"tcp","state":"open"}
+  ev: nmap 80/tcp open
+hostname intranet.corp.local conf=Observed depth=2
+  {"fqdn":"intranet.corp.local","via":["redirect"]}
+  ev: nmap http-title 10.10.10.5:80: redirects to http://intranet.corp.local/
+misconfig 10.10.10.5|80|git_exposed conf=Observed depth=1
+  {"detail":"10.10.10.5:80/.git/ Git repository found! Repository description: Unnamed repository; edit this file 'description' to name the...","ip":"10.10.10.5","kind":"git_exposed","port":80}
+  ev: nmap http-git 10.10.10.5:80: git_exposed
+misconfig 10.10.10.5|80|webdav_enabled conf=Observed depth=1
+  {"detail":"WebDAV type: Apache DAV Allowed Methods: OPTIONS,GET,HEAD,POST,PROPFIND,PROPPATCH,COPY,MOVE,DELETE,LOCK,UNLOCK Server Type: Apache/2.4.49 (Unix)","ip":"10.10.10.5","kind":"webdav_enabled","port":80}
+  ev: nmap http-webdav-scan 10.10.10.5:80: webdav_enabled
+port 10.10.10.5|389|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":389,"proto":"tcp","state":"open"}
+  ev: nmap 389/tcp open
+domain_info corp.local conf=Observed depth=2
+  {"base_dn":"DC=corp,DC=local","dns_name":"corp.local","forest":"corp.local","functional_level":"7","netbios":null,"sid":null}
+  ev: nmap ldap-rootdse 10.10.10.5:389: defaultNamingContext → corp.local
+port 10.10.10.5|445|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":445,"proto":"tcp","state":"open"}
+  ev: nmap 445/tcp open
+port 10.10.10.5|1433|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":1433,"proto":"tcp","state":"open"}
+  ev: nmap 1433/tcp open
+ntlm_info 10.10.10.5|1433 conf=Observed depth=1
+  {"dns_computer":"dc01.corp.local","dns_domain":"corp.local","ip":"10.10.10.5","netbios_domain":"CORP","os_build":"10.0.17763","port":1433}
+  ev: nmap ms-sql-ntlm-info 10.10.10.5:1433: CORP corp.local dc01.corp.local
+auth_surface 10.10.10.5|1433|ms_sql_ntlm conf=Observed depth=1
+  {"detail":"ntlm","ip":"10.10.10.5","kind":"ms_sql_ntlm","port":1433}
+  ev: nmap ms-sql-ntlm-info 10.10.10.5:1433: NTLM authentication offered
+cred 10.10.10.5|sa| conf=Observed depth=1
+  {"ip":"10.10.10.5","kind":"default_login","principal":"sa","secret":"","service":"ms-sql-s"}
+  ev: nmap ms-sql-empty-password 10.10.10.5:1433: sa has an empty password
+port 10.10.10.5|2375|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":2375,"proto":"tcp","state":"open"}
+  ev: nmap 2375/tcp open
+access 10.10.10.5|2375|anonymous|anonymous conf=Observed depth=1
+  {"ip":"10.10.10.5","level":"anonymous","port":2375,"principal":"anonymous"}
+  ev: nmap docker-version 10.10.10.5:2375: Docker API answered /version without authentication
+port 10.10.10.5|3128|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":3128,"proto":"tcp","state":"open"}
+  ev: nmap 3128/tcp open
+misconfig 10.10.10.5|3128|open_proxy conf=Observed depth=1
+  {"detail":"Potentially OPEN proxy. Methods supported: GET HEAD","ip":"10.10.10.5","kind":"open_proxy","port":3128}
+  ev: nmap http-open-proxy 10.10.10.5:3128: open_proxy
+port 10.10.10.5|3306|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":3306,"proto":"tcp","state":"open"}
+  ev: nmap 3306/tcp open
+cred 10.10.10.5|root| conf=Observed depth=1
+  {"ip":"10.10.10.5","kind":"default_login","principal":"root","secret":"","service":"mysql"}
+  ev: nmap mysql-empty-password 10.10.10.5:3306: root has an empty password
+port 10.10.10.5|3389|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":3389,"proto":"tcp","state":"open"}
+  ev: nmap 3389/tcp open
+ntlm_info 10.10.10.5|3389 conf=Observed depth=1
+  {"dns_computer":"dc01.corp.local","dns_domain":"corp.local","ip":"10.10.10.5","netbios_domain":"CORP","os_build":"10.0.17763","port":3389}
+  ev: nmap rdp-ntlm-info 10.10.10.5:3389: CORP corp.local dc01.corp.local
+auth_surface 10.10.10.5|3389|rdp conf=Observed depth=1
+  {"detail":"ntlm","ip":"10.10.10.5","kind":"rdp","port":3389}
+  ev: nmap rdp-ntlm-info 10.10.10.5:3389: NTLM authentication offered
+auth_surface 10.10.10.5|3389|rdp conf=Observed depth=1
+  {"detail":"CredSSP (NLA): SUCCESS; CredSSP with Early User Auth: SUCCESS; Native RDP: SUCCESS; RDSTLS: SUCCESS; SSL: SUCCESS; 40-bit RC4: SUCCESS; 128-bit RC4: SUCCESS","ip":"10.10.10.5","kind":"rdp","port":3389}
+  ev: nmap rdp-enum-encryption 10.10.10.5:3389: security layers
+misconfig 10.10.10.5|3389|rdp_nla_not_required conf=Observed depth=1
+  {"detail":"RDP accepts a security layer without NLA (CredSSP)","ip":"10.10.10.5","kind":"rdp_nla_not_required","port":3389}
+  ev: nmap rdp-enum-encryption 10.10.10.5:3389: rdp_nla_not_required
+port 10.10.10.5|5900|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":5900,"proto":"tcp","state":"open"}
+  ev: nmap 5900/tcp open
+auth_surface 10.10.10.5|5900|vnc conf=Observed depth=1
+  {"detail":"None (1),VNC Authentication (2)","ip":"10.10.10.5","kind":"vnc","port":5900}
+  ev: nmap vnc-info 10.10.10.5:5900: security types
+access 10.10.10.5|5900|anonymous|anonymous conf=Observed depth=1
+  {"ip":"10.10.10.5","level":"anonymous","port":5900,"principal":"anonymous"}
+  ev: nmap vnc-info 10.10.10.5:5900: VNC security type None
+misconfig 10.10.10.5|5900|vnc_no_auth conf=Observed depth=1
+  {"detail":"VNC offers security type None","ip":"10.10.10.5","kind":"vnc_no_auth","port":5900}
+  ev: nmap vnc-info 10.10.10.5:5900: vnc_no_auth
+vuln 10.10.10.5|5900||nmap|realvnc-auth-bypass:CVE-2006-2369 conf=Observed depth=1
+  {"cves":["CVE-2006-2369"],"epss":null,"ip":"10.10.10.5","kev":false,"poc":true,"port":5900,"reference":"realvnc-auth-bypass:CVE-2006-2369","severity":"high","source":"nmap","template":null,"title":"RealVNC 4.1.0 - 4.1.1 Authentication Bypass","web_root":null}
+  ev: nmap realvnc-auth-bypass 10.10.10.5:5900: VULNERABLE RealVNC 4.1.0 - 4.1.1 Authentication Bypass
+port 10.10.10.5|5985|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":5985,"proto":"tcp","state":"open"}
+  ev: nmap 5985/tcp open
+ntlm_info 10.10.10.5|5985 conf=Observed depth=1
+  {"dns_computer":"dc01.corp.local","dns_domain":"corp.local","ip":"10.10.10.5","netbios_domain":"CORP","os_build":"10.0.17763","port":5985}
+  ev: nmap http-ntlm-info 10.10.10.5:5985: CORP corp.local dc01.corp.local
+auth_surface 10.10.10.5|5985|winrm conf=Observed depth=1
+  {"detail":"ntlm","ip":"10.10.10.5","kind":"winrm","port":5985}
+  ev: nmap http-ntlm-info 10.10.10.5:5985: NTLM authentication offered
+port 10.10.10.5|6000|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":6000,"proto":"tcp","state":"open"}
+  ev: nmap 6000/tcp open
+access 10.10.10.5|6000|anonymous|anonymous conf=Observed depth=1
+  {"ip":"10.10.10.5","level":"anonymous","port":6000,"principal":"anonymous"}
+  ev: nmap x11-access 10.10.10.5:6000: X server access is granted
+port 10.10.10.5|8009|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":8009,"proto":"tcp","state":"open"}
+  ev: nmap 8009/tcp open
+misconfig 10.10.10.5|8009|ajp_risky_methods conf=Observed depth=1
+  {"detail":"PUT DELETE","ip":"10.10.10.5","kind":"ajp_risky_methods","port":8009}
+  ev: nmap ajp-methods 10.10.10.5:8009: ajp_risky_methods
+port 10.10.10.5|8080|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":8080,"proto":"tcp","state":"closed"}
+  ev: nmap 8080/tcp closed
+port 10.10.10.5|9999|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":9999,"proto":"tcp","state":"open"}
+  ev: nmap 9999/tcp open
+port 10.10.10.5|11211|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":11211,"proto":"tcp","state":"open"}
+  ev: nmap 11211/tcp open
+access 10.10.10.5|11211|anonymous|anonymous conf=Observed depth=1
+  {"ip":"10.10.10.5","level":"anonymous","port":11211,"principal":"anonymous"}
+  ev: nmap memcached-info 10.10.10.5:11211: memcached stats without authentication
+port 10.10.10.5|27017|tcp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":27017,"proto":"tcp","state":"open"}
+  ev: nmap 27017/tcp open
+access 10.10.10.5|27017|anonymous|anonymous conf=Observed depth=1
+  {"ip":"10.10.10.5","level":"anonymous","port":27017,"principal":"anonymous"}
+  ev: nmap mongodb-databases 10.10.10.5:27017: databases listed without authentication
+port 10.10.10.5|123|udp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":123,"proto":"udp","state":"open"}
+  ev: nmap 123/udp open
+port 10.10.10.5|161|udp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":161,"proto":"udp","state":"open_filtered"}
+  ev: nmap 161/udp open|filtered
+port 10.10.10.5|623|udp conf=Observed depth=1
+  {"ip":"10.10.10.5","port":623,"proto":"udp","state":"open_filtered"}
+  ev: nmap 623/udp open|filtered
+misconfig 10.10.10.5|623|ipmi_cipher0 conf=Observed depth=1
+  {"detail":"IPMI 2.0 cipher suite 0 (authentication bypass) enabled","ip":"10.10.10.5","kind":"ipmi_cipher0","port":623}
+  ev: nmap ipmi-cipher-zero 10.10.10.5:623: ipmi_cipher0
+ntlm_info 10.10.10.5|445 conf=Observed depth=1
+  {"dns_computer":"dc01.corp.local","dns_domain":"corp.local","ip":"10.10.10.5","netbios_domain":"CORP","os_build":"Windows Server 2019 Standard 17763","port":445}
+  ev: nmap smb-os-discovery 10.10.10.5: SMB OS discovery
+domain_info corp.local conf=Observed depth=2
+  {"base_dn":null,"dns_name":"corp.local","forest":"corp.local","functional_level":null,"netbios":"CORP","sid":null}
+  ev: nmap smb-os-discovery 10.10.10.5: domain corp.local
+misconfig 10.10.10.5|445|smb_signing_not_required conf=Observed depth=1
+  {"detail":"smb-security-mode: account_used: guest authentication_level: user challenge_response: supported message_signing: disabled (dangerous, but default)","ip":"10.10.10.5","kind":"smb_signing_not_required","port":445}
+  ev: nmap smb-security-mode 10.10.10.5: smb_signing_not_required
+misconfig 10.10.10.5|445|smbv1_enabled conf=Observed depth=1
+  {"detail":"SMBv1 (NT LM 0.12) dialect offered","ip":"10.10.10.5","kind":"smbv1_enabled","port":445}
+  ev: nmap smb-protocols 10.10.10.5: smbv1_enabled
+clock_skew 10.10.10.5 conf=Observed depth=1
+  {"ip":"10.10.10.5","skew_secs":25201}
+  ev: nmap clock-skew 10.10.10.5: skew 25201s
+service 10.10.10.5|21|tcp conf=Observed depth=1
+  {"canon":"ftp","cpe":["cpe:/a:vsftpd:vsftpd:3.0.3"],"extra":"","fingerprint":"ftp|vsftpd|3.0.3|","ip":"10.10.10.5","name":"ftp","port":21,"product":"vsftpd","proto":"tcp","scripts":{"ftp-anon":"Anonymous FTP login allowed (FTP code 230)\ndrwxrwxrwx    2 0        0            4096 Dec 19 21:08 upload [NSE: writeable]","ftp-syst":"STAT: \nFTP server status:\n     vsFTPd 3.0.3 - secure, fast, stable\nEnd of status"},"tunnel":"","version":"3.0.3"}
+  ev: nmap 21/tcp ftp vsftpd 3.0.3 
+service 10.10.10.5|22|tcp conf=Observed depth=1
+  {"canon":"ssh","cpe":["cpe:/a:openbsd:openssh:8.2p1","cpe:/o:linux:linux_kernel"],"extra":"Ubuntu Linux; protocol 2.0","fingerprint":"ssh|openssh|8.2p1 ubuntu 4ubuntu0.5|","ip":"10.10.10.5","name":"ssh","port":22,"product":"OpenSSH","proto":"tcp","scripts":{},"tunnel":"","version":"8.2p1 Ubuntu 4ubuntu0.5"}
+  ev: nmap 22/tcp ssh OpenSSH 8.2p1 Ubuntu 4ubuntu0.5 Ubuntu Linux; protocol 2.0
+service 10.10.10.5|23|tcp conf=Observed depth=1
+  {"canon":"telnet","cpe":[],"extra":"","fingerprint":"telnet|linux telnetd||","ip":"10.10.10.5","name":"telnet","port":23,"product":"Linux telnetd","proto":"tcp","scripts":{"telnet-encryption":"Telnet server does not support encryption"},"tunnel":"","version":""}
+  ev: nmap 23/tcp telnet Linux telnetd  
+service 10.10.10.5|25|tcp conf=Observed depth=1
+  {"canon":"smtp","cpe":["cpe:/a:postfix:postfix"],"extra":"","fingerprint":"smtp|postfix smtpd||","ip":"10.10.10.5","name":"smtp","port":25,"product":"Postfix smtpd","proto":"tcp","scripts":{"smtp-commands":"mail.corp.local, PIPELINING, SIZE 10240000, VRFY, ETRN, STARTTLS, ENHANCEDSTATUSCODES, 8BITMIME, DSN, SMTPUTF8","smtp-open-relay":"Server is an open relay (16/16 tests)\n  MAIL FROM:<> -> RCPT TO:<relaytest@nmap.scanme.org>"},"tunnel":"","version":""}
+  ev: nmap 25/tcp smtp Postfix smtpd  
+service 10.10.10.5|80|tcp conf=Observed depth=1
+  {"canon":"http","cpe":["cpe:/a:apache:http_server:2.4.49"],"extra":"(Unix)","fingerprint":"http|apache httpd|2.4.49|","ip":"10.10.10.5","name":"http","port":80,"product":"Apache httpd","proto":"tcp","scripts":{"http-git":"10.10.10.5:80/.git/\n    Git repository found!\n    Repository description: Unnamed repository; edit this file 'description' to name the...","http-title":"Did not follow redirect to http://intranet.corp.local/","http-webdav-scan":"WebDAV type: Apache DAV\n  Allowed Methods: OPTIONS,GET,HEAD,POST,PROPFIND,PROPPATCH,COPY,MOVE,DELETE,LOCK,UNLOCK\n  Server Type: Apache/2.4.49 (Unix)"},"tunnel":"","version":"2.4.49"}
+  ev: nmap 80/tcp http Apache httpd 2.4.49 (Unix)
+service 10.10.10.5|389|tcp conf=Observed depth=1
+  {"canon":"ldap","cpe":[],"extra":"Domain: corp.local, Site: Default-First-Site-Name","fingerprint":"ldap|microsoft windows active directory ldap||","ip":"10.10.10.5","name":"ldap","port":389,"product":"Microsoft Windows Active Directory LDAP","proto":"tcp","scripts":{"ldap-rootdse":"LDAP Results\n  <ROOT>\n      domainFunctionality: 7\n      defaultNamingContext: DC=corp,DC=local\n      rootDomainNamingContext: DC=corp,DC=local\n      dnsHostName: DC01.corp.local"},"tunnel":"","version":""}
+  ev: nmap 389/tcp ldap Microsoft Windows Active Directory LDAP  Domain: corp.local, Site: Default-First-Site-Name
+service 10.10.10.5|445|tcp conf=Derived depth=1
+  {"canon":"smb","cpe":[],"extra":"","fingerprint":"smb|||","ip":"10.10.10.5","name":"microsoft-ds","port":445,"product":"","proto":"tcp","scripts":{"clock-skew":"mean: 7h00m01s, deviation: 0s, median: 7h00m01s","smb-os-discovery":"OS: Windows Server 2019 Standard 17763 (Windows Server 2019 Standard 6.3)\n  Computer name: DC01\n  NetBIOS computer name: DC01\\x00\n  Domain name: corp.local\n  Forest name: corp.local\n  FQDN: DC01.corp.local\n  System time: 2026-12-20T04:00:44-08:00","smb-protocols":"dialects: \n    NT LM 0.12 (SMBv1) [dangerous, but default]\n    2.0.2\n    3.1.1","smb-security-mode":"account_used: guest\n  authentication_level: user\n  challenge_response: supported\n  message_signing: disabled (dangerous, but default)"},"tunnel":"","version":""}
+  ev: nmap 445/tcp microsoft-ds   
+service 10.10.10.5|1433|tcp conf=Observed depth=1
+  {"canon":"ms-sql-s","cpe":["cpe:/a:microsoft:sql_server:2019"],"extra":"","fingerprint":"ms-sql-s|microsoft sql server 2019|15.00.2000.00; rtm|","ip":"10.10.10.5","name":"ms-sql-s","port":1433,"product":"Microsoft SQL Server 2019","proto":"tcp","scripts":{"ms-sql-empty-password":"[10.10.10.5:1433]\n    sa:<empty> => Login Success","ms-sql-ntlm-info":"10.10.10.5:1433: \n    Target_Name: CORP\n    NetBIOS_Domain_Name: CORP\n    NetBIOS_Computer_Name: DC01\n    DNS_Domain_Name: corp.local\n    DNS_Computer_Name: dc01.corp.local\n    DNS_Tree_Name: corp.local\n    Product_Version: 10.0.17763"},"tunnel":"","version":"15.00.2000.00; RTM"}
+  ev: nmap 1433/tcp ms-sql-s Microsoft SQL Server 2019 15.00.2000.00; RTM 
+service 10.10.10.5|2375|tcp conf=Observed depth=1
+  {"canon":"docker","cpe":[],"extra":"","fingerprint":"docker|docker|20.10.7|","ip":"10.10.10.5","name":"docker","port":2375,"product":"Docker","proto":"tcp","scripts":{"docker-version":"Version: 20.10.7\n  ApiVersion: 1.41\n  Os: linux"},"tunnel":"","version":"20.10.7"}
+  ev: nmap 2375/tcp docker Docker 20.10.7 
+service 10.10.10.5|3128|tcp conf=Observed depth=1
+  {"canon":"http-proxy","cpe":[],"extra":"","fingerprint":"http-proxy|squid http proxy|4.13|","ip":"10.10.10.5","name":"http-proxy","port":3128,"product":"Squid http proxy","proto":"tcp","scripts":{"http-open-proxy":"Potentially OPEN proxy.\nMethods supported: GET HEAD"},"tunnel":"","version":"4.13"}
+  ev: nmap 3128/tcp http-proxy Squid http proxy 4.13 
+service 10.10.10.5|3306|tcp conf=Observed depth=1
+  {"canon":"mysql","cpe":[],"extra":"","fingerprint":"mysql|mysql|5.5.62|","ip":"10.10.10.5","name":"mysql","port":3306,"product":"MySQL","proto":"tcp","scripts":{"mysql-empty-password":"root account has empty password"},"tunnel":"","version":"5.5.62"}
+  ev: nmap 3306/tcp mysql MySQL 5.5.62 
+service 10.10.10.5|3389|tcp conf=Observed depth=1
+  {"canon":"rdp","cpe":[],"extra":"","fingerprint":"rdp|microsoft terminal services||","ip":"10.10.10.5","name":"ms-wbt-server","port":3389,"product":"Microsoft Terminal Services","proto":"tcp","scripts":{"rdp-enum-encryption":"Security layer\n    CredSSP (NLA): SUCCESS\n    CredSSP with Early User Auth: SUCCESS\n    Native RDP: SUCCESS\n    RDSTLS: SUCCESS\n    SSL: SUCCESS\n  RDP Encryption level: Client Compatible\n    40-bit RC4: SUCCESS\n    128-bit RC4: SUCCESS","rdp-ntlm-info":"Target_Name: CORP\n  NetBIOS_Domain_Name: CORP\n  NetBIOS_Computer_Name: DC01\n  DNS_Domain_Name: corp.local\n  DNS_Computer_Name: dc01.corp.local\n  DNS_Tree_Name: corp.local\n  Product_Version: 10.0.17763\n  System_Time: 2026-12-20T04:00:44+00:00"},"tunnel":"","version":""}
+  ev: nmap 3389/tcp ms-wbt-server Microsoft Terminal Services  
+service 10.10.10.5|5900|tcp conf=Observed depth=1
+  {"canon":"vnc","cpe":[],"extra":"","fingerprint":"vnc|realvnc|4.1.1|","ip":"10.10.10.5","name":"vnc","port":5900,"product":"RealVNC","proto":"tcp","scripts":{"realvnc-auth-bypass":"VULNERABLE:\n  RealVNC 4.1.0 - 4.1.1 Authentication Bypass\n    State: VULNERABLE\n    IDs:  CVE:CVE-2006-2369\n    Risk factor: High  CVSSv2: 7.5 (HIGH) (AV:N/AC:L/Au:N/C:P/I:P/A:P)\n      RealVNC 4.1.1 and other products that use RealVNC such as AdderLink IP and\n      Cisco CallManager, contain an authentication bypass vulnerability.","vnc-info":"Protocol version: 3.8\n  Security types: \n    None (1)\n    VNC Authentication (2)"},"tunnel":"","version":"4.1.1"}
+  ev: nmap 5900/tcp vnc RealVNC 4.1.1 
+service 10.10.10.5|5985|tcp conf=Observed depth=1
+  {"canon":"http","cpe":["cpe:/o:microsoft:windows"],"extra":"SSDP/UPnP","fingerprint":"http|microsoft httpapi httpd|2.0|","ip":"10.10.10.5","name":"http","port":5985,"product":"Microsoft HTTPAPI httpd","proto":"tcp","scripts":{"http-ntlm-info":"Target_Name: CORP\n  NetBIOS_Domain_Name: CORP\n  NetBIOS_Computer_Name: DC01\n  DNS_Domain_Name: corp.local\n  DNS_Computer_Name: dc01.corp.local\n  DNS_Tree_Name: corp.local\n  Product_Version: 10.0.17763"},"tunnel":"","version":"2.0"}
+  ev: nmap 5985/tcp http Microsoft HTTPAPI httpd 2.0 SSDP/UPnP
+service 10.10.10.5|6000|tcp conf=Observed depth=1
+  {"canon":"x11","cpe":[],"extra":"","fingerprint":"x11|||","ip":"10.10.10.5","name":"X11","port":6000,"product":"","proto":"tcp","scripts":{"x11-access":"X server access is granted"},"tunnel":"","version":""}
+  ev: nmap 6000/tcp X11   
+service 10.10.10.5|8009|tcp conf=Observed depth=1
+  {"canon":"ajp13","cpe":[],"extra":"","fingerprint":"ajp13|apache jserv|protocol v1.3|","ip":"10.10.10.5","name":"ajp13","port":8009,"product":"Apache Jserv","proto":"tcp","scripts":{"ajp-methods":"Supported methods: GET HEAD POST PUT DELETE OPTIONS\n  Potentially risky methods: PUT DELETE\n  See https://nmap.org/nsedoc/scripts/ajp-methods.html"},"tunnel":"","version":"Protocol v1.3"}
+  ev: nmap 8009/tcp ajp13 Apache Jserv Protocol v1.3 
+service 10.10.10.5|9999|tcp conf=Observed depth=1
+  {"canon":"ssh","cpe":[],"extra":"","fingerprint":"ssh|dropbear||","ip":"10.10.10.5","name":"unknown","port":9999,"product":"dropbear","proto":"tcp","scripts":{"banner":"SSH-2.0-dropbear_2020.81"},"tunnel":"","version":""}
+  ev: nmap 9999/tcp unknown dropbear  
+service 10.10.10.5|11211|tcp conf=Observed depth=1
+  {"canon":"memcached","cpe":[],"extra":"","fingerprint":"memcached|memcached|1.6.9|","ip":"10.10.10.5","name":"memcached","port":11211,"product":"Memcached","proto":"tcp","scripts":{"memcached-info":"Process ID: 1\n  Uptime: 1234 seconds\n  Server time: 2026-12-20T04:00:44\n  Architecture: 64 bit\n  Used CPU (user): 0.1\n  Current connections: 2\n  Total connections: 5\n  Maximum connections: 1024\n  TCP Port: 11211\n  UDP Port: 0\n  Authentication: no"},"tunnel":"","version":"1.6.9"}
+  ev: nmap 11211/tcp memcached Memcached 1.6.9 
+service 10.10.10.5|27017|tcp conf=Observed depth=1
+  {"canon":"mongodb","cpe":["cpe:/a:mongodb:mongodb:4.4.6"],"extra":"","fingerprint":"mongodb|mongodb|4.4.6|","ip":"10.10.10.5","name":"mongodb","port":27017,"product":"MongoDB","proto":"tcp","scripts":{"mongodb-databases":"databases\n    0\n      name = admin\n      sizeOnDisk = 40960.0\n      empty = false\n  totalSize = 163840.0\n  ok = 1.0"},"tunnel":"","version":"4.4.6"}
+  ev: nmap 27017/tcp mongodb MongoDB 4.4.6 
+service 10.10.10.5|123|udp conf=Observed depth=1
+  {"canon":"ntp","cpe":[],"extra":"","fingerprint":"ntp|ntp|v4|","ip":"10.10.10.5","name":"ntp","port":123,"product":"NTP","proto":"udp","scripts":{"ntp-info":"receive time stamp: 2026-12-20T11:00:45"},"tunnel":"","version":"v4"}
+  ev: nmap 123/udp ntp NTP v4 
+service 10.10.10.5|161|udp conf=Derived depth=1
+  {"canon":"snmp","cpe":[],"extra":"","fingerprint":"snmp|||","ip":"10.10.10.5","name":"snmp","port":161,"product":"","proto":"udp","scripts":{},"tunnel":"","version":""}
+  ev: nmap 161/udp snmp   
+service 10.10.10.5|623|udp conf=Derived depth=1
+  {"canon":"asf-rmcp","cpe":[],"extra":"","fingerprint":"asf-rmcp|||","ip":"10.10.10.5","name":"asf-rmcp","port":623,"product":"","proto":"udp","scripts":{"ipmi-cipher-zero":"VULNERABLE:\n  IPMI 2.0 RAKP Cipher Zero Authentication Bypass\n    State: VULNERABLE\n    Risk factor: High"},"tunnel":"","version":""}
+  ev: nmap 623/udp asf-rmcp   

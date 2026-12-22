@@ -1,0 +1,6 @@
+dns_record _ldap._tcp.forge.lab|srv|dir.forge.lab conf=Observed depth=2
+  {"name":"_ldap._tcp.forge.lab","rtype":"srv","value":"dir.forge.lab"}
+  ev: dnsx _ldap._tcp.forge.lab SRV dir.forge.lab
+hostname dir.forge.lab conf=Observed depth=2
+  {"fqdn":"dir.forge.lab","via":["srv"]}
+  ev: dnsx _ldap._tcp.forge.lab srv dir.forge.lab

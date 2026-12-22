@@ -1,0 +1,4 @@
+{"host":"_ldap._tcp.dc._msdcs.corp.local","ttl":600,"resolver":["10.10.10.5:53"],"srv":["dc01.corp.local"],"all":["_ldap._tcp.dc._msdcs.corp.local.\t600\tIN\tSRV\t0 100 389 dc01.corp.local.","dc01.corp.local.\t3600\tIN\tA\t10.10.10.5"],"status_code":"NOERROR"}
+{"host":"_kerberos._tcp.corp.local","ttl":600,"resolver":["10.10.10.5:53"],"srv":["dc01.corp.local"],"all":["_kerberos._tcp.corp.local.\t600\tIN\tSRV\t0 100 88 dc01.corp.local.","dc01.corp.local.\t3600\tIN\tA\t10.10.10.5"],"status_code":"NOERROR"}
+{"host":"www.example.com","ttl":300,"resolver":["1.1.1.1:53"],"a":["93.184.215.14"],"aaaa":["2606:2800:21f:cb07:6820:80da:af6b:8b2c"],"cname":["www.example.com-v4.edgesuite.net"],"status_code":"NOERROR"}
+{"host":"nx.corp.local","resolver":["10.10.10.5:53"],"status_code":"NXDOMAIN"}

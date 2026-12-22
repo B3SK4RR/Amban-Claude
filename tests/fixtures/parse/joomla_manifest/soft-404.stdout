@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html><head><title>Sign in</title></head><body><form method="post" action="/login"><input name="password"></form><p><version>9.9.9</version></p></body></html>
+#beskar-fetch 200 https://cms.example.test:443/administrator/manifests/files/joomla.xml
+<html><body>Not found</body></html>
+#beskar-fetch 200 https://cms.example.test:443/language/en-GB/en-GB.xml

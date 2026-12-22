@@ -1,0 +1,8 @@
+smbXcli_negprot_smb1_done: No compatible protocol selected by server.
+Disk|public|Public documents
+Disk|deploy|Deployment bundles
+Disk|finance|Finance (restricted)
+IPC|IPC$|IPC Service (Forge File Server)
+Reconnecting with SMB1 for workgroup listing.
+Protocol negotiation to server 172.30.77.20 (for a protocol between LANMAN1 and NT1) failed: NT_STATUS_INVALID_NETWORK_RESPONSE
+Unable to connect with SMB1 -- no workgroup available

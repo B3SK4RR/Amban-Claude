@@ -1,0 +1,36 @@
+dns_record gw.forge.lab|a|172.30.77.10 conf=Observed depth=2
+  {"name":"gw.forge.lab","rtype":"a","value":"172.30.77.10"}
+  ev: dnsx gw.forge.lab A 172.30.77.10
+resolution gw.forge.lab|172.30.77.10 conf=Observed depth=2
+  {"ip":"172.30.77.10","name":"gw.forge.lab","via":"target_dns"}
+  ev: dnsx gw.forge.lab → 172.30.77.10
+hostname gw.forge.lab conf=Observed depth=2
+  {"fqdn":"gw.forge.lab","via":["dns_answer"]}
+  ev: dnsx gw.forge.lab has an address
+dns_record www.forge.lab|a|172.30.77.10 conf=Observed depth=1
+  {"name":"www.forge.lab","rtype":"a","value":"172.30.77.10"}
+  ev: dnsx www.forge.lab A 172.30.77.10
+resolution www.forge.lab|172.30.77.10 conf=Observed depth=1
+  {"ip":"172.30.77.10","name":"www.forge.lab","via":"target_dns"}
+  ev: dnsx www.forge.lab → 172.30.77.10
+hostname www.forge.lab conf=Observed depth=1
+  {"fqdn":"www.forge.lab","via":["dns_answer"]}
+  ev: dnsx www.forge.lab has an address
+dns_record files.forge.lab|a|172.30.77.20 conf=Observed depth=2
+  {"name":"files.forge.lab","rtype":"a","value":"172.30.77.20"}
+  ev: dnsx files.forge.lab A 172.30.77.20
+resolution files.forge.lab|172.30.77.20 conf=Observed depth=2
+  {"ip":"172.30.77.20","name":"files.forge.lab","via":"target_dns"}
+  ev: dnsx files.forge.lab → 172.30.77.20
+hostname files.forge.lab conf=Observed depth=2
+  {"fqdn":"files.forge.lab","via":["dns_answer"]}
+  ev: dnsx files.forge.lab has an address
+dns_record ns1.forge.lab|a|172.30.77.10 conf=Observed depth=2
+  {"name":"ns1.forge.lab","rtype":"a","value":"172.30.77.10"}
+  ev: dnsx ns1.forge.lab A 172.30.77.10
+resolution ns1.forge.lab|172.30.77.10 conf=Observed depth=2
+  {"ip":"172.30.77.10","name":"ns1.forge.lab","via":"target_dns"}
+  ev: dnsx ns1.forge.lab → 172.30.77.10
+hostname ns1.forge.lab conf=Observed depth=2
+  {"fqdn":"ns1.forge.lab","via":["dns_answer"]}
+  ev: dnsx ns1.forge.lab has an address

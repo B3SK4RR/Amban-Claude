@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Sat Dec 19 23:00:33 2026 as: /usr/lib/nmap/nmap -&#45;privileged -Pn -n -sV -sC -p 139,445 -oX /home/kali/t3a-fx/nmap_xml/files-smb.xml 172.30.77.20 -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -&#45;privileged -Pn -n -sV -sC -p 139,445 -oX /home/kali/t3a-fx/nmap_xml/files-smb.xml 172.30.77.20" start="1797739233" startstr="Sat Dec 19 23:00:33 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="2" services="139,445"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.20" addrtype="ipv4"/>
+<address addr="6E:6B:F9:DE:C5:E4" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1797739233" endtime="1797739249"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.20" addrtype="ipv4"/>
+<address addr="6E:6B:F9:DE:C5:E4" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="139"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="netbios-ssn" product="Samba smbd" version="4" method="probed" conf="10"><cpe>cpe:/a:samba:samba:4</cpe></service></port>
+<port protocol="tcp" portid="445"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="netbios-ssn" product="Samba smbd" version="4" method="probed" conf="10"><cpe>cpe:/a:samba:samba:4</cpe></service></port>
+</ports>
+<hostscript><script id="smb2-security-mode" output="&#xa;  3.1.1: &#xa;    Message signing enabled but not required"><table key="3.1.1">
+<elem>Message signing enabled but not required</elem>
+</table>
+</script><script id="smb2-time" output="&#xa;  date: 2026-12-20T04:00:44&#xa;  start_date: N/A"><elem key="date">2026-12-20T04:00:44</elem>
+<elem key="start_date">N/A</elem>
+</script></hostscript><times srtt="69" rttvar="2829" to="100000"/>
+</host>
+<runstats><finished time="1797739249" timestr="Sat Dec 19 23:00:49 2026" summary="Nmap done at Sat Dec 19 23:00:49 2026; 1 IP address (1 host up) scanned in 16.37 seconds" elapsed="16.37" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

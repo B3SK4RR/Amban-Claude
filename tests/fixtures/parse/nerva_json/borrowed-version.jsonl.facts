@@ -1,0 +1,12 @@
+service 172.30.77.10|41337|tcp conf=Observed depth=1
+  {"canon":"http","cpe":[],"extra":"","fingerprint":"http|forgetelemetry|0.9.3|","ip":"172.30.77.10","name":"http","port":41337,"product":"ForgeTelemetry","proto":"tcp","scripts":{},"tunnel":"","version":"0.9.3"}
+  ev: nerva 172.30.77.10:41337/tcp http 0.9.3
+misconfig 172.30.77.10|41337|http_missing_csp conf=Observed depth=1
+  {"detail":"HTTP response missing Content-Security-Policy header header not present: Content-Security-Policy","ip":"172.30.77.10","kind":"http_missing_csp","port":41337}
+  ev: nerva 172.30.77.10:41337 http_missing_csp (low)
+misconfig 172.30.77.10|41337|http_missing_x_frame_options conf=Observed depth=1
+  {"detail":"HTTP response missing X-Frame-Options header header not present: X-Frame-Options","ip":"172.30.77.10","kind":"http_missing_x_frame_options","port":41337}
+  ev: nerva 172.30.77.10:41337 http_missing_x_frame_options (low)
+misconfig 172.30.77.10|41337|http_server_version conf=Observed depth=1
+  {"detail":"Server header discloses software version information Server: ForgeTelemetry/0.9.3","ip":"172.30.77.10","kind":"http_server_version","port":41337}
+  ev: nerva 172.30.77.10:41337 http_server_version (info)

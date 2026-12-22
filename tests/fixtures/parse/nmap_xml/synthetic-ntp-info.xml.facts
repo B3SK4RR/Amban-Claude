@@ -1,0 +1,27 @@
+port 10.10.10.123|123|udp conf=Observed depth=1
+  {"ip":"10.10.10.123","port":123,"proto":"udp","state":"open"}
+  ev: nmap 123/udp open
+clock_skew 10.10.10.123 conf=Observed depth=1
+  {"ip":"10.10.10.123","skew_secs":25201}
+  ev: nmap ntp-info 10.10.10.123:123: server time 2026-12-20T16:47:17 vs scan 1797760035..1797760036: skew 25201s
+service 10.10.10.123|123|udp conf=Derived depth=1
+  {"canon":"ntp","cpe":[],"extra":"","fingerprint":"ntp|||","ip":"10.10.10.123","name":"ntp","port":123,"product":"","proto":"udp","scripts":{"ntp-info":"receive time stamp: 2026-12-20T16:47:17\n  version: ntpd 4.2.8p15@1.3728-o\n  stratum: 2\n  refid: 10.10.10.1"},"tunnel":"","version":""}
+  ev: nmap 123/udp ntp   
+port 10.10.10.124|123|udp conf=Observed depth=2
+  {"ip":"10.10.10.124","port":123,"proto":"udp","state":"open"}
+  ev: nmap 123/udp open
+clock_skew 10.10.10.124 conf=Observed depth=2
+  {"ip":"10.10.10.124","skew_secs":0}
+  ev: nmap ntp-info 10.10.10.124:123: server time 2026-12-20T09:47:15 vs scan 1797760035..1797760036: skew 0s
+service 10.10.10.124|123|udp conf=Derived depth=2
+  {"canon":"ntp","cpe":[],"extra":"","fingerprint":"ntp|||","ip":"10.10.10.124","name":"ntp","port":123,"product":"","proto":"udp","scripts":{"ntp-info":"receive time stamp: 2026-12-20T09:47:15"},"tunnel":"","version":""}
+  ev: nmap 123/udp ntp   
+port 10.10.10.125|123|udp conf=Observed depth=2
+  {"ip":"10.10.10.125","port":123,"proto":"udp","state":"open"}
+  ev: nmap 123/udp open
+clock_skew 10.10.10.125 conf=Observed depth=2
+  {"ip":"10.10.10.125","skew_secs":-5}
+  ev: nmap ntp-info 10.10.10.125:123: server time 2026-12-20T09:47:10 vs scan 1797760035..1797760036: skew -5s
+service 10.10.10.125|123|udp conf=Derived depth=2
+  {"canon":"ntp","cpe":[],"extra":"","fingerprint":"ntp|||","ip":"10.10.10.125","name":"ntp","port":123,"product":"","proto":"udp","scripts":{"ntp-info":"receive time stamp: 2026-12-20T09:47:10"},"tunnel":"","version":""}
+  ev: nmap 123/udp ntp   

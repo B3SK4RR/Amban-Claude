@@ -1,0 +1,254 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ⣾ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+ ╭─ LANES ────────────────────────────────────── 15 of 21 ─╮ ╭─ smb-spider ──────────────────────────⣤ running 1:47 ──╮
+ │    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ │                                                         ┃ │ 00.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=Tr  │
+ │ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ │  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ │  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ │  ✗ web-screenshot   onclad.htb:8080  0:04 romium exit 1 ┃ │                                                        ┃
+ │  ⠒ dns-records      ironclad.htb     0:02               ┃ │ Public/IT/drivers/install.bat  0.4K  02-07 11:02       ┃
+ │  ⠏ searchsploit     Samba smbd 4     0:03               ┃ │ Public/HR/Onboarding_2024.docx  48K  01-19 08:55       ┃
+ │  ▇ web-probe        onclad.htb:8080  0:05               ┃ │ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57          ┃
+ │  ⡀ loot-metadata    Public · 6 docs  0:12               ┃ │ Public/HR/Policies/Password.pdf  212K  11-30 13:20     ┃
+ │ ▌⣤ smb-spider       //IRONCLAD/Publ  1:47 ━━━╸─── 14/23 ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21        ┃
+ │  ▇ web-content-loud ironclad.htb:80  2:31 ──── 1.2k/30k ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12       ┃
+ │  ✓ smb-anon-null    IRONCLAD         0:06 +2 findings   │ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03         ┃
+ │  ✓ smb-fingerprint  129.100.177:139  0:04 +2 findings   │ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00        ┃
+ │  ✓ mb-list-fallback IRONCLAD         0:02 +1 finding    │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04          ┃
+ │  ✓ svc-version      4 ports          0:48 +1 finding    │ │ Public/backup/web.config.old  4.1K  04-21 18:22        ┃
+ │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    │ │                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+ ╭─ FINDINGS ────────────────────────── 11 · newest first ─╮ ┏━ ?  APPROVALS 2 ━━━━━━━━━━━━━━━━━━━━ one key, one row ━┓
+ │ CRIT ◆ loot-secrets     //IRONCLAD/Public/IT/de   0:04  ┃ ┃▌#12 SCOPE  10.129.100.180 · intranet.ironclad.htb      ┃
+ │        credential svc_backup : S3cr… (12) → hand to wb  ┃ ┃▌           named in Public/IT/hosts.bak · no org link  ┃
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ ┃▌            a  approve   d  decline   e  evidence      ┃
+ │        authors j.morrison, a.chen · naming first.last   ┃ ┃                                                        ┃
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ ┃ #13 FIX    smb-e4l · enum4linux-ng exit 1              ┃
+ │        READ via null session · 23 files                 │ ┃            No module named 'ldap3' · not in catalog    ┃
+ │ MED    web-probe        ttp://ironclad.htb:8080   2:05  │ ┃            $ pipx inject enum4linux-ng ldap3           ┃
+ │        Apache Tomcat 9.0.65 · /manager/html answers 40  │ ┃                                                        ┃
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ ┃                                                        ┃
+ │        SMB signing not required · relay target          │ ┃                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B.............B............B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................BBBBBBBBBBBBBBB
+ 9: ....B
+10: ....B............................................................................................BBBBBBBBBB
+11: ......BBBBBBBBBBBBBBBB
+16: ......BBBBBBBBBBBBBBBB
+25: ...BBBBBBBBBB..................................................BBBBBBBBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBBBBBBB.........................................BBBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+28: ...BBB....................................................................BBB..........BBB..........BBB
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== 256 · 120×40 · t=252000ms
+(same as truecolor)
+=== 16 · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ⣾ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+ ╭─ LANES ────────────────────────────────────── 15 of 21 ─╮ ╭─ smb-spider ──────────────────────────⣤ running 1:47 ──╮
+ │    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ │                                                         ┃ │ 00.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=Tr  │
+ │ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ │  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ │  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ │  ✗ web-screenshot   onclad.htb:8080  0:04 romium exit 1 ┃ │                                                        ┃
+ │  ⠒ dns-records      ironclad.htb     0:02               ┃ │ Public/IT/drivers/install.bat  0.4K  02-07 11:02       ┃
+ │  ⠏ searchsploit     Samba smbd 4     0:03               ┃ │ Public/HR/Onboarding_2024.docx  48K  01-19 08:55       ┃
+ │  ▇ web-probe        onclad.htb:8080  0:05               ┃ │ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57          ┃
+ │  ⡀ loot-metadata    Public · 6 docs  0:12               ┃ │ Public/HR/Policies/Password.pdf  212K  11-30 13:20     ┃
+ │ ▌⣤ smb-spider       //IRONCLAD/Publ  1:47 ━━━╸─── 14/23 ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21        ┃
+ │  ▇ web-content-loud ironclad.htb:80  2:31 ──── 1.2k/30k ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12       ┃
+ │  ✓ smb-anon-null    IRONCLAD         0:06 +2 findings   │ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03         ┃
+ │  ✓ smb-fingerprint  129.100.177:139  0:04 +2 findings   │ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00        ┃
+ │  ✓ mb-list-fallback IRONCLAD         0:02 +1 finding    │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04          ┃
+ │  ✓ svc-version      4 ports          0:48 +1 finding    │ │ Public/backup/web.config.old  4.1K  04-21 18:22        ┃
+ │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    │ │                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+ ╭─ FINDINGS ────────────────────────── 11 · newest first ─╮ ┏━ ?  APPROVALS 2 ━━━━━━━━━━━━━━━━━━━━ one key, one row ━┓
+ │ CRIT ◆ loot-secrets     //IRONCLAD/Public/IT/de   0:04  ┃ ┃▌#12 SCOPE  10.129.100.180 · intranet.ironclad.htb      ┃
+ │        credential svc_backup : S3cr… (12) → hand to wb  ┃ ┃▌           named in Public/IT/hosts.bak · no org link  ┃
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ ┃▌            a  approve   d  decline   e  evidence      ┃
+ │        authors j.morrison, a.chen · naming first.last   ┃ ┃                                                        ┃
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ ┃ #13 FIX    smb-e4l · enum4linux-ng exit 1              ┃
+ │        READ via null session · 23 files                 │ ┃            No module named 'ldap3' · not in catalog    ┃
+ │ MED    web-probe        ttp://ironclad.htb:8080   2:05  │ ┃            $ pipx inject enum4linux-ng ldap3           ┃
+ │        Apache Tomcat 9.0.65 · /manager/html answers 40  │ ┃                                                        ┃
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ ┃                                                        ┃
+ │        SMB signing not required · relay target          │ ┃                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B...........B.B............B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................rrrrrrrBBBBBBBB
+ 9: ....B
+10: ....B............................................................................................BBBBBBBBBB
+11: ....B.BBBBBBBBBBBBBBBB.......................BBBBBBBBBBBBB
+16: ...BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+25: ...BBBBBBBBBB..................................................BBBBBBBBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBBBBBBB....................................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+27: ..........BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+28: ...BBB........................................................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== none · 120×40 · t=252000ms
+  █████▄ ██████▄▄█████▄██▄▄██▄▄████▄ █████▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██████▀█████▄  ▀███▄ █████▀ █████████████▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀█████▀▀█████▄▀█████▀▀██ ▀█▄▀██ ▀██▀██ ▀█▄    ▸ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ╭─ LANES ────────────────────────────────────── 15 of 21 ─╮ ╭─ smb-spider ──────────────────────────▸ running 1:47 ──╮
+ │    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ │                                                         ┃ │ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus …  │
+ │ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ │  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ │  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ │  ✗ web-screenshot   ironclad.htb:8…  0:04 chromium exi… ┃ │                                                        ┃
+ │  ▸ dns-records      ironclad.htb     0:02               ┃ │ Public/IT/drivers/install.bat  0.4K  02-07 11:02       ┃
+ │  ▸ searchsploit     Samba smbd 4     0:03               ┃ │ Public/HR/Onboarding_2024.docx  48K  01-19 08:55       ┃
+ │  ▸ web-probe        ironclad.htb:8…  0:05               ┃ │ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57          ┃
+ │  ▸ loot-metadata    Public · 6 docs  0:12               ┃ │ Public/HR/Policies/Password.pdf  212K  11-30 13:20     ┃
+ │ ▌▸ smb-spider       //IRONCLAD/Pub…  1:47 ━━━╸─── 14/23 ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21        ┃
+ │  ▸ web-content-loud ironclad.htb:8…  2:31 ──── 1.2k/30k ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12       ┃
+ │  ✓ smb-anon-null    IRONCLAD         0:06 +2 findings   │ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03         ┃
+ │  ✓ smb-fingerprint  10.129.100.177…  0:04 +2 findings   │ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00        ┃
+ │  ✓ smb-list-fallba… IRONCLAD         0:02 +1 finding    │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04          ┃
+ │  ✓ svc-version      4 ports          0:48 +1 finding    │ │ Public/backup/web.config.old  4.1K  04-21 18:22        ┃
+ │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    │ │                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+ ╭─ FINDINGS ────────────────────────── 11 · newest first ─╮ ┏━ ?  APPROVALS 2 ━━━━━━━━━━━━━━━━━━━━ one key, one row ━┓
+ │ CRIT ◆ loot-secrets     //IRONCLAD/Public/IT/d…   0:04  ┃ ┃▌#12 SCOPE  10.129.100.180 · intranet.ironclad.htb      ┃
+ │        credential svc_backup : S3cr… (12) → hand to w…  ┃ ┃▌           named in Public/IT/hosts.bak · no org link  ┃
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ ┃▌            a  approve   d  decline   e  evidence      ┃
+ │        authors j.morrison, a.chen · naming first.last   ┃ ┃                                                        ┃
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ ┃ #13 FIX    smb-e4l · enum4linux-ng exit 1              ┃
+ │        READ via null session · 23 files                 │ ┃            No module named 'ldap3' · not in catalog    ┃
+ │ MED    web-probe        http://ironclad.htb:80…   2:05  │ ┃            $ pipx inject enum4linux-ng ldap3           ┃
+ │        Apache Tomcat 9.0.65 · /manager/html answers 4…  │ ┃                                                        ┃
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ ┃                                                        ┃
+ │        SMB signing not required · relay target          │ ┃                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................rrrrrr.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B...........B.B..........B.B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................rrrrrrrBBBBBBBB
+ 9: ....r
+10: ....r............................................................................................BBBBBBBBBB
+11: ....B.BBBBBBBBBBBBBBBB.......................BBBBBBBBBBBBB
+16: ...R.RrrrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRR.......RRRRRR
+18: ....B........................................BBBBBBBBBBBBB
+19: ....B........................................BBBBBBBBBBBBB
+20: ....B........................................BBBBBBBBBBBBB
+21: ....B........................................BBBBBBBBBBBBB
+22: ....B........................................BBBBBBBBBBBBB
+25: ...BBBBBBBBBB..................................................rrrBBBBBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBBBBBBB....................................RRRRRrrrrrRRrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrR
+27: ..........BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+28: ...BBB........................................................RRRRRRRRRRRRrrrRRRRRRRRRRrrrRRRRRRRRRRrrrRRRRRRRRRRRRRRR
+30: ...BBBB.......................................................RRRRRrrrRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+31: ..............................................................RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+32: ...BBB........................................................RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== calm · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ▸ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ╭─ LANES ────────────────────────────────────── 15 of 21 ─╮ ╭─ smb-spider ──────────────────────────▸ running 1:47 ──╮
+ │    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ │                                                         ┃ │ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus …  │
+ │ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ │  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ │  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ │  ✗ web-screenshot   ironclad.htb:8…  0:04 chromium exi… ┃ │                                                        ┃
+ │  ▸ dns-records      ironclad.htb     0:02               ┃ │ Public/IT/drivers/install.bat  0.4K  02-07 11:02       ┃
+ │  ▸ searchsploit     Samba smbd 4     0:03               ┃ │ Public/HR/Onboarding_2024.docx  48K  01-19 08:55       ┃
+ │  ▸ web-probe        ironclad.htb:8…  0:05               ┃ │ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57          ┃
+ │  ▸ loot-metadata    Public · 6 docs  0:12               ┃ │ Public/HR/Policies/Password.pdf  212K  11-30 13:20     ┃
+ │ ▌▸ smb-spider       //IRONCLAD/Pub…  1:47 ━━━╸─── 14/23 ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21        ┃
+ │  ▸ web-content-loud ironclad.htb:8…  2:31 ──── 1.2k/30k ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12       ┃
+ │  ✓ smb-anon-null    IRONCLAD         0:06 +2 findings   │ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03         ┃
+ │  ✓ smb-fingerprint  10.129.100.177…  0:04 +2 findings   │ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00        ┃
+ │  ✓ smb-list-fallba… IRONCLAD         0:02 +1 finding    │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04          ┃
+ │  ✓ svc-version      4 ports          0:48 +1 finding    │ │ Public/backup/web.config.old  4.1K  04-21 18:22        ┃
+ │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    │ │                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+ ╭─ FINDINGS ────────────────────────── 11 · newest first ─╮ ┏━ ?  APPROVALS 2 ━━━━━━━━━━━━━━━━━━━━ one key, one row ━┓
+ │ CRIT ◆ loot-secrets     //IRONCLAD/Public/IT/d…   0:04  ┃ ┃▌#12 SCOPE  10.129.100.180 · intranet.ironclad.htb      ┃
+ │        credential svc_backup : S3cr… (12) → hand to w…  ┃ ┃▌           named in Public/IT/hosts.bak · no org link  ┃
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ ┃▌            a  approve   d  decline   e  evidence      ┃
+ │        authors j.morrison, a.chen · naming first.last   ┃ ┃                                                        ┃
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ ┃ #13 FIX    smb-e4l · enum4linux-ng exit 1              ┃
+ │        READ via null session · 23 files                 │ ┃            No module named 'ldap3' · not in catalog    ┃
+ │ MED    web-probe        http://ironclad.htb:80…   2:05  │ ┃            $ pipx inject enum4linux-ng ldap3           ┃
+ │        Apache Tomcat 9.0.65 · /manager/html answers 4…  │ ┃                                                        ┃
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ ┃                                                        ┃
+ │        SMB signing not required · relay target          │ ┃                                                        ┃
+ ╰─────────────────────────────────────────────────────────╯ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+  4:11  handoff loot-secrets → wbird (credential svc_backup)                                         mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B.............B............B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................BBBBBBBBBBBBBBB
+ 9: ....B
+10: ....B............................................................................................BBBBBBBBBB
+11: ......BBBBBBBBBBBBBBBB
+16: ......BBBBBBBBBBBBBBBB
+25: ...BBBBBBBBBB..................................................BBBBBBBBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBBBBBBB.........................................BBBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+28: ...BBB....................................................................BBB..........BBB..........BBB
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+38: ........BBBBBBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B

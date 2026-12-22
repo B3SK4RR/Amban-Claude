@@ -1,0 +1,18 @@
+dns_record forge.lab|mx|mx.mailguard-saas.lab conf=Observed depth=2
+  {"name":"forge.lab","rtype":"mx","value":"mx.mailguard-saas.lab"}
+  ev: dnsx forge.lab MX mx.mailguard-saas.lab
+hostname mx.mailguard-saas.lab conf=Observed depth=2
+  {"fqdn":"mx.mailguard-saas.lab","via":["dns_answer"]}
+  ev: dnsx forge.lab mx mx.mailguard-saas.lab
+dns_record forge.lab|ns|ns1.forge.lab conf=Observed depth=2
+  {"name":"forge.lab","rtype":"ns","value":"ns1.forge.lab"}
+  ev: dnsx forge.lab NS ns1.forge.lab
+hostname ns1.forge.lab conf=Observed depth=2
+  {"fqdn":"ns1.forge.lab","via":["dns_answer"]}
+  ev: dnsx forge.lab ns ns1.forge.lab
+dns_record forge.lab|txt|v=spf1 include:_spf.mailguard-saas.lab -all conf=Observed depth=2
+  {"name":"forge.lab","rtype":"txt","value":"v=spf1 include:_spf.mailguard-saas.lab -all"}
+  ev: dnsx forge.lab TXT v=spf1 include:_spf.mailguard-saas.lab -all
+dns_record forge.lab|soa|ns1.forge.lab hostmaster.forge.lab 2026121901 conf=Observed depth=2
+  {"name":"forge.lab","rtype":"soa","value":"ns1.forge.lab hostmaster.forge.lab 2026121901"}
+  ev: dnsx forge.lab SOA ns1.forge.lab hostmaster.forge.lab 2026121901

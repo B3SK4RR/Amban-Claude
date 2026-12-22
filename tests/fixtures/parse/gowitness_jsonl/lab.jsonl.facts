@@ -1,0 +1,3 @@
+web_root http://172.30.77.70:80 conf=Observed depth=1
+  {"base_url":"http://172.30.77.70:80","hostname":null,"ip":"172.30.77.70","port":80,"reach":"direct","redirect_target":null,"status":null,"title":"Anvil Works ApS | Tooling and repair"}
+  ev: gowitness http://172.30.77.70:80 "Anvil Works ApS | Tooling and repair" screenshot http---172.30.77.70-80.jpeg

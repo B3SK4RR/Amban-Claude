@@ -1,0 +1,32 @@
+---
+source: src/panes/view/tests.rs
+expression: "format!(\"{}\\n{}\", grid(&buf), mods(&buf))"
+---
+▐ BESKAR ▌ pane smb-spider                      ⣄ running 2:14
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+  10.129.100.177:445 · backups
+  #4123 · /home/kali/.local/share/beskar/loot/7/4123
+
+  15 lines so far
+  ⠀⠀⠀⠀⠀⠀⠀⣀⣴⣄⣀⣾⣦⣤ 2.4/s
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+  IRONCLAD  [*] Windows 6.1 Build 0 x32 (name:IRONCLAD) (domai
+   10.129.100.177  445    IRONCLAD  [+] ironclad.htb\: (Guest)
+  9.100.177  445    IRONCLAD  [*] Started module spidering_plu
+  _PLUS 10.129.100.177  445    IRONCLAD  [*]  DOWNLOAD_FLAG: F
+  PIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]     STATS_FL
+  eskar: nxc was missing; installed with pipx and retried once
+  ONCLAD  [*] SMB Shares:           4 (backups, IPC$, print$,
+   445    IRONCLAD  [*] SMB Readable Shares:  2 (backups, publ
+  DER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/notes.
+  10.129.100.177  445    IRONCLAD  [+] backups/svc_backup.kdbx
+  10.129.100.177  445    IRONCLAD  [+] public/welcome.pdf [88
+  DER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total folders
+   10.129.100.177  445    IRONCLAD  [*] Total files found:
+────────────────────────────────────────────────────────────────
+  q close   p resume   +1 new
+
+ 0: .BBBBBBBB.......BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: ..B.........B

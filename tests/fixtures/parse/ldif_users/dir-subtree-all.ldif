@@ -1,0 +1,46 @@
+dn: dc=forge,dc=lab
+objectClass: dcObject
+objectClass: organization
+dc: forge
+o: Forge Industries Group
+
+dn: ou=People,dc=forge,dc=lab
+objectClass: organizationalUnit
+ou: People
+
+dn: ou=Groups,dc=forge,dc=lab
+objectClass: organizationalUnit
+ou: Groups
+
+dn: uid=jdoe,ou=People,dc=forge,dc=lab
+objectClass: inetOrgPerson
+uid: jdoe
+cn: Jane Doe
+sn: Doe
+givenName: Jane
+mail: jdoe@forge.lab
+title: IT Operations
+
+dn: uid=asmith,ou=People,dc=forge,dc=lab
+objectClass: inetOrgPerson
+uid: asmith
+cn: Alan Smith
+sn: Smith
+givenName: Alan
+mail: asmith@forge.lab
+title: Finance Controller
+
+dn: uid=svc_deploy,ou=People,dc=forge,dc=lab
+objectClass: inetOrgPerson
+uid: svc_deploy
+cn: Deploy Service
+sn: Service
+description: Deployment service account for Anvil Works (anvilworks.lab)
+
+dn: cn=it-ops,ou=Groups,dc=forge,dc=lab
+objectClass: posixGroup
+cn: it-ops
+gidNumber: 5001
+memberUid: jdoe
+memberUid: svc_deploy
+

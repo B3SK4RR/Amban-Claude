@@ -1,0 +1,12 @@
+IT network notes (updated 2026-12-02, jdoe)
+
+Core
+  gw.forge.lab        172.30.77.10   DNS + web
+  files.forge.lab     172.30.77.20   this box
+
+Monitoring
+  mon01.ops.forge.lab 172.30.77.40   SNMP collector. Community is still the default,
+                                     change it after the Q1 freeze.
+
+Backups
+  mon01 pushes nightly backups to the vault box (see the agent config on mon01).

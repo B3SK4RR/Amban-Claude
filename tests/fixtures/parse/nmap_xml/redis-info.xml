@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Sat Dec 19 23:00:50 2026 as: /usr/lib/nmap/nmap -&#45;privileged -Pn -n -p 6379 -&#45;script redis-info -oX /home/kali/t3a-fx/nmap_xml/redis-info.xml 172.30.77.50 -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -&#45;privileged -Pn -n -p 6379 -&#45;script redis-info -oX /home/kali/t3a-fx/nmap_xml/redis-info.xml 172.30.77.50" start="1797739250" startstr="Sat Dec 19 23:00:50 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="1" services="6379"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.50" addrtype="ipv4"/>
+<address addr="16:0F:C8:5F:76:24" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1797739250" endtime="1797739250"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.50" addrtype="ipv4"/>
+<address addr="16:0F:C8:5F:76:24" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="6379"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="redis" version="8.8.1" extrainfo="64 bits" method="probed" conf="10"><cpe>cpe:/a:redis:redis:8.8.1</cpe></service><script id="redis-info" output="&#xa;  Version: 8.8.1&#xa;  Operating System: Linux 7.2.15+kali-amd64 x86_64&#xa;  Architecture: 64 bits&#xa;  Process ID: 8&#xa;  Used CPU (sys): 0.634865&#xa;  Used CPU (user): 0.269332&#xa;  Connected clients: 1&#xa;  Connected slaves: 0&#xa;  Used memory: 738.92K&#xa;  Role: master&#xa;  Bind addresses: &#xa;    0.0.0.0&#xa;  Client connections: &#xa;    172.30.76.1"><elem key="Version">8.8.1</elem>
+<elem key="Operating System">Linux 7.2.15+kali-amd64 x86_64</elem>
+<elem key="Architecture">64 bits</elem>
+<elem key="Process ID">8</elem>
+<elem key="Used CPU (sys)">0.634865</elem>
+<elem key="Used CPU (user)">0.269332</elem>
+<elem key="Connected clients">1</elem>
+<elem key="Connected slaves">0</elem>
+<elem key="Used memory">738.92K</elem>
+<elem key="Role">master</elem>
+<table key="Bind addresses">
+<elem>0.0.0.0</elem>
+</table>
+<table key="Client connections">
+<elem>172.30.76.1</elem>
+</table>
+</script></port>
+</ports>
+<times srtt="122" rttvar="3759" to="100000"/>
+</host>
+<runstats><finished time="1797739250" timestr="Sat Dec 19 23:00:50 2026" summary="Nmap done at Sat Dec 19 23:00:50 2026; 1 IP address (1 host up) scanned in 0.17 seconds" elapsed="0.17" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

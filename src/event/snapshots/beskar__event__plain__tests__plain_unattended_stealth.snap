@@ -1,0 +1,18 @@
+---
+source: src/event/plain.rs
+expression: buf.text()
+---
+
+  ◆ locking onto 172.30.77.10. no cap, we ride at dawn.
+  › engagement #9 · stealth profile: low rate, jitter, one tool at a time. patience is a weapon.
+  › scope: the seed's whole org (no explicit scope)
+  ┃   ◌ #11 tls-evidence on 172.30.79.20:443 [endpoint check failed]
+  ┃     why: endpoint is not in scope
+  ┃     stays pending (unattended). continue: beskar --resume 9
+  ┃   [#40] ⏸ tls-evidence parked: waiting for approval (endpoint)
+
+  ══════════════════════════════════════════════════════════════════
+  SUMMARY ran 0 · bounties 0 · intel 0 · empty 0 · remembered/skipped 0 · passed 0 · failed 0 · waiting 1
+  · no bounties on this target. clean, or we need the spicy rules.
+  ⚠ WAITING FOR APPROVAL: 1 pending. continue: beskar --resume 9
+  bounty collected.

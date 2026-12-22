@@ -1,0 +1,15 @@
+port 172.30.77.20|139|tcp conf=Observed depth=1
+  {"ip":"172.30.77.20","port":139,"proto":"tcp","state":"open"}
+  ev: nmap 139/tcp open
+port 172.30.77.20|445|tcp conf=Observed depth=1
+  {"ip":"172.30.77.20","port":445,"proto":"tcp","state":"open"}
+  ev: nmap 445/tcp open
+misconfig 172.30.77.20|445|smb_signing_not_required conf=Observed depth=1
+  {"detail":"smb2-security-mode: 3.1.1: Message signing enabled but not required","ip":"172.30.77.20","kind":"smb_signing_not_required","port":445}
+  ev: nmap smb2-security-mode 172.30.77.20: smb_signing_not_required
+service 172.30.77.20|139|tcp conf=Observed depth=1
+  {"canon":"smb","cpe":["cpe:/a:samba:samba:4"],"extra":"","fingerprint":"smb|samba smbd|4|","ip":"172.30.77.20","name":"netbios-ssn","port":139,"product":"Samba smbd","proto":"tcp","scripts":{},"tunnel":"","version":"4"}
+  ev: nmap 139/tcp netbios-ssn Samba smbd 4 
+service 172.30.77.20|445|tcp conf=Observed depth=1
+  {"canon":"smb","cpe":["cpe:/a:samba:samba:4"],"extra":"","fingerprint":"smb|samba smbd|4|","ip":"172.30.77.20","name":"netbios-ssn","port":445,"product":"Samba smbd","proto":"tcp","scripts":{"smb2-security-mode":"3.1.1: \n    Message signing enabled but not required","smb2-time":"date: 2026-12-20T04:00:44\n  start_date: N/A"},"tunnel":"","version":"4"}
+  ev: nmap 445/tcp netbios-ssn Samba smbd 4 

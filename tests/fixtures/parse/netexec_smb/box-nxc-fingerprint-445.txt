@@ -1,0 +1,1 @@
+SMB                      10.129.100.177  445    IRONCLAD         [*] Unix - Samba (name:IRONCLAD) (domain:IRONCLAD) (signing:True) (SMBv1:None) (Null Auth:True)

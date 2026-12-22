@@ -1,0 +1,31 @@
+---
+source: src/panes/view/tests.rs
+expression: "format!(\"{}\\n{}\", grid(&buf), mods(&buf))"
+---
+▐ BESKAR ▌ pane #4123                                 starting
+────────────────────────────────────────────────────────────────
+
+  waiting for lane run #4123 to start
+  /home/kali/.local/share/beskar/loot/7/4123
+
+
+
+ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────
+  q close   lane run #4123
+
+ 0: .BBBBBBBB.......BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: ..B

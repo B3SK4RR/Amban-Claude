@@ -1,0 +1,3 @@
+tech https://cms.example.test:443|joomla conf=Observed depth=1
+  {"name":"joomla","version":"3.9.28","web_root":"https://cms.example.test:443"}
+  ev: /language/en-GB/en-GB.xml <version>3.9.28</version>

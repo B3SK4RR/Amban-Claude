@@ -1,0 +1,28 @@
+---
+source: src/panes/view/tests.rs
+expression: grid(&frame(&p))
+---
+▐ BESKAR ▌ pane smb-spider                      ▓ running 2:14
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+  10.129.100.177:445 · backups
+  #4123 · /home/kali/.local/share/beskar/loot/7/4123
+
+  14 lines so far
+         ·░··▒░░ 2.4/s
+ ──────────────────────────────────────────────────────────────
+   10.129.100.177  445    IRONCLAD  [+] ironclad.htb\: (Guest)
+  [*] Started module spidering_plus with the following options
+  S 10.129.100.177  445    IRONCLAD  [*]  DOWNLOAD_FLAG: False
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*]     STATS_F
+  eskar: nxc was missing; installed with pipx and retried once
+  CLAD  [*] SMB Shares:           4 (backups, IPC$, print$, pu
+   10.129.100.177  445    IRONCLAD  [*] SMB Readable Shares:
+  0.129.100.177  445    IRONCLAD  [+] backups/notes.txt [1.2 K
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [+] backups/svc
+  PLUS 10.129.100.177  445    IRONCLAD  [+] public/welcome.pdf
+  10.129.100.177  445    IRONCLAD  [*] Total folders found:  6
+  SPIDER_PLUS 10.129.100.177  445    IRONCLAD  [*] Total files
+  .129.100.177  445    IRONCLAD  [*] File size average:    14.
+────────────────────────────────────────────────────────────────
+  q close   p pause scroll

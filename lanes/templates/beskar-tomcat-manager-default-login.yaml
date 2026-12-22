@@ -1,0 +1,62 @@
+id: beskar-tomcat-manager-default-login
+
+# nuclei's own tomcat-default-login tries 28 pairs. This is the 10 most common, one at a time, stopping at a hit.
+# `lane::render::DEFAULT_LOGINS_WEB` counts it as 10 attempts, and a test re-counts the lists.
+
+info:
+  name: Apache Tomcat Manager Default Login (beskar, 10 pairs)
+  author: beskar
+  severity: high
+  description: Apache Tomcat Manager accepted a well-known default username and password.
+  reference:
+    - https://tomcat.apache.org/tomcat-9.0-doc/manager-howto.html
+    - https://github.com/projectdiscovery/nuclei-templates/blob/main/http/default-logins/apache/tomcat-default-login.yaml
+  classification:
+    cpe: cpe:2.3:a:apache:tomcat:*:*:*:*:*:*:*:*
+  metadata:
+    max-request: 10
+    vendor: apache
+    product: tomcat
+  tags: tomcat,apache,default-login,beskar
+
+http:
+  - raw:
+      - |
+        GET /manager/html HTTP/1.1
+        Host: {{Hostname}}
+        Authorization: Basic {{base64(username + ':' + password)}}
+
+    payloads:
+      username:
+        - tomcat
+        - tomcat
+        - admin
+        - admin
+        - admin
+        - both
+        - role1
+        - manager
+        - root
+        - admin
+      password:
+        - s3cret
+        - tomcat
+        - admin
+        - tomcat
+        - s3cret
+        - tomcat
+        - role1
+        - manager
+        - root
+        - password
+    attack: pitchfork
+    stop-at-first-match: true
+    threads: 1
+
+    matchers:
+      - type: dsl
+        dsl:
+          - status_code == 200
+          - contains_all(body, "Apache Tomcat", "Server Information")
+          - contains_any(body, "Tomcat Version", "JVM Version", "JVM Vendor", "OS Name", "OS Version", "OS Architecture", "Hostname", "IP Address")
+        condition: and

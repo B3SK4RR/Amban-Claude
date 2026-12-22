@@ -1,0 +1,3 @@
+cred 127.0.0.1|admin|s3cret conf=Observed depth=1
+  {"ip":"127.0.0.1","kind":"default_login","principal":"admin","secret":"s3cret","service":"beskar-tomcat-manager-default-login"}
+  ev: nuclei beskar-tomcat-manager-default-login [high] http://127.0.0.1:18090/manager/html

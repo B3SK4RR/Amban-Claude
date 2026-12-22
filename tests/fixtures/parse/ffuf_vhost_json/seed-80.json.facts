@@ -1,0 +1,18 @@
+vhost 172.30.77.10|80|api-dev.forge.lab conf=Observed depth=2
+  {"hostname":"api-dev.forge.lab","ip":"172.30.77.10","port":80}
+  ev: ffuf vhost: Host: api-dev.forge.lab → 200 (80 bytes) on 172.30.77.10:80
+hostname api-dev.forge.lab conf=Observed depth=2
+  {"fqdn":"api-dev.forge.lab","via":["vhost_fuzz"]}
+  ev: ffuf vhost: Host: api-dev.forge.lab → 200 (80 bytes) on 172.30.77.10:80
+vhost 172.30.77.10|80|www.forge.lab conf=Observed depth=2
+  {"hostname":"www.forge.lab","ip":"172.30.77.10","port":80}
+  ev: ffuf vhost: Host: www.forge.lab → 200 (986 bytes) on 172.30.77.10:80
+hostname www.forge.lab conf=Observed depth=2
+  {"fqdn":"www.forge.lab","via":["vhost_fuzz"]}
+  ev: ffuf vhost: Host: www.forge.lab → 200 (986 bytes) on 172.30.77.10:80
+vhost 172.30.77.10|80|intranet.forge.lab conf=Observed depth=2
+  {"hostname":"intranet.forge.lab","ip":"172.30.77.10","port":80}
+  ev: ffuf vhost: Host: intranet.forge.lab → 200 (430 bytes) on 172.30.77.10:80
+hostname intranet.forge.lab conf=Observed depth=2
+  {"fqdn":"intranet.forge.lab","via":["vhost_fuzz"]}
+  ev: ffuf vhost: Host: intranet.forge.lab → 200 (430 bytes) on 172.30.77.10:80

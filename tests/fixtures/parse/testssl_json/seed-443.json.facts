@@ -1,0 +1,15 @@
+misconfig 172.30.77.10|443|tls_cert_trust conf=Observed depth=1
+  {"detail":"certificate does not match supplied URI","ip":"172.30.77.10","kind":"tls_cert_trust","port":443}
+  ev: testssl cert_trust [HIGH] certificate does not match supplied URI
+misconfig 172.30.77.10|443|tls_cert_chain_of_trust conf=Observed depth=1
+  {"detail":"failed (self signed).","ip":"172.30.77.10","kind":"tls_cert_chain_of_trust","port":443}
+  ev: testssl cert_chain_of_trust [CRITICAL] failed (self signed).
+misconfig 172.30.77.10|443|tls_cert_extlifespan conf=Observed depth=1
+  {"detail":"825 > 398 days","ip":"172.30.77.10","kind":"tls_cert_extlifespan","port":443}
+  ev: testssl cert_extlifeSpan [MEDIUM] 825 > 398 days
+misconfig 172.30.77.10|443|tls_cert_revocation conf=Observed depth=1
+  {"detail":"Neither CRL nor OCSP URI provided","ip":"172.30.77.10","kind":"tls_cert_revocation","port":443}
+  ev: testssl cert_revocation [HIGH] Neither CRL nor OCSP URI provided
+vuln 172.30.77.10|443|https://172.30.77.10:443|testssl|LUCKY13 conf=Observed depth=1
+  {"cves":["CVE-2013-0169"],"epss":null,"ip":"172.30.77.10","kev":false,"poc":false,"port":443,"reference":"LUCKY13","severity":"low","source":"testssl","template":null,"title":"LUCKY13: potentially vulnerable, uses obsolete TLS CBC ciphers","web_root":"https://172.30.77.10:443"}
+  ev: testssl LUCKY13 [LOW] potentially vulnerable, uses obsolete TLS CBC ciphers

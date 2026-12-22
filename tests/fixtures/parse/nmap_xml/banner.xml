@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.993 scan initiated Sat Dec 19 23:00:50 2026 as: /usr/lib/nmap/nmap -&#45;privileged -Pn -n -p 41337 -&#45;script banner -oX /home/kali/t3a-fx/nmap_xml/banner.xml 172.30.77.10 -->
+<nmaprun scanner="nmap" args="/usr/lib/nmap/nmap -&#45;privileged -Pn -n -p 41337 -&#45;script banner -oX /home/kali/t3a-fx/nmap_xml/banner.xml 172.30.77.10" start="1797739250" startstr="Sat Dec 19 23:00:50 2026" version="7.993" xmloutputversion="1.05">
+<scaninfo type="syn" protocol="tcp" numservices="1" services="41337"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<hosthint><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.10" addrtype="ipv4"/>
+<address addr="C2:1A:0B:76:8C:2B" addrtype="mac"/>
+<hostnames>
+</hostnames>
+</hosthint>
+<host starttime="1797739250" endtime="1797739260"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="172.30.77.10" addrtype="ipv4"/>
+<address addr="C2:1A:0B:76:8C:2B" addrtype="mac"/>
+<hostnames>
+</hostnames>
+<ports><port protocol="tcp" portid="41337"><state state="open" reason="syn-ack" reason_ttl="64"/></port>
+</ports>
+<times srtt="134" rttvar="3767" to="100000"/>
+</host>
+<runstats><finished time="1797739260" timestr="Sat Dec 19 23:01:00 2026" summary="Nmap done at Sat Dec 19 23:01:00 2026; 1 IP address (1 host up) scanned in 10.16 seconds" elapsed="10.16" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

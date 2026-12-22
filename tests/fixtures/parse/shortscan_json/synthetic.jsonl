@@ -1,0 +1,5 @@
+{"type":"status","url":"http://10.10.10.6/","server":"Microsoft-IIS/10.0","vulnerable":true}
+{"type":"result","fullmatch":true,"baseurl":"http://10.10.10.6/","shortfile":"WEB","shortext":".CON","shorttilde":"~1","partname":"web.con??","fullname":"web.config"}
+{"type":"result","fullmatch":false,"baseurl":"http://10.10.10.6/","shortfile":"BACKUP","shortext":".ZIP","shorttilde":"~1","partname":"backup??.zip","fullname":""}
+{"type":"result","fullmatch":true,"baseurl":"http://10.10.10.6/","shortfile":"ASPNET","shortext":"","shorttilde":"~1","partname":"aspnet_client","fullname":"aspnet_client"}
+{"type":"statistics","requests":512,"retries":0,"sentbytes":81920,"receivedbytes":204800}

@@ -1,0 +1,24 @@
+port 10.129.100.177|22|tcp conf=Observed depth=1
+  {"ip":"10.129.100.177","port":22,"proto":"tcp","state":"open"}
+  ev: nmap 22/tcp open
+auth_surface 10.129.100.177|22|ssh_password conf=Observed depth=1
+  {"detail":"publickey,password","ip":"10.129.100.177","kind":"ssh_password","port":22}
+  ev: nmap ssh-auth-methods 10.129.100.177:22: methods publickey,password
+port 10.129.100.177|139|tcp conf=Observed depth=1
+  {"ip":"10.129.100.177","port":139,"proto":"tcp","state":"open"}
+  ev: nmap 139/tcp open
+port 10.129.100.177|445|tcp conf=Observed depth=1
+  {"ip":"10.129.100.177","port":445,"proto":"tcp","state":"open"}
+  ev: nmap 445/tcp open
+misconfig 10.129.100.177|445|smb_signing_not_required conf=Observed depth=1
+  {"detail":"smb2-security-mode: 3.1.1: Message signing enabled but not required","ip":"10.129.100.177","kind":"smb_signing_not_required","port":445}
+  ev: nmap smb2-security-mode 10.129.100.177: smb_signing_not_required
+service 10.129.100.177|22|tcp conf=Derived depth=1
+  {"canon":"ssh","cpe":[],"extra":"","fingerprint":"ssh|||","ip":"10.129.100.177","name":"ssh","port":22,"product":"","proto":"tcp","scripts":{"ssh-auth-methods":"Supported authentication methods: \n    publickey\n    password","ssh-hostkey":"256 d8:23:f9:b0:af:19:25:9d:97:d0:30:71:f7:88:9d:25 (ECDSA)\n  256 03:58:99:38:0c:49:34:54:53:81:53:1b:6d:ff:3f:8b (ED25519)"},"tunnel":"","version":""}
+  ev: nmap 22/tcp ssh   
+service 10.129.100.177|139|tcp conf=Derived depth=1
+  {"canon":"smb","cpe":[],"extra":"","fingerprint":"smb|||","ip":"10.129.100.177","name":"netbios-ssn","port":139,"product":"","proto":"tcp","scripts":{},"tunnel":"","version":""}
+  ev: nmap 139/tcp netbios-ssn   
+service 10.129.100.177|445|tcp conf=Derived depth=1
+  {"canon":"smb","cpe":[],"extra":"","fingerprint":"smb|||","ip":"10.129.100.177","name":"microsoft-ds","port":445,"product":"","proto":"tcp","scripts":{"smb-protocols":"dialects: \n    2.0.2\n    2.1\n    3.0\n    3.0.2\n    3.1.1","smb2-security-mode":"3.1.1: \n    Message signing enabled but not required","smb2-time":"date: 2026-12-20T04:01:01\n  start_date: N/A"},"tunnel":"","version":""}
+  ev: nmap 445/tcp microsoft-ds   

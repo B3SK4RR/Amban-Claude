@@ -1,0 +1,76 @@
+[package]
+name = "beskar"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+description = "Autonomous pre-auth recon for pentests and CTFs"
+authors = ["B3SK4R"]
+license = "MIT"
+repository = "https://github.com/B3SK4RR/amban2"
+publish = false
+
+[dependencies]
+# --- data ---
+rusqlite = { version = "0.44", features = ["bundled"] }
+roxmltree = "0.21.3"
+serde = { version = "1", features = ["derive"] }
+toml = "1.2.3"
+serde_json = "1"
+regex = "1"
+
+# --- async ---
+tokio = { version = "1.55.0", features = ["full"] }
+tokio-util = "0.7.20"
+futures = "0.3.34"
+async-trait = "0.1.92"
+process-wrap = { version = "11.1.0", features = ["tokio1"] }
+
+# --- TUI: one crossterm, the version ratatui uses ---
+ratatui = "~0.30.2"
+crossterm = { version = "0.29", features = ["event-stream"] }
+tachyonfx = "~0.25.3"
+colorgrad = "0.9.0"
+fastnoise-lite = "1.1.1"
+termprofile = "0.2.6"
+supports-color = "3.0.2"
+unicode-width = "0.2.3"
+crokey = "1.5.1"
+
+# --- plumbing ---
+color-eyre = "0.6.5"
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+tracing-appender = "0.2.6"
+directories = "6.0.0"
+strum = { version = "0.28.0", features = ["derive"] }
+parking_lot = "0.13"
+dashmap = "6.2.1"
+
+# --- network ---
+ipnet = { version = "2.12.3", features = ["serde"] }
+url = { version = "2.5.9", features = ["serde"] }
+idna = "1.1.0"
+psl = "2.1.282"
+hickory-resolver = "0.26.4"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json"] }
+sha2 = "0.11.3"
+hex = "0.4.3"
+rand = "0.10.5"
+tempfile = "3.27.0"
+flate2 = "1.1.11"
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.32.0", features = ["process", "signal", "fs", "user"] }
+
+[dev-dependencies]
+insta = "1"
+proptest = "1.12.0"
+tempfile = "3.27.0"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

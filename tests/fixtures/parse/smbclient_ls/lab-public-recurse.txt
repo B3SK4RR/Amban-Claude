@@ -1,0 +1,11 @@
+  .                                   D        0  Sat Dec 19 16:08:26 2026
+  ..                                  D        0  Sat Dec 19 16:08:26 2026
+  Welcome.txt                         N      232  Sat Dec 19 16:08:26 2026
+  IT                                  D        0  Sat Dec 19 16:08:26 2026
+
+\IT
+  .                                   D        0  Sat Dec 19 16:08:26 2026
+  ..                                  D        0  Sat Dec 19 16:08:26 2026
+  network-notes.txt                   N      398  Sat Dec 19 16:08:26 2026
+
+		102720552 blocks of size 1024. 5930456 blocks available

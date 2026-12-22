@@ -1,0 +1,15 @@
+vuln 172.30.77.30|21||vulnx|CVE-2011-2523 conf=Derived depth=1
+  {"cves":["CVE-2011-2523"],"epss":0.9767500162124634,"ip":"172.30.77.30","kev":false,"poc":true,"port":21,"reference":"CVE-2011-2523","severity":"critical","source":"vulnx","template":"https://github.com/projectdiscovery/nuclei-templates/blob/main/network/cves/2011/CVE-2011-2523.yaml","title":"VSFTPD - Command Injection","web_root":null}
+  ev: vulnx CVE-2011-2523 [critical] PoC
+vuln 172.30.77.30|21||vulnx|CVE-2021-3618 conf=Derived depth=1
+  {"cves":["CVE-2021-3618"],"epss":0.020269999280571938,"ip":"172.30.77.30","kev":false,"poc":false,"port":21,"reference":"CVE-2021-3618","severity":"high","source":"vulnx","template":null,"title":"ALPACA - Man in the Middle","web_root":null}
+  ev: vulnx CVE-2021-3618 [high]
+vuln 172.30.77.30|21||vulnx|CVE-2026-119568 conf=Derived depth=1
+  {"cves":["CVE-2026-119568"],"epss":0.004050000105053186,"ip":"172.30.77.30","kev":false,"poc":false,"port":21,"reference":"CVE-2026-119568","severity":"high","source":"vulnx","template":null,"title":"vsftpd - Authentication Bypass","web_root":null}
+  ev: vulnx CVE-2026-119568 [high]
+vuln 172.30.77.30|21||vulnx|CVE-2015-1419 conf=Derived depth=1
+  {"cves":["CVE-2015-1419"],"epss":0.07891999930143356,"ip":"172.30.77.30","kev":false,"poc":false,"port":21,"reference":"CVE-2015-1419","severity":"medium","source":"vulnx","template":"https://github.com/projectdiscovery/nuclei-templates/blob/main/network/cves/2015/CVE-2015-1419.yaml","title":"vsftpd - Broken Access Control","web_root":null}
+  ev: vulnx CVE-2015-1419 [medium]
+vuln 172.30.77.30|21||vulnx|CVE-2026-119567 conf=Derived depth=1
+  {"cves":["CVE-2026-119567"],"epss":0.0027199999894946814,"ip":"172.30.77.30","kev":false,"poc":false,"port":21,"reference":"CVE-2026-119567","severity":"low","source":"vulnx","template":null,"title":"vsftpd - Access Control Bypass","web_root":null}
+  ev: vulnx CVE-2026-119567 [low]

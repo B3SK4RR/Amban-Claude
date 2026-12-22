@@ -1,0 +1,80 @@
+LDAP                     172.30.77.60    389    172.30.77.60     [-] Failed to enumerate host info for 172.30.77.60, error: 'configurationNamingContext'
+[23:02:43] ERROR    Exception while calling proto_flow() on    connection.py:187
+                    target 172.30.77.60: [Errno 111]                            
+                    Connection refused                                          
+                    ╭── Traceback (most recent call last) ───╮                  
+                    │ /usr/lib/python3/dist-packages/nxc/con │                  
+                    │ nection.py:177 in __init__             │                  
+                    │                                        │                  
+                    │   174 │   │   self.logger.info(f"Socke │                  
+                    │       kerberos={self.kerberos}, ipv6={ │                  
+                    │       ipv6={self.is_link_local_ipv6}") │                  
+                    │   175 │   │                            │                  
+                    │   176 │   │   try:                     │                  
+                    │ ❱ 177 │   │   │   self.proto_flow()    │                  
+                    │   178 │   │   except FileNotFoundError │                  
+                    │   179 │   │   │   self.logger.error(f" │                  
+                    │   180 │   │   except Exception as e:   │                  
+                    │                                        │                  
+                    │ /usr/lib/python3/dist-packages/nxc/con │                  
+                    │ nection.py:244 in proto_flow           │                  
+                    │                                        │                  
+                    │   241 │   │   │   self.logger.info(f"F │                  
+                    │       {self.host}, exiting...")        │                  
+                    │   242 │   │   else:                    │                  
+                    │   243 │   │   │   self.logger.debug("C │                  
+                    │ ❱ 244 │   │   │   self.enum_host_info( │                  
+                    │   245 │   │   │                        │                  
+                    │   246 │   │   │   # Construct the outp │                  
+                    │   247 │   │   │   base_log_dir = os.pa │                  
+                    │                                        │                  
+                    │ /usr/lib/python3/dist-packages/nxc/pro │                  
+                    │ tocols/ldap.py:330 in enum_host_info   │                  
+                    │                                        │                  
+                    │    327 │   │   if getattr(self.args, " │                  
+                    │    328 │   │   │   self.cbt_status = " │                  
+                    │    329 │   │   else:                   │                  
+                    │ ❱  330 │   │   │   self.check_ldaps_cb │                  
+                    │    331 │   │                           │                  
+                    │    332 │   │   # using kdcHost is bugg │                  
+                    │        kdcHost must stay to none if ta │                  
+                    │    333 │   │   if not self.kdcHost and │                  
+                    │                                        │                  
+                    │ /usr/lib/python3/dist-packages/nxc/pro │                  
+                    │ tocols/ldap.py:236 in check_ldaps_cbt  │                  
+                    │                                        │                  
+                    │    233 │   │   self.cbt_status = "Neve │                  
+                    │    234 │   │   ldap_url = f"ldaps://{s │                  
+                    │    235 │   │   try:                    │                  
+                    │ ❱  236 │   │   │   ldap_connection = l │                  
+                    │        baseDN=self.baseDN, dstIp=self. │                  
+                    │    237 │   │   │   ldap_connection.cha │                  
+                    │    238 │   │   │   ldap_connection.log │                  
+                    │    239 │   │   except ldap_impacket.LD │                  
+                    │                                        │                  
+                    │ /usr/lib/python3/dist-packages/impacke │                  
+                    │ t/ldap/ldap.py:149 in __init__         │                  
+                    │                                        │                  
+                    │   146 │   │   │   SSL_OP_ALLOW_UNSAFE_ │                  
+                    │   147 │   │   │   ctx.set_options(SSL_ │                  
+                    │   148 │   │   │   self._socket = SSL.C │                  
+                    │ ❱ 149 │   │   │   self._socket.connect │                  
+                    │   150 │   │   │   self._socket.do_hand │                  
+                    │   151 │   │   │                        │                  
+                    │   152 │   │   │   # From:              │                  
+                    │       https://github.com/ly4k/ldap3/co │                  
+                    │       790cfa0a948362bf47d72df8ddd6daac │                  
+                    │                                        │                  
+                    │ /usr/lib/python3/dist-packages/OpenSSL │                  
+                    │ /SSL.py:2516 in connect                │                  
+                    │                                        │                  
+                    │   2513 │   │   :return: What the socke │                  
+                    │   2514 │   │   """                     │                  
+                    │   2515 │   │   _lib.SSL_set_connect_st │                  
+                    │ ❱ 2516 │   │   return self._socket.con │                  
+                    │   2517 │                               │                  
+                    │   2518 │   def connect_ex(self, addr:  │                  
+                    │   2519 │   │   """                     │                  
+                    ╰────────────────────────────────────────╯                  
+                    ConnectionRefusedError: [Errno 111]                         
+                    Connection refused                                          

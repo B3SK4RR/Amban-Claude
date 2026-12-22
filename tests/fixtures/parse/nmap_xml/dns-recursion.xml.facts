@@ -1,0 +1,9 @@
+port 172.30.77.10|53|udp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":53,"proto":"udp","state":"open"}
+  ev: nmap 53/udp open
+misconfig 172.30.77.10|53|dns_open_recursion conf=Observed depth=1
+  {"detail":"answers recursive queries for third-party names (RA set)","ip":"172.30.77.10","kind":"dns_open_recursion","port":53}
+  ev: nmap dns-recursion 172.30.77.10:53: dns_open_recursion
+service 172.30.77.10|53|udp conf=Derived depth=1
+  {"canon":"dns","cpe":[],"extra":"","fingerprint":"dns|||","ip":"172.30.77.10","name":"domain","port":53,"product":"","proto":"udp","scripts":{"dns-recursion":"Recursion appears to be enabled"},"tunnel":"","version":""}
+  ev: nmap 53/udp domain   

@@ -1,0 +1,30 @@
+web_root http://10.10.10.5:8080 conf=Observed depth=1
+  {"base_url":"http://10.10.10.5:8080","hostname":null,"ip":"10.10.10.5","port":8080,"reach":"direct","redirect_target":null,"status":302,"title":"Dashboard [Jenkins]"}
+  ev: httpx http://10.10.10.5:8080: 302 "Dashboard [Jenkins]"
+tech http://10.10.10.5:8080|jenkins conf=Observed depth=1
+  {"name":"jenkins","version":"2.303.1","web_root":"http://10.10.10.5:8080"}
+  ev: httpx -td http://10.10.10.5:8080: Jenkins
+tech http://10.10.10.5:8080|java conf=Observed depth=1
+  {"name":"java","version":null,"web_root":"http://10.10.10.5:8080"}
+  ev: httpx -td http://10.10.10.5:8080: Java
+tech http://10.10.10.5:8080|jetty conf=Observed depth=1
+  {"name":"jetty","version":"9.4.43","web_root":"http://10.10.10.5:8080"}
+  ev: httpx -td http://10.10.10.5:8080: Jetty
+hostname intranet.corp.local conf=Observed depth=2
+  {"fqdn":"intranet.corp.local","via":["body"]}
+  ev: httpx -efqdn: intranet.corp.local in the body of http://10.10.10.5:8080
+hostname cdn.jsdelivr.net conf=Observed depth=2
+  {"fqdn":"cdn.jsdelivr.net","via":["body"]}
+  ev: httpx -efqdn: cdn.jsdelivr.net in the body of http://10.10.10.5:8080
+web_root http://www.corp.local:80 conf=Observed depth=2
+  {"base_url":"http://www.corp.local:80","hostname":"www.corp.local","ip":"10.10.10.6","port":80,"reach":"direct","redirect_target":null,"status":200,"title":"Corp Portal"}
+  ev: httpx http://www.corp.local:80: 200 "Corp Portal"
+tech http://www.corp.local:80|iis conf=Observed depth=2
+  {"name":"iis","version":"10.0","web_root":"http://www.corp.local:80"}
+  ev: httpx -td http://www.corp.local:80: IIS
+tech http://www.corp.local:80|aspnet conf=Observed depth=2
+  {"name":"aspnet","version":null,"web_root":"http://www.corp.local:80"}
+  ev: httpx -td http://www.corp.local:80: Microsoft ASP.NET
+web_root http://10.10.10.7:80 conf=Observed depth=2
+  {"base_url":"http://10.10.10.7:80","hostname":null,"ip":"10.10.10.7","port":80,"reach":"direct","redirect_target":"https://10.10.10.7/","status":301,"title":"301 Moved Permanently"}
+  ev: httpx http://10.10.10.7:80: 301 → https://10.10.10.7/ "301 Moved Permanently"

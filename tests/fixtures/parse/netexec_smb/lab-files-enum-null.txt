@@ -1,0 +1,27 @@
+SMB                      172.30.77.20    445    FILES            [*] Unix - Samba (name:FILES) (domain:FILES) (signing:True) (SMBv1:None) (Null Auth:True)
+SMB                      172.30.77.20    445    FILES            [+] FILES\: 
+SMB                      172.30.77.20    445    FILES            -Username-                    -Last PW Set-       -BadPW- -Description-                                               
+SMB                      172.30.77.20    445    FILES            jdoe                          2026-12-20 03:51:59 0        
+SMB                      172.30.77.20    445    FILES            svc_deploy                    2026-12-20 03:51:59 0        
+SMB                      172.30.77.20    445    FILES            asmith                        2026-12-20 03:51:59 0        
+SMB                      172.30.77.20    445    FILES            [*] Enumerated 3 local users: FILES
+SMB                      172.30.77.20    445    FILES            [-] [REMOVED] Arg moved to the ldap protocol
+SMB                      172.30.77.20    445    FILES            [+] Dumping password info for domain: FILES
+SMB                      172.30.77.20    445    FILES            Minimum password length: 5
+SMB                      172.30.77.20    445    FILES            Password history length: None
+SMB                      172.30.77.20    445    FILES            Maximum password age: 37 days 6 hours 21 minutes 
+SMB                      172.30.77.20    445    FILES            
+SMB                      172.30.77.20    445    FILES            Password Complexity Flags: 000000
+SMB                      172.30.77.20    445    FILES               Domain Refuse Password Change: 0
+SMB                      172.30.77.20    445    FILES               Domain Password Store Cleartext: 0
+SMB                      172.30.77.20    445    FILES               Domain Password Lockout Admins: 0
+SMB                      172.30.77.20    445    FILES               Domain Password No Clear Change: 0
+SMB                      172.30.77.20    445    FILES               Domain Password No Anon Change: 0
+SMB                      172.30.77.20    445    FILES               Domain Password Complex: 0
+SMB                      172.30.77.20    445    FILES            
+SMB                      172.30.77.20    445    FILES            Minimum password age: None
+SMB                      172.30.77.20    445    FILES            Reset Account Lockout Counter: 30 minutes 
+SMB                      172.30.77.20    445    FILES            Locked Account Duration: 30 minutes 
+SMB                      172.30.77.20    445    FILES            Account Lockout Threshold: None
+SMB                      172.30.77.20    445    FILES            Forced Log off Time: 37 days 6 hours 21 minutes 
+SMB                      172.30.77.20    445    FILES            [-] RPC lookup failed: RPC method not implemented

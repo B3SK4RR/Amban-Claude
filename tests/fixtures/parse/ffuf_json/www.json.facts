@@ -1,0 +1,15 @@
+url http://172.30.77.10:80/robots.txt conf=Observed depth=1
+  {"kind":"file","status":200,"url":"http://172.30.77.10/robots.txt"}
+  ev: ffuf 200 http://172.30.77.10/robots.txt
+url http://172.30.77.10:80/static conf=Observed depth=1
+  {"kind":"page","status":301,"url":"http://172.30.77.10/static"}
+  ev: ffuf 301 http://172.30.77.10/static
+url http://172.30.77.10:80/backup conf=Observed depth=1
+  {"kind":"page","status":301,"url":"http://172.30.77.10/backup"}
+  ev: ffuf 301 http://172.30.77.10/backup
+url http://172.30.77.10:80/old-portal conf=Observed depth=1
+  {"kind":"page","status":301,"url":"http://172.30.77.10/old-portal"}
+  ev: ffuf 301 http://172.30.77.10/old-portal
+url http://172.30.77.10:80/index.html conf=Observed depth=1
+  {"kind":"page","status":200,"url":"http://172.30.77.10/index.html"}
+  ev: ffuf 200 http://172.30.77.10/index.html

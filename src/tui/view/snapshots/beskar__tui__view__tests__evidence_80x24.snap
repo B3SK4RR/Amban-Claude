@@ -1,0 +1,168 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                    04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ⠒ dns-records      ironclad.htb        0:02                                  ┃
+┃ ⠏ searchsploit     Samba smbd 4        0:03                                  │
+┃ ▇ web-probe        ironclad.htb:8080   0:05                                  │
+┃ ⡀ loot-metadata    Public · 6 docs     0:12                                  │
+┃▌⣤ smb-spider       //IRONCLAD/Public   1:47 ━━━━━━━━━━━━━━━╸────────── 14/23 │
+┃ ▇ web-content-loud ironclad.htb:8080   2:31 ╸────────────────────── 1.2k/30k │
+┗━━━━━━━━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+╭─ FINDINGS 1╭─ EVID┴NCE ───────────────────────────────────────────── esc ─╮ ─╮
+│ CRIT ◆ loot│ smb-e4l · enum4linux-ng exit 1                               │  ┃
+│ LOW    loot│ No module named 'ldap3' · not in catalog                     │  │
+│ HIGH   smb-│                                                              │  │
+│ MED    web-│ $ pipx inject enum4linux-ng ldap3                            │  │
+╰────────────│                                                              │──╯
+  ? 2  #12 SC│ a approve · d decline · e closes                             │
+             ╰──────────────────────────────────────────────────────────────╯
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................BBBBBBBBBBBBBBB
+ 4: ..B
+ 5: ..B
+ 6: ....BBBBBBBBBBBBBBBB
+11: ....BBBBBBBBBBBBBBBB
+14: ..BBBBBBBBBBB..BBBBB.BBBB
+15: ..BBBB.B.BBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: .BBBBB.BBBBBB
+23: .BB........B..........BBB........B......B......B........B
+=== 256 · 80×24 · t=252000ms
+(same as truecolor)
+=== 16 · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                    04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ⠒ dns-records      ironclad.htb        0:02                                  ┃
+┃ ⠏ searchsploit     Samba smbd 4        0:03                                  │
+┃ ▇ web-probe        ironclad.htb:8080   0:05                                  │
+┃ ⡀ loot-metadata    Public · 6 docs     0:12                                  │
+┃▌⣤ smb-spider       //IRONCLAD/Public   1:47 ━━━━━━━━━━━━━━━╸────────── 14/23 │
+┃ ▇ web-content-loud ironclad.htb:8080   2:31 ╸────────────────────── 1.2k/30k │
+┗━━━━━━━━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+╭─ FINDINGS 1╭─ EVID┴NCE ───────────────────────────────────────────── esc ─╮ ─╮
+│ CRIT ◆ loot│ smb-e4l · enum4linux-ng exit 1                               │  ┃
+│ LOW    loot│ No module named 'ldap3' · not in catalog                     │  │
+│ HIGH   smb-│                                                              │  │
+│ MED    web-│ $ pipx inject enum4linux-ng ldap3                            │  │
+╰────────────│                                                              │──╯
+  ? 2  #12 SC│ a approve · d decline · e closes                             │
+             ╰──────────────────────────────────────────────────────────────╯
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B..BB...B..BB...B....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................rrrrrrrBBBBBBBB
+ 4: ..B
+ 5: ..B
+ 6: ..B.BBBBBBBBBBBBBBBB..........................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+11: .BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+14: ..BBBBBBBBBBB..BBBBB.BBBB
+15: ..BBBB.B.BBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB................................B
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: BBBBBBBBBBBBB................................................................BBB
+21: BBBBBBBBBBBBB................................................................BBB
+23: .BB........B..........BBB........B......B......B........B
+=== none · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                    04:12
+────────────────────────────────────────────────────────────────────────────────
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ▸ dns-records      ironclad.htb        0:02                                  ┃
+┃ ▸ searchsploit     Samba smbd 4        0:03                                  │
+┃ ▸ web-probe        ironclad.htb:8080   0:05                                  │
+┃ ▸ loot-metadata    Public · 6 docs     0:12                                  │
+┃▌▸ smb-spider       //IRONCLAD/Public   1:47 ━━━━━━━━━━━━━━━╸────────── 14/23 │
+┃ ▸ web-content-loud ironclad.htb:8080   2:31 ╸────────────────────── 1.2k/30k │
+┗━━━━━━━━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+╭─ FINDINGS 1╭─ EVID┴NCE ───────────────────────────────────────────── esc ─╮ ─╮
+│ CRIT ◆ loot│ smb-e4l · enum4linux-ng exit 1                               │  ┃
+│ LOW    loot│ No module named 'ldap3' · not in catalog                     │  │
+│ HIGH   smb-│                                                              │  │
+│ MED    web-│ $ pipx inject enum4linux-ng ldap3                            │  │
+╰────────────│                                                              │──╯
+  ? 2  #12 SC│ a approve · d decline · e closes                             │
+             ╰──────────────────────────────────────────────────────────────╯
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..rrrrrrrr..BBBBBBBBBBBBBB..rrrrrr...B..BB...B..BB..BB....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................rrrrrrrBBBBBBBB
+ 4: ..r
+ 5: ..r
+ 6: ..B.BBBBBBBBBBBBBBBB..........................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+11: .R.RrrrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRRRRR..........................RRRRRR
+14: ..BBBBBBBBBBB..BBBBB.BBBB
+15: ..BBBB.B.BBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB................................B
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: RrrrrrRrrrrrr................................................................RRR
+21: RRRRRRRRRRRRR................................................................RRR
+23: .BB........B..........BBB........B......B......B........B
+=== calm · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                    04:12
+────────────────────────────────────────────────────────────────────────────────
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ▸ dns-records      ironclad.htb        0:02                                  ┃
+┃ ▸ searchsploit     Samba smbd 4        0:03                                  │
+┃ ▸ web-probe        ironclad.htb:8080   0:05                                  │
+┃ ▸ loot-metadata    Public · 6 docs     0:12                                  │
+┃▌▸ smb-spider       //IRONCLAD/Public   1:47 ━━━━━━━━━━━━━━━╸────────── 14/23 │
+┃ ▸ web-content-loud ironclad.htb:8080   2:31 ╸────────────────────── 1.2k/30k │
+┗━━━━━━━━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+╭─ FINDINGS 1╭─ EVID┴NCE ───────────────────────────────────────────── esc ─╮ ─╮
+│ CRIT ◆ loot│ smb-e4l · enum4linux-ng exit 1                               │  ┃
+│ LOW    loot│ No module named 'ldap3' · not in catalog                     │  │
+│ HIGH   smb-│                                                              │  │
+│ MED    web-│ $ pipx inject enum4linux-ng ldap3                            │  │
+╰────────────│                                                              │──╯
+  ? 2  #12 SC│ a approve · d decline · e closes                             │
+             ╰──────────────────────────────────────────────────────────────╯
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................BBBBBBBBBBBBBBB
+ 4: ..B
+ 5: ..B
+ 6: ....BBBBBBBBBBBBBBBB
+11: ....BBBBBBBBBBBBBBBB
+14: ..BBBBBBBBBBB..BBBBB.BBBB
+15: ..BBBB.B.BBBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: .BBBBB.BBBBBB
+23: .BB........B..........BBB........B......B......B........B

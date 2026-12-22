@@ -1,0 +1,172 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                    04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ╔═ LEAVE THE HUNT? ════════════════════════════════════════════ esc stays ═╗ ┃
+┃ ║                                                                          ║ │
+┃ ║  6 lanes running · 2 approvals pending                                   ║ │
+┃ ║  finish writes the report now; approvals stay pending for --resume       ║ │
+┃▌║                                                                          ║ │
+┃ ║                                                                          ║ │
+┗━║              ▕ Stay ▏   Finish & leave     Stop the hunt                 ║━┛
+╭─║                                                                          ║─╮
+│ ╚══════════════════════════════════════════════════════════════════════════╝ ┃
+│ LOW    loot-metadata   authors j.morrison, a.chen · naming first.last        │
+│ HIGH   smb-anon-null   READ via null session · 23 files                      │
+│ MED    web-probe       Apache Tomcat 9.0.65 · /manager/html answers 401      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ? 2  #12 SCOPE 10.129.100.180 · intranet.ironclad.htb
+                 named in Public/IT/hosts.bak · no    a  approve   d  decline
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................BBBBBBBBBBBBBBB
+ 4: ..B
+ 5: ..B
+ 6: ....BBBBBBBBBBBBBBBB
+ 7: ....BBBBBBBBBBBBBBBBB
+ 9: .....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+13: ..................BBBBBB...BBBBBBBBBBBBBBBB...BBBBBBBBBBBBBBB
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: .BBBBB.BBBBBBBBB.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+21: .....................................................BBB..........BBB
+23: .BB........B..........BBB........B......B......B........B
+=== 256 · 80×24 · t=252000ms
+(same as truecolor)
+=== 16 · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                    04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ╔═ LEAVE THE HUNT? ════════════════════════════════════════════ esc stays ═╗ ┃
+┃ ║                                                                          ║ │
+┃ ║  6 lanes running · 2 approvals pending                                   ║ │
+┃ ║  finish writes the report now; approvals stay pending for --resume       ║ │
+┃▌║                                                                          ║ │
+┃ ║                                                                          ║ │
+┗━║              ▕ Stay ▏   Finish & leave     Stop the hunt                 ║━┛
+╭─║                                                                          ║─╮
+│ ╚══════════════════════════════════════════════════════════════════════════╝ ┃
+│ LOW    loot-metadata   authors j.morrison, a.chen · naming first.last        │
+│ HIGH   smb-anon-null   READ via null session · 23 files                      │
+│ MED    web-probe       Apache Tomcat 9.0.65 · /manager/html answers 401      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ? 2  #12 SCOPE 10.129.100.180 · intranet.ironclad.htb
+                 named in Public/IT/hosts.bak · no    a  approve   d  decline
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B..BB...B..BB...B....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................rrrrrrrBBBBBBBB
+ 4: ..B
+ 5: ..B
+ 6: ..B.BBBBBBBBBBBBBBBB..........................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 7: ....BBBBBBBBBBBBBBBBB
+ 9: .....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+11: .B
+13: ..................BBBBBB...BBBBBBBBBBBBBBBB...BBBBBBBBBBBBBBB
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+21: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: .BB........B..........BBB........B......B......B........B
+=== none · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                    04:12
+────────────────────────────────────────────────────────────────────────────────
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ╔═ LEAVE THE HUNT? ════════════════════════════════════════════ esc stays ═╗ ┃
+┃ ║                                                                          ║ │
+┃ ║  6 lanes running · 2 approvals pending                                   ║ │
+┃ ║  finish writes the report now; approvals stay pending for --resume       ║ │
+┃▌║                                                                          ║ │
+┃ ║                                                                          ║ │
+┗━║              ▕ Stay ▏   Finish & leave     Stop the hunt                 ║━┛
+╭─║                                                                          ║─╮
+│ ╚══════════════════════════════════════════════════════════════════════════╝ ┃
+│ LOW    loot-metadata   authors j.morrison, a.chen · naming first.last        │
+│ HIGH   smb-anon-null   READ via null session · 23 files                      │
+│ MED    web-probe       Apache Tomcat 9.0.65 · /manager/html answers 401      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ? 2  #12 SCOPE 10.129.100.180 · intranet.ironclad.htb
+                 named in Public/IT/hosts.bak · no…   a  approve   d  decline
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..rrrrrrrr..BBBBBBBBBBBBBB..rrrrrr...B..BB...B..BB..BB....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................rrrrrrrBBBBBBBB
+ 4: ..r
+ 5: ..r
+ 6: ..B.BBBBBBBBBBBBBBBB..........................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+ 7: ....BBBBBBBBBBBBBBBBB
+ 9: .....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+11: .R
+13: ..................BBBBBB...rrrrrrrrrrrrrrrr...BBBBBBBBBBBBBBB
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: RrrrrrRrrrrrrrrrRrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrRRR
+21: RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRrrrRRRRRRRRRRrrrRRRRRRRRRRR
+23: .BB........B..........BBB........B......B......B........B
+=== calm · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                    04:12
+────────────────────────────────────────────────────────────────────────────────
+┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10 of 21 ━┓
+┃▌◆ loot-secrets     IT/deploy.ps1                              READY  ⇢ wbird ┃
+┃ ? smb-e4l          IRONCLAD               — fix #13                          ┃
+┃ ? tcp-sweep-loud   10.129.100.180         — scope #12                        ┃
+┃ ✗ web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      ┃
+┃ ╔═ LEAVE THE HUNT? ════════════════════════════════════════════ esc stays ═╗ ┃
+┃ ║                                                                          ║ │
+┃ ║  6 lanes running · 2 approvals pending                                   ║ │
+┃ ║  finish writes the report now; approvals stay pending for --resume       ║ │
+┃▌║                                                                          ║ │
+┃ ║                                                                          ║ │
+┗━║              ▕ Stay ▏   Finish & leave     Stop the hunt                 ║━┛
+╭─║                                                                          ║─╮
+│ ╚══════════════════════════════════════════════════════════════════════════╝ ┃
+│ LOW    loot-metadata   authors j.morrison, a.chen · naming first.last        │
+│ HIGH   smb-anon-null   READ via null session · 23 files                      │
+│ MED    web-probe       Apache Tomcat 9.0.65 · /manager/html answers 401      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  ? 2  #12 SCOPE 10.129.100.180 · intranet.ironclad.htb
+                 named in Public/IT/hosts.bak · no…   a  approve   d  decline
+
+ ↑↓ move   ⏎ detail   tab pane   a ok   d no   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B....................BBBBB
+ 2: ..BBBBBBB
+ 3: ..B.BBBBBBBBBBBBBBBB...........................................BBBBBBBBBBBBBBB
+ 4: ..B
+ 5: ..B
+ 6: ....BBBBBBBBBBBBBBBB
+ 7: ....BBBBBBBBBBBBBBBBB
+ 9: .....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+13: ..................BBBBBB...BBBBBBBBBBBBBBBB...BBBBBBBBBBBBBBB
+16: ..BBB
+17: ..BBBB
+18: ..BBB
+20: .BBBBB.BBBBBBBBB.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+21: .....................................................BBB..........BBB
+23: .BB........B..........BBB........B......B......B........B

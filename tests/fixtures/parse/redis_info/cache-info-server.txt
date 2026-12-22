@@ -1,0 +1,26 @@
+# Server
+redis_version:8.8.1
+redis_git_sha1:00000000
+redis_git_dirty:1
+redis_build_id:7cd0060c10a37eaa
+redis_mode:standalone
+os:Linux 7.2.15+kali-amd64 x86_64
+arch_bits:64
+monotonic_clock:POSIX clock_gettime
+multiplexing_api:epoll
+atomicvar_api:c11-builtin
+gcc_version:15.2.0
+process_id:8
+process_supervised:no
+run_id:03b4d2534a1f551e1b4c03301a6f5e29e512bfc4
+tcp_port:6379
+server_time_usec:1797739362501696
+uptime_in_seconds:643
+uptime_in_days:0
+hz:10
+configured_hz:10
+lru_clock:2577250
+executable:/redis-server
+config_file:/lab/cache/redis.conf
+io_threads_active:0
+listener0:name=tcp,bind=0.0.0.0,port=6379

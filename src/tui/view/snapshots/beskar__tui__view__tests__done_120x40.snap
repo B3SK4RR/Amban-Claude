@@ -1,0 +1,264 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ⣾ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+ ┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 of 21 ━┓ ╭─ smb-spider ──────────────────────────⣤ running 1:47 ──╮
+ ┃    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ ┃                                                         ┃ │ 00.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=Tr  │
+ ┃ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ ┃  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ ┃  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ ┃  ✗ web-screenshot   onclad.htb:8080  0:04 romium exit 1 ┃ │                                                        ┃
+ ┃  ⠒ dns-records    ╔═ WAITING FOR 2 APPROVALS ═══════════════════════════════════════════ 4:12 ═╗ 02-07 11:02       ┃
+ ┃  ⠏ searchsploit   ║                                                                            ║ 01-19 08:55       ┃
+ ┃  ▇ web-probe      ║  ✓ seed ━━━━━ ✓ sweep ━━━━━ ✓ chase ━━━━━ ✓ fixpoint ━━━━━ ✓ report        ║-19 08:57          ┃
+ ┃  ⡀ loot-metadata  ║                                                                            ║K  11-30 13:20     ┃
+ ┃ ▌⣤ smb-spider     ║  ran 9 · findings 11 · intel 3 · empty 2 · failed 1 · declined 0           ║11-30 13:21        ┃
+ ┃  ▇ web-content-lou║                                                                            ║ 04-02 10:12       ┃
+ ┃  ✓ smb-anon-null  ║   CONTRACT CLOSED   ◆ 1 ready for wbird                                    ║6-28 15:03         ┃
+ ┃  ✓ smb-fingerprint║                                                                            ║03-03 12:00        ┃
+ ┃  ✓ mb-list-fallbac║  /home/kali/.local/share/beskar/engagements/7/report.md                    ║-03 12:04          ┃
+ ┃  ✓ svc-version    ║  /home/kali/.local/share/beskar/engagements/7/wbird.json                   ║04-21 18:22        ┃
+ ┃  ✓ tcp-sweep-loud ║                                                                            ║                   ┃
+ ┗━━━━━━━━━━━━━━━━━━━║                                                                            ║───────────────────╯
+                     ║                             ▕ Quit ▏   Stay                                ║
+ ╭─ FINDINGS ────────║                                                                            ║ one key, one row ─╮
+ │ CRIT ◆ loot-secret╚════════════════════════════════════════════════════════════════════════════╝.ironclad.htb      │
+ │        credential svc_backup : S3cr… (12) → hand to wb  ┃ │▌           named in Public/IT/hosts.bak · no org link  │
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ │▌            a  approve   d  decline   e  evidence      │
+ │        authors j.morrison, a.chen · naming first.last   ┃ │                                                        │
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ │ #13 FIX    smb-e4l · enum4linux-ng exit 1              │
+ │        READ via null session · 23 files                 │ │            No module named 'ldap3' · not in catalog    │
+ │ MED    web-probe        ttp://ironclad.htb:8080   2:05  │ │            $ pipx inject enum4linux-ng ldap3           │
+ │        Apache Tomcat 9.0.65 · /manager/html answers 40  │ │                                                        │
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ │                                                        │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:12  done    hunt waiting for 2 approvals in 4:12                                                 mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B.............B............B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................BBBBBBBBBBBBBBB
+ 9: ....B
+10: ....B............................................................................................BBBBBBBBBB
+11: ......BBBBBBBBBBBBBBBB
+12: .......................BBBBBBBBBBBBBBBBBBBBBBBBB
+14: ........................B............B.............B.............B................B
+16: ......BBBBBBBBBBBBBBB
+18: ........................BBBBBBBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBB
+24: ....................................................BBBBBB...BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBB..............................................................................BBBBBBBBBBBBBBBBBB
+28: ...BBB....................................................................BBB..........BBB..........BBB
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== 256 · 120×40 · t=252000ms
+(same as truecolor)
+=== 16 · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ⣾ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+
+ ┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 of 21 ━┓ ╭─ smb-spider ──────────────────────────⣤ running 1:47 ──╮
+ ┃    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ ┃                                                         ┃ │ 00.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=Tr  │
+ ┃ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ ┃  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ ┃  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ ┃  ✗ web-screenshot   onclad.htb:8080  0:04 romium exit 1 ┃ │                                                        ┃
+ ┃  ⠒ dns-records    ╔═ WAITING FOR 2 APPROVALS ═══════════════════════════════════════════ 4:12 ═╗ 02-07 11:02       ┃
+ ┃  ⠏ searchsploit   ║                                                                            ║ 01-19 08:55       ┃
+ ┃  ▇ web-probe      ║  ✓ seed ━━━━━ ✓ sweep ━━━━━ ✓ chase ━━━━━ ✓ fixpoint ━━━━━ ✓ report        ║-19 08:57          ┃
+ ┃  ⡀ loot-metadata  ║                                                                            ║K  11-30 13:20     ┃
+ ┃ ▌⣤ smb-spider     ║  ran 9 · findings 11 · intel 3 · empty 2 · failed 1 · declined 0           ║11-30 13:21        ┃
+ ┃  ▇ web-content-lou║                                                                            ║ 04-02 10:12       ┃
+ ┃  ✓ smb-anon-null  ║   CONTRACT CLOSED   ◆ 1 ready for wbird                                    ║6-28 15:03         ┃
+ ┃  ✓ smb-fingerprint║                                                                            ║03-03 12:00        ┃
+ ┃  ✓ mb-list-fallbac║  /home/kali/.local/share/beskar/engagements/7/report.md                    ║-03 12:04          ┃
+ ┃  ✓ svc-version    ║  /home/kali/.local/share/beskar/engagements/7/wbird.json                   ║04-21 18:22        ┃
+ ┃  ✓ tcp-sweep-loud ║                                                                            ║                   ┃
+ ┗━━━━━━━━━━━━━━━━━━━║                                                                            ║───────────────────╯
+                     ║                             ▕ Quit ▏   Stay                                ║
+ ╭─ FINDINGS ────────║                                                                            ║ one key, one row ─╮
+ │ CRIT ◆ loot-secret╚════════════════════════════════════════════════════════════════════════════╝.ironclad.htb      │
+ │        credential svc_backup : S3cr… (12) → hand to wb  ┃ │▌           named in Public/IT/hosts.bak · no org link  │
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ │▌            a  approve   d  decline   e  evidence      │
+ │        authors j.morrison, a.chen · naming first.last   ┃ │                                                        │
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ │ #13 FIX    smb-e4l · enum4linux-ng exit 1              │
+ │        READ via null session · 23 files                 │ │            No module named 'ldap3' · not in catalog    │
+ │ MED    web-probe        ttp://ironclad.htb:8080   2:05  │ │            $ pipx inject enum4linux-ng ldap3           │
+ │        Apache Tomcat 9.0.65 · /manager/html answers 40  │ │                                                        │
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ │                                                        │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:12  done    hunt waiting for 2 approvals in 4:12                                                 mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B...........B.B............B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................rrrrrrrBBBBBBBB
+ 9: ....B
+10: ....B............................................................................................BBBBBBBBBB
+11: ....B.BBBBBBBBBBBBBBBB.......................BBBBBBBBBBBBB
+12: .......................BBBBBBBBBBBBBBBBBBBBBBBBB
+14: ........................B............B.............B.............B................B
+16: ...BBBBBBBBBBBBBBBBBB
+18: ........................BBBBBBBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBB
+24: ....................................................BBBBBB...BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBB..............................................................................BBBBBBBBBBBBBBBBBBB
+27: ..........BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB............................................BBBBBBBBBBBBBBBBB
+28: ...BBB........................................................BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== none · 120×40 · t=252000ms
+  █████▄ ██████▄▄█████▄██▄▄██▄▄████▄ █████▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██████▀█████▄  ▀███▄ █████▀ █████████████▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀█████▀▀█████▄▀█████▀▀██ ▀█▄▀██ ▀██▀██ ▀█▄    ▸ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 of 21 ━┓ ╭─ smb-spider ──────────────────────────▸ running 1:47 ──╮
+ ┃    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ ┃                                                         ┃ │ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus …  │
+ ┃ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ ┃  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ ┃  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ ┃  ✗ web-screenshot   ironclad.htb:8…  0:04 chromium exi… ┃ │                                                        ┃
+ ┃  ▸ dns-records    ╔═ WAITING FOR 2 APPROVALS ═══════════════════════════════════════════ 4:12 ═╗ 02-07 11:02       ┃
+ ┃  ▸ searchsploit   ║                                                                            ║ 01-19 08:55       ┃
+ ┃  ▸ web-probe      ║  ✓ seed ━━━━━ ✓ sweep ━━━━━ ✓ chase ━━━━━ ✓ fixpoint ━━━━━ ✓ report        ║-19 08:57          ┃
+ ┃  ▸ loot-metadata  ║                                                                            ║K  11-30 13:20     ┃
+ ┃ ▌▸ smb-spider     ║  ran 9 · findings 11 · intel 3 · empty 2 · failed 1 · declined 0           ║11-30 13:21        ┃
+ ┃  ▸ web-content-lou║                                                                            ║ 04-02 10:12       ┃
+ ┃  ✓ smb-anon-null  ║   CONTRACT CLOSED   ◆ 1 ready for wbird                                    ║6-28 15:03         ┃
+ ┃  ✓ smb-fingerprint║                                                                            ║03-03 12:00        ┃
+ ┃  ✓ smb-list-fallba║  /home/kali/.local/share/beskar/engagements/7/report.md                    ║-03 12:04          ┃
+ ┃  ✓ svc-version    ║  /home/kali/.local/share/beskar/engagements/7/wbird.json                   ║04-21 18:22        ┃
+ ┃  ✓ tcp-sweep-loud ║                                                                            ║                   ┃
+ ┗━━━━━━━━━━━━━━━━━━━║                                                                            ║───────────────────╯
+                     ║                             ▕ Quit ▏   Stay                                ║
+ ╭─ FINDINGS ────────║                                                                            ║ one key, one row ─╮
+ │ CRIT ◆ loot-secret╚════════════════════════════════════════════════════════════════════════════╝.ironclad.htb      │
+ │        credential svc_backup : S3cr… (12) → hand to w…  ┃ │▌           named in Public/IT/hosts.bak · no org link  │
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ │▌            a  approve   d  decline   e  evidence      │
+ │        authors j.morrison, a.chen · naming first.last   ┃ │                                                        │
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ │ #13 FIX    smb-e4l · enum4linux-ng exit 1              │
+ │        READ via null session · 23 files                 │ │            No module named 'ldap3' · not in catalog    │
+ │ MED    web-probe        http://ironclad.htb:80…   2:05  │ │            $ pipx inject enum4linux-ng ldap3           │
+ │        Apache Tomcat 9.0.65 · /manager/html answers 4…  │ │                                                        │
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ │                                                        │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:12  done    hunt waiting for 2 approvals in 4:12                                                 mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................rrrrrr.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B...........B.B..........B.B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................rrrrrrrBBBBBBBB
+ 9: ....r
+10: ....r............................................................................................BBBBBBBBBB
+11: ....B.BBBBBBBBBBBBBBBB.......................BBBBBBBBBBBBB
+12: .......................BBBBBBBBBBBBBBBBBBBBBBBBB
+14: ........................B............B.............B.............B................B
+16: ...R.Rrrrrrrrrrrrrrrr
+18: ....B...................rrrrrrrrrrrrrrrrr..BBBBBBBBBBBBBBBBBBB
+19: ....B
+20: ....B
+21: ....B
+22: ....B
+24: ....................................................rrrrrr...BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBB..............................................................................rrrrrrrrrrrrrrrrrrR
+27: ..........BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+28: ...BBB........................................................RRRRRRRRRRRRrrrRRRRRRRRRRrrrRRRRRRRRRRrrrRRRRRRRRRRRRRRR
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B
+=== calm · 120×40 · t=252000ms
+  ██▀▀█▄ ██▀▀▀▀▄▄█▀▀▀▀▄██▄▄█▀▄▄█▀▀█▄ ██▀▀█▄     TARGET  10.129.100.177 · IRONCLAD           MODE   LOUD          04:12
+  ██▀▀█▀▀██▀▀▀▄  ▀▀▀█▄ ██▀█▀▀ ██▀▀█████▀███▀    SCOPE   10.129.100.177/32                   FOUND 11  ◆ 1 bounty
+  ▀▀▀▀▀█▀▀▀▀▀▀▀▄▀▀▀▀▀█▀▀▀█ ▀▀▄▀▀█ ▀▀█▀▀█ ▀▀▄    ▸ 6 running   ◆ 1 ready   ? 2 waiting   ✗ 1 failed   ✓ 5 done
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ┏━ LANES ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 of 21 ━┓ ╭─ smb-spider ──────────────────────────▸ running 1:47 ──╮
+ ┃    LANE             SUBJECT          TIME NOTE          ┃ │ //IRONCLAD/Public                                      │
+ ┃                                                         ┃ │ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus …  │
+ ┃ ▌◆ loot-secrets     IT/deploy.ps1        READY  ⇢ wbird ┃ │                                                        │
+ ┃  ? smb-e4l          IRONCLAD            — fix #13       ┃ │ ━━━━━━━━━━━━━━━━━━━━━━━╸────────────────  14/23 files  │
+ ┃  ? tcp-sweep-loud   10.129.100.180      — scope #12     ┃ │ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret           │
+ ┃  ✗ web-screenshot   ironclad.htb:8…  0:04 chromium exi… ┃ │                                                        ┃
+ ┃  ▸ dns-records    ╔═ WAITING FOR 2 APPROVALS ═══════════════════════════════════════════ 4:12 ═╗ 02-07 11:02       ┃
+ ┃  ▸ searchsploit   ║                                                                            ║ 01-19 08:55       ┃
+ ┃  ▸ web-probe      ║  ✓ seed ━━━━━ ✓ sweep ━━━━━ ✓ chase ━━━━━ ✓ fixpoint ━━━━━ ✓ report        ║-19 08:57          ┃
+ ┃  ▸ loot-metadata  ║                                                                            ║K  11-30 13:20     ┃
+ ┃ ▌▸ smb-spider     ║  ran 9 · findings 11 · intel 3 · empty 2 · failed 1 · declined 0           ║11-30 13:21        ┃
+ ┃  ▸ web-content-lou║                                                                            ║ 04-02 10:12       ┃
+ ┃  ✓ smb-anon-null  ║   CONTRACT CLOSED   ◆ 1 ready for wbird                                    ║6-28 15:03         ┃
+ ┃  ✓ smb-fingerprint║                                                                            ║03-03 12:00        ┃
+ ┃  ✓ smb-list-fallba║  /home/kali/.local/share/beskar/engagements/7/report.md                    ║-03 12:04          ┃
+ ┃  ✓ svc-version    ║  /home/kali/.local/share/beskar/engagements/7/wbird.json                   ║04-21 18:22        ┃
+ ┃  ✓ tcp-sweep-loud ║                                                                            ║                   ┃
+ ┗━━━━━━━━━━━━━━━━━━━║                                                                            ║───────────────────╯
+                     ║                             ▕ Quit ▏   Stay                                ║
+ ╭─ FINDINGS ────────║                                                                            ║ one key, one row ─╮
+ │ CRIT ◆ loot-secret╚════════════════════════════════════════════════════════════════════════════╝.ironclad.htb      │
+ │        credential svc_backup : S3cr… (12) → hand to w…  ┃ │▌           named in Public/IT/hosts.bak · no org link  │
+ │ LOW    loot-metadata    Public/HR/*.docx          0:41  ┃ │▌            a  approve   d  decline   e  evidence      │
+ │        authors j.morrison, a.chen · naming first.last   ┃ │                                                        │
+ │ HIGH   smb-anon-null    //IRONCLAD/Public         1:52  ┃ │ #13 FIX    smb-e4l · enum4linux-ng exit 1              │
+ │        READ via null session · 23 files                 │ │            No module named 'ldap3' · not in catalog    │
+ │ MED    web-probe        http://ironclad.htb:80…   2:05  │ │            $ pipx inject enum4linux-ng ldap3           │
+ │        Apache Tomcat 9.0.65 · /manager/html answers 4…  │ │                                                        │
+ │ MED    smb-fingerprint  10.129.100.177:139        2:40  │ │                                                        │
+ │        SMB signing not required · relay target          │ │                                                        │
+ ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────────────╯
+
+  4:12  done    hunt waiting for 2 approvals in 4:12                                                 mouse on · 30 fps
+  ↑↓ move   tab pane   ⏎ open   a approve   d decline   c cancel   g graph   / filter   ? help   q quit
+
+ 0: ........................................................BBBBBBBBBBBBBB............................BBBBBB.........BBBBB
+ 1: ..................................................................................................BB..BBBBBBBBBB
+ 2: ..................................................B...........B.B...........B.............B............B
+ 5: ...BBBBBBB.....................................................BBBBBBBBBBBB
+ 6: ...............................................................BBBBBBBBBBBBBBBBB
+ 8: ....B.BBBBBBBBBBBBBBBB.....................BBBBBBBBBBBBBBB
+ 9: ....B
+10: ....B............................................................................................BBBBBBBBBB
+11: ......BBBBBBBBBBBBBBBB
+12: .......................BBBBBBBBBBBBBBBBBBBBBBBBB
+14: ........................B............B.............B.............B................B
+16: ......BBBBBBBBBBBBBBB
+18: ........................BBBBBBBBBBBBBBBBB..BBBBBBBBBBBBBBBBBBB
+24: ....................................................BBBBBB...BBBBBB
+25: ...BBBBBBBBBB
+26: ...BBBB.B.BBBBBBBBBBB..............................................................................BBBBBBBBBBBBBBBBBB
+28: ...BBB....................................................................BBB..........BBB..........BBB
+30: ...BBBB............................................................BBB
+32: ...BBB
+34: ...BBB
+39: ..BB........BBB........B........B...........B...........B..........B.........B..........B........B

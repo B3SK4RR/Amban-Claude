@@ -1,0 +1,1 @@
+{"host":"_ldap._tcp.forge.lab","ttl":3600,"resolver":["172.30.77.10:53"],"srv":["dir.forge.lab"],"all":["_ldap._tcp.forge.lab.\t3600\tIN\tSRV\t0 0 389 dir.forge.lab."],"status_code":"NOERROR","timestamp":"2026-12-19T23:01:09.185518104-05:00","query-time":"0s"}

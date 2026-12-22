@@ -1,0 +1,846 @@
+//! The chase graph and the network map: a node canvas in terminal cells. Facts are nodes, lanes are
+//! edges. The running-edge flash is 2.8 Hz, under the 3-per-second limit. While
+//! [`ChaseGraph::is_editing`] is true, forward every key (the note editor takes `q`, `g` as text).
+//! `on_key` / `on_mouse` take the same `area` as `render`.
+mod canvas;
+mod draw;
+mod flow;
+mod layout;
+mod model;
+mod netmap;
+#[cfg(test)]
+mod tests;
+mod tree;
+
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::hash::{Hash, Hasher};
+use std::time::Instant;
+
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
+
+use super::caps::GlyphTier;
+use super::theme::Theme;
+
+pub use flow::trigger_flowchart;
+pub use model::{chase_model, netmap_hosts, ChaseModel, FactRow, LaneRunRow};
+
+/// One fact as a node.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GraphNode {
+    pub fact_id: i64,
+    /// the fact kind, e.g. "host", "service", "share", "loot", "cred"
+    pub kind: String,
+    /// first line (sanitised by the caller)
+    pub label: String,
+    /// second line (sanitised by the caller)
+    pub sub: String,
+    pub state: NodeState,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NodeState {
+    Seed,
+    Normal,
+    Pending,
+    Denied,
+    Bounty,
+}
+
+/// One lane run linking two facts.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GraphEdge {
+    pub from: i64,
+    pub to: i64,
+    pub lane_run: Option<i64>,
+    /// the lane id (`smb-spider`): the edge label at full zoom, the spinner kind and the tree tag.
+    /// `None` falls back to [`ChaseGraph::set_lane_names`] by `lane_run`.
+    pub lane: Option<String>,
+    pub state: EdgeState,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EdgeState {
+    Running,
+    Done,
+    PendingScope,
+    Bounty,
+}
+
+/// What the graph wants the app to do after an input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GraphAction {
+    None,
+    /// open the lane run behind the selected node/edge
+    OpenLane(i64),
+    /// open a host (a click on a known address of the network map)
+    OpenHost(std::net::IpAddr),
+    /// leave the graph view
+    Back,
+}
+
+/// The operator's node positions for one engagement. Only dragged nodes are stored: the
+/// auto-layout is deterministic. Persisted in `meta` under `graph_layout:<engagement_id>` and
+/// handed back through [`ChaseGraph::restore_layout`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedLayout {
+    /// fact id → world position (full-zoom cells) of every node the operator dragged
+    pub pinned: BTreeMap<i64, (i32, i32)>,
+    /// the compact zoom level (chips) was on
+    pub compact: bool,
+    /// pan offset in cells, at that zoom
+    pub pan: (i32, i32),
+}
+
+/// World coordinates and pan are clamped to this range, so no drag or key sequence can push the
+/// path maths toward overflow or make edge paths absurdly long.
+const WORLD_MAX: i32 = 4000;
+/// The longest label text a node shows before it glides (cells).
+const MAX_CONTENT: i32 = 32;
+/// A note is at most this many characters.
+const NOTE_MAX: usize = 22;
+/// Two clicks on the same node within this many ms make a double-click.
+const DOUBLE_CLICK_MS: u64 = 400;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Zoom {
+    #[default]
+    Full,
+    Compact,
+}
+
+impl Zoom {
+    fn scale(self) -> (f64, f64) {
+        match self {
+            Zoom::Full => (1.0, 1.0),
+            Zoom::Compact => (0.62, 0.45),
+        }
+    }
+}
+
+/// How an edge looks: the four edge states plus `Empty`, a done edge into a denied fact (drawn
+/// dashed).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Look {
+    Empty,
+    Waiting,
+    Done,
+    Running,
+    Ready,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Edge {
+    from: usize,
+    to: usize,
+    lane_run: Option<i64>,
+    lane: Option<String>,
+    look: Look,
+}
+
+/// How a node looks, from its kind and state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Vis {
+    Host,
+    Port,
+    Share,
+    Vhost,
+    Lane,
+    Ready,
+    Pending,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Drag {
+    Node { fact_id: i64, sx: i32, sy: i32, x0: i32, y0: i32 },
+    Pan { sx: i32, sy: i32, ox0: i32, oy0: i32 },
+    Map,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct NoteEdit {
+    fact_id: i64,
+    text: String,
+}
+
+/// A clickable key hint in the bottom bar: x0..x1 on row y (area-local).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct HintBox {
+    x0: i32,
+    x1: i32,
+    y: i32,
+    key: KeyCode,
+}
+
+/// Where things are inside the render area (area-local cells).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Geom {
+    w: i32,
+    h: i32,
+    /// the canvas viewport
+    vx: i32,
+    vy: i32,
+    vw: i32,
+    vh: i32,
+    /// header and bottom bar are drawn
+    chrome: bool,
+    /// the minimap: x, y, w, h
+    map: Option<(i32, i32, i32, i32)>,
+}
+
+impl Geom {
+    fn of(area: Rect) -> Geom {
+        let (w, h) = (i32::from(area.width), i32::from(area.height));
+        let chrome = h >= 8;
+        let (vy, vh) = if chrome { (2, h - 5) } else { (0, h) };
+        let map = (w >= 60 && h >= 18).then_some((w - 26, h - 11, 25, 8));
+        Geom { w, h, vx: 0, vy, vw: w, vh, chrome, map }
+    }
+    fn in_view(&self, x: i32, y: i32) -> bool {
+        x >= self.vx && x < self.vx + self.vw && y >= self.vy && y < self.vy + self.vh
+    }
+    fn in_map(&self, x: i32, y: i32) -> bool {
+        self.map.is_some_and(|(mx, my, mw, mh)| x >= mx && x < mx + mw && y >= my && y < my + mh)
+    }
+}
+
+/// The chase graph: layout, viewport (pan, zoom), selection and per-engagement node positions.
+#[derive(Debug, Default)]
+pub struct ChaseGraph {
+    nodes: Vec<GraphNode>,
+    index: HashMap<i64, usize>,
+    edges: Vec<Edge>,
+    /// lane-run id → lane id, for edge labels, spinner kinds and the tree's tags
+    lane_names: HashMap<i64, String>,
+    lay: layout::Layout,
+    lay_sig: u64,
+    /// per node: the edge from its spanning-tree parent (else any incoming edge)
+    in_edges: Vec<Option<usize>>,
+    /// effective world positions: the auto-layout, overridden by pinned (dragged) nodes
+    pos: Vec<(i32, i32)>,
+    pinned: BTreeMap<i64, (i32, i32)>,
+    zoom: Zoom,
+    ox: i32,
+    oy: i32,
+    sel: Option<i64>,
+    hover: Option<i64>,
+    picked: bool,
+    drag: Option<Drag>,
+    edit: Option<NoteEdit>,
+    /// in-memory notes (not persisted)
+    notes: BTreeMap<i64, String>,
+    last_click: Option<(i64, u64)>,
+    engagement: Option<i64>,
+    eng_label: String,
+    stash: HashMap<i64, (SavedLayout, BTreeMap<i64, String>)>,
+    read_only: bool,
+    title: String,
+    /// `None` = full glyphs (tier A)
+    glyphs: Option<GlyphTier>,
+    canvas: canvas::Canvas,
+    hints: Vec<HintBox>,
+    tree_scroll: usize,
+    last_compact: bool,
+    clock: Option<Instant>,
+}
+
+impl ChaseGraph {
+    pub fn new() -> ChaseGraph {
+        ChaseGraph::default()
+    }
+
+    /// The lane-trigger catalogue (fact, rule, lane) as a read-only graph drawn with the same
+    /// renderer: pan, zoom, select and fit work; notes and opening lanes do not.
+    pub fn flowchart(lanes: &crate::lane::model::LaneSet) -> ChaseGraph {
+        let mut g = ChaseGraph { read_only: true, title: "LANE TRIGGERS".into(), ..ChaseGraph::default() };
+        let (nodes, edges) = trigger_flowchart(lanes);
+        g.eng_label = format!("catalogue · {} lanes · read-only", lanes.len());
+        g.sync(&nodes, &edges);
+        g
+    }
+
+    /// Replace the model; keeps positions and selection of nodes that still exist.
+    pub fn sync(&mut self, nodes: &[GraphNode], edges: &[GraphEdge]) {
+        let mut index = HashMap::with_capacity(nodes.len());
+        let mut ns = Vec::with_capacity(nodes.len());
+        for n in nodes {
+            if let std::collections::hash_map::Entry::Vacant(v) = index.entry(n.fact_id) {
+                v.insert(ns.len());
+                ns.push(n.clone());
+            }
+        }
+        let mut seen = HashSet::new();
+        let mut es = Vec::with_capacity(edges.len());
+        for e in edges {
+            let (Some(&a), Some(&b)) = (index.get(&e.from), index.get(&e.to)) else { continue };
+            if a == b || !seen.insert((a, b)) {
+                continue;
+            }
+            let look = match e.state {
+                EdgeState::Running => Look::Running,
+                EdgeState::Done if ns[b].state == NodeState::Denied => Look::Empty,
+                EdgeState::Done => Look::Done,
+                EdgeState::PendingScope => Look::Waiting,
+                EdgeState::Bounty => Look::Ready,
+            };
+            es.push(Edge { from: a, to: b, lane_run: e.lane_run, lane: e.lane.clone(), look });
+        }
+        self.nodes = ns;
+        self.index = index;
+        self.edges = es;
+        self.relayout();
+
+        let alive = |id: Option<i64>, idx: &HashMap<i64, usize>| id.filter(|i| idx.contains_key(i));
+        self.sel = alive(self.sel, &self.index);
+        self.hover = alive(self.hover, &self.index);
+        if self.edit.as_ref().is_some_and(|e| !self.index.contains_key(&e.fact_id)) {
+            self.edit = None;
+        }
+        if matches!(self.drag, Some(Drag::Node { fact_id, .. }) if !self.index.contains_key(&fact_id)) {
+            self.drag = None;
+        }
+        if self.sel.is_none() && !self.picked && !self.nodes.is_empty() {
+            // first look: the bounty if there is one, else the first node in tree order
+            let bounty = self.nodes.iter().find(|n| n.state == NodeState::Bounty).map(|n| n.fact_id);
+            self.sel = bounty.or_else(|| self.lay.order.first().map(|&i| self.nodes[i].fact_id));
+            self.picked = true;
+        }
+    }
+
+    /// Lane ids for lane runs (edge labels at full zoom, spinner kinds, the tree's tags), for
+    /// edges whose `GraphEdge::lane` is `None`.
+    pub fn set_lane_names<I: IntoIterator<Item = (i64, String)>>(&mut self, names: I) {
+        self.lane_names = names.into_iter().collect();
+    }
+
+    /// The glyph tier from `caps.rs` (spinner frames per tier, and the B/C glyph mapping).
+    pub fn set_glyph_tier(&mut self, tier: GlyphTier) {
+        self.glyphs = Some(tier);
+    }
+
+    /// Switch engagement: the current engagement's dragged positions, zoom, pan and notes are
+    /// kept in memory and the target engagement's come back. `label` shows in the header
+    /// (`engagement #7 htb-ironclad`).
+    pub fn set_engagement(&mut self, id: i64, label: &str) {
+        self.eng_label = format!("engagement {label}");
+        if self.engagement == Some(id) {
+            return;
+        }
+        if let Some(cur) = self.engagement {
+            let saved = self.saved_layout();
+            self.stash.insert(cur, (saved, std::mem::take(&mut self.notes)));
+        }
+        let (saved, notes) = self.stash.remove(&id).unwrap_or_default();
+        self.engagement = Some(id);
+        self.notes = notes;
+        self.sel = None;
+        self.hover = None;
+        self.picked = false;
+        self.edit = None;
+        self.drag = None;
+        self.restore_layout(saved);
+    }
+
+    /// The dragged positions, zoom and pan of the current engagement (for persisting).
+    pub fn saved_layout(&self) -> SavedLayout {
+        SavedLayout { pinned: self.pinned.clone(), compact: self.zoom == Zoom::Compact, pan: (self.ox, self.oy) }
+    }
+
+    /// Put back a [`SavedLayout`] (from the store, or the in-memory stash).
+    pub fn restore_layout(&mut self, saved: SavedLayout) {
+        self.pinned = saved.pinned.into_iter().map(|(k, (x, y))| (k, (x.clamp(0, WORLD_MAX), y.clamp(0, WORLD_MAX)))).collect();
+        self.zoom = if saved.compact { Zoom::Compact } else { Zoom::Full };
+        self.ox = saved.pan.0.clamp(-WORLD_MAX, 2 * WORLD_MAX);
+        self.oy = saved.pan.1.clamp(-WORLD_MAX, 2 * WORLD_MAX);
+        self.lay_sig = 0;
+        self.relayout();
+    }
+
+    /// The selected fact, if any.
+    pub fn selected(&self) -> Option<i64> {
+        self.sel
+    }
+
+    /// True while a note is being typed: the app must forward every key to the graph.
+    pub fn is_editing(&self) -> bool {
+        self.edit.is_some()
+    }
+
+    /// The in-memory note on a fact (v1: not persisted).
+    pub fn note(&self, fact_id: i64) -> Option<&str> {
+        self.notes.get(&fact_id).map(String::as_str)
+    }
+
+    /// Render into `area`; `t_ms` is the wall-clock animation time, `compact` the tree form for
+    /// narrow panes.
+    pub fn render(&mut self, area: Rect, buf: &mut Buffer, theme: &Theme, t_ms: u64, compact: bool) {
+        let area = area.intersection(buf.area);
+        self.last_compact = compact;
+        let mut cv = std::mem::take(&mut self.canvas);
+        if compact {
+            self.draw_tree(&mut cv, area, theme, t_ms);
+        } else {
+            self.draw_view(&mut cv, area, theme, t_ms);
+        }
+        cv.resolve(area, buf, theme, self.glyph_tier());
+        self.canvas = cv;
+    }
+
+    pub fn on_key(&mut self, key: KeyEvent) -> GraphAction {
+        if key.kind == KeyEventKind::Release {
+            return GraphAction::None;
+        }
+        if let Some(edit) = self.edit.as_mut() {
+            match key.code {
+                KeyCode::Esc => self.edit = None,
+                KeyCode::Enter => self.commit_note(),
+                KeyCode::Backspace => {
+                    edit.text.pop();
+                }
+                KeyCode::Char(c) if !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) && !c.is_control() && edit.text.chars().count() < NOTE_MAX => {
+                    edit.text.push(c);
+                }
+                _ => {}
+            }
+            return GraphAction::None;
+        }
+        if self.last_compact {
+            return self.tree_key(key);
+        }
+        match key.code {
+            KeyCode::Char('+') | KeyCode::Char('=') => self.zoom_to(Zoom::Full, None),
+            KeyCode::Char('-') => self.zoom_to(Zoom::Compact, None),
+            KeyCode::Left => self.pan_by(-4, 0),
+            KeyCode::Right => self.pan_by(4, 0),
+            KeyCode::Up => self.pan_by(0, -2),
+            KeyCode::Down => self.pan_by(0, 2),
+            KeyCode::Char('f') => self.fit(),
+            KeyCode::Tab => self.step_selection(1),
+            KeyCode::BackTab => self.step_selection(-1),
+            KeyCode::Enter => return self.open_selected(),
+            KeyCode::Char('n') => self.start_note(),
+            KeyCode::Esc => return GraphAction::Back,
+            _ => {}
+        }
+        GraphAction::None
+    }
+
+    pub fn on_mouse(&mut self, ev: MouseEvent, area: Rect) -> GraphAction {
+        let now = self.clock.get_or_insert_with(Instant::now).elapsed().as_millis() as u64;
+        self.on_mouse_at(ev, area, now)
+    }
+
+    /// [`ChaseGraph::on_mouse`] with an explicit clock (ms), for double-click timing in tests.
+    pub fn on_mouse_at(&mut self, ev: MouseEvent, area: Rect, now_ms: u64) -> GraphAction {
+        let (cx, cy) = (i32::from(ev.column) - i32::from(area.x), i32::from(ev.row) - i32::from(area.y));
+        if self.last_compact {
+            return self.tree_mouse(ev.kind, cx, cy, area);
+        }
+        let g = Geom::of(area);
+        match ev.kind {
+            MouseEventKind::Down(MouseButton::Left) => {
+                if self.edit.is_some() {
+                    self.commit_note();
+                }
+                if g.in_map(cx, cy) {
+                    self.drag = Some(Drag::Map);
+                    self.minimap_jump(&g, cx, cy);
+                    return GraphAction::None;
+                }
+                if let Some(h) = self.hints.iter().find(|h| h.y == cy && cx >= h.x0 && cx < h.x1).copied() {
+                    return self.on_key(KeyEvent::new(h.key, KeyModifiers::NONE));
+                }
+                if !g.in_view(cx, cy) {
+                    return GraphAction::None;
+                }
+                if let Some(i) = self.node_at(&g, cx, cy) {
+                    let id = self.nodes[i].fact_id;
+                    self.sel = Some(id);
+                    self.picked = true;
+                    let (x0, y0) = self.pos[i];
+                    self.drag = Some(Drag::Node { fact_id: id, sx: cx, sy: cy, x0, y0 });
+                    let double = self.last_click.is_some_and(|(n, t)| n == id && now_ms.saturating_sub(t) <= DOUBLE_CLICK_MS);
+                    if double {
+                        self.last_click = None;
+                        self.start_note();
+                    } else {
+                        self.last_click = Some((id, now_ms));
+                    }
+                } else {
+                    self.last_click = None;
+                    self.drag = Some(Drag::Pan { sx: cx, sy: cy, ox0: self.ox, oy0: self.oy });
+                }
+            }
+            MouseEventKind::Drag(MouseButton::Left) => match self.drag {
+                Some(Drag::Node { fact_id, sx, sy, x0, y0 }) => {
+                    let (fx, fy) = self.zoom.scale();
+                    let nx = (x0 + jround(f64::from(cx - sx) / fx)).clamp(0, WORLD_MAX);
+                    let ny = (y0 + jround(f64::from(cy - sy) / fy)).clamp(0, WORLD_MAX);
+                    if (nx, ny) != (x0, y0) || self.pinned.contains_key(&fact_id) {
+                        self.pinned.insert(fact_id, (nx, ny));
+                        if let Some(&i) = self.index.get(&fact_id) {
+                            self.pos[i] = (nx, ny);
+                        }
+                        self.last_click = None;
+                    }
+                }
+                Some(Drag::Pan { sx, sy, ox0, oy0 }) => {
+                    self.ox = (ox0 - (cx - sx)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+                    self.oy = (oy0 - (cy - sy)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+                }
+                Some(Drag::Map) => self.minimap_jump(&g, cx, cy),
+                None => {}
+            },
+            MouseEventKind::Up(_) => self.drag = None,
+            MouseEventKind::Moved => {
+                self.hover = if g.in_view(cx, cy) && !g.in_map(cx, cy) { self.node_at(&g, cx, cy).map(|i| self.nodes[i].fact_id) } else { None };
+            }
+            MouseEventKind::ScrollUp if g.in_view(cx, cy) => self.zoom_to(Zoom::Full, Some((cx, cy))),
+            MouseEventKind::ScrollDown if g.in_view(cx, cy) => self.zoom_to(Zoom::Compact, Some((cx, cy))),
+            _ => {}
+        }
+        GraphAction::None
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // model helpers
+
+    fn glyph_tier(&self) -> GlyphTier {
+        self.glyphs.unwrap_or(GlyphTier::A)
+    }
+
+    fn vis(&self, i: usize) -> Vis {
+        let n = &self.nodes[i];
+        if n.state == NodeState::Bounty || n.kind == "cred" {
+            return Vis::Ready;
+        }
+        if n.state == NodeState::Pending {
+            return Vis::Pending;
+        }
+        match n.kind.as_str() {
+            "lane" => Vis::Lane,
+            "host" | "fact" => Vis::Host,
+            _ if n.state == NodeState::Seed => Vis::Host,
+            "port" | "service" => Vis::Port,
+            "vhost" | "hostname" | "rule" => Vis::Vhost,
+            _ => Vis::Share,
+        }
+    }
+
+    /// The edge from the node's spanning-tree parent (or any incoming edge).
+    fn in_edge(&self, i: usize) -> Option<&Edge> {
+        self.in_edges.get(i).copied().flatten().and_then(|k| self.edges.get(k))
+    }
+
+    fn lane_name(&self, i: usize) -> Option<&str> {
+        self.in_edge(i).and_then(|e| self.edge_lane(e))
+    }
+
+    /// An edge's lane id: its own, else the one set by lane run.
+    fn edge_lane<'a>(&'a self, e: &'a Edge) -> Option<&'a str> {
+        e.lane.as_deref().or_else(|| e.lane_run.and_then(|r| self.lane_names.get(&r)).map(String::as_str))
+    }
+
+    /// Label content width of a full-zoom node (without the frame and padding).
+    fn content_w(&self, i: usize) -> i32 {
+        let n = &self.nodes[i];
+        let mut w = canvas::width(&n.label).max(canvas::width(&n.sub)).max(1);
+        if self.vis(i) == Vis::Ready {
+            w = w.max(15); // ` READY ` + ` ⇢ wbird`
+        }
+        w.min(MAX_CONTENT)
+    }
+
+    fn full_w(&self, i: usize) -> i32 {
+        self.content_w(i) + if self.vis(i) == Vis::Lane { 6 } else { 4 }
+    }
+
+    fn chip_w(&self, i: usize) -> i32 {
+        (canvas::width(&self.nodes[i].label).max(1) + 4).min(self.lay.chip_cap.get(i).copied().unwrap_or(12).max(6))
+    }
+
+    fn node_w(&self, i: usize) -> i32 {
+        match self.zoom {
+            Zoom::Full => self.full_w(i),
+            Zoom::Compact => self.chip_w(i),
+        }
+    }
+
+    fn node_h(&self) -> i32 {
+        match self.zoom {
+            Zoom::Full => 4,
+            Zoom::Compact => 1,
+        }
+    }
+
+    /// Screen position (area-local) of node `i`.
+    fn spos(&self, g: &Geom, i: usize) -> (i32, i32) {
+        let (fx, fy) = self.zoom.scale();
+        let (x, y) = self.pos[i];
+        (g.vx + jround(f64::from(x) * fx) - self.ox, g.vy + jround(f64::from(y) * fy) - self.oy)
+    }
+
+    /// The topmost node under an area-local cell: the selected node is drawn last, then the rest
+    /// in reverse order.
+    fn node_at(&self, g: &Geom, cx: i32, cy: i32) -> Option<usize> {
+        let hit = |i: usize| {
+            let (x, y) = self.spos(g, i);
+            cx >= x && cx < x + self.node_w(i) && cy >= y && cy < y + self.node_h()
+        };
+        if let Some(&s) = self.sel.and_then(|s| self.index.get(&s)) {
+            if hit(s) {
+                return Some(s);
+            }
+        }
+        (0..self.nodes.len()).rev().find(|&i| hit(i))
+    }
+
+    fn relayout(&mut self) {
+        let n = self.nodes.len();
+        let widths: Vec<i32> = (0..n).map(|i| self.full_w(i)).collect();
+        let mut h = DefaultHasher::new();
+        for (i, node) in self.nodes.iter().enumerate() {
+            (node.fact_id, widths[i], node.state == NodeState::Seed).hash(&mut h);
+        }
+        for e in &self.edges {
+            (self.nodes[e.from].fact_id, self.nodes[e.to].fact_id).hash(&mut h);
+        }
+        let sig = h.finish() | 1;
+        if sig != self.lay_sig || self.pos.len() != n {
+            let keys: Vec<(u8, i64)> = self
+                .nodes
+                .iter()
+                .map(|nd| {
+                    let rank = if nd.state == NodeState::Seed {
+                        0
+                    } else if nd.fact_id < 0 {
+                        2
+                    } else {
+                        1
+                    };
+                    (rank, nd.fact_id.unsigned_abs().min(i64::MAX as u64) as i64)
+                })
+                .collect();
+            let pairs: Vec<(usize, usize)> = self.edges.iter().map(|e| (e.from, e.to)).collect();
+            self.lay = layout::layout(&keys, &widths, &pairs);
+            self.lay_sig = sig;
+        }
+        // per node: the edge from its tree parent, else the first edge into it
+        let mut in_edges: Vec<Option<(usize, bool)>> = vec![None; n];
+        for (k, e) in self.edges.iter().enumerate() {
+            let from_parent = self.lay.parent.get(e.to).copied().flatten() == Some(e.from);
+            match in_edges[e.to] {
+                None => in_edges[e.to] = Some((k, from_parent)),
+                Some((_, false)) if from_parent => in_edges[e.to] = Some((k, true)),
+                _ => {}
+            }
+        }
+        self.in_edges = in_edges.into_iter().map(|s| s.map(|(k, _)| k)).collect();
+        self.pos = (0..n)
+            .map(|i| {
+                let (x, y) = self.lay.pos[i];
+                self.pinned.get(&self.nodes[i].fact_id).copied().unwrap_or((x.min(WORLD_MAX), y.min(WORLD_MAX)))
+            })
+            .collect();
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // viewport
+
+    fn pan_by(&mut self, dx: i32, dy: i32) {
+        self.ox = (self.ox + dx).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+        self.oy = (self.oy + dy).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+    }
+
+    /// Switch zoom level, keeping the world point under `anchor` (area-local; default the
+    /// viewport centre) where it is.
+    fn zoom_to(&mut self, z: Zoom, anchor: Option<(i32, i32)>) {
+        if z == self.zoom {
+            return;
+        }
+        let g = self.last_geom();
+        let (ax, ay) = anchor.unwrap_or((g.vx + g.vw / 2, g.vy + g.vh / 2));
+        let (fx0, fy0) = self.zoom.scale();
+        let (fx1, fy1) = z.scale();
+        let wx = f64::from(ax - g.vx + self.ox) / fx0;
+        let wy = f64::from(ay - g.vy + self.oy) / fy0;
+        self.zoom = z;
+        self.ox = (jround(wx * fx1) - (ax - g.vx)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+        self.oy = (jround(wy * fy1) - (ay - g.vy)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+    }
+
+    fn last_geom(&self) -> Geom {
+        Geom::of(Rect::new(0, 0, u16::try_from(self.canvas.w).unwrap_or(120).max(1), u16::try_from(self.canvas.h).unwrap_or(40).max(1)))
+    }
+
+    /// Bounding box of all nodes at the current zoom, in pan-free screen cells.
+    fn bbox(&self) -> Option<(i32, i32, i32, i32)> {
+        let g = Geom { vx: 0, vy: 0, ..self.last_geom() };
+        let (ox, oy) = (self.ox, self.oy);
+        let mut b: Option<(i32, i32, i32, i32)> = None;
+        for i in 0..self.nodes.len() {
+            let (x, y) = self.spos(&g, i);
+            let (x, y) = (x + ox, y + oy);
+            let (x1, y1) = (x + self.node_w(i), y + self.node_h());
+            b = Some(match b {
+                None => (x, y, x1, y1),
+                Some((a, c, d, e)) => (a.min(x), c.min(y), d.max(x1), e.max(y1)),
+            });
+        }
+        b
+    }
+
+    /// `f`: full zoom if the whole graph fits, else chips; then centre it (or show its top-left
+    /// corner when it is still larger than the viewport).
+    fn fit(&mut self) {
+        let g = self.last_geom();
+        self.zoom = Zoom::Full;
+        if let Some((x0, y0, x1, y1)) = self.bbox() {
+            if x1 - x0 > g.vw || y1 - y0 > g.vh {
+                self.zoom = Zoom::Compact;
+            }
+        }
+        if let Some((x0, y0, x1, y1)) = self.bbox() {
+            let (bw, bh) = (x1 - x0, y1 - y0);
+            self.ox = if bw <= g.vw { x0 - (g.vw - bw) / 2 } else { x0 - 1 };
+            self.oy = if bh <= g.vh { y0 - (g.vh - bh) / 2 } else { y0 - 1 };
+        } else {
+            self.ox = 0;
+            self.oy = 0;
+        }
+    }
+
+    /// Pan just enough to bring the selected node into view (after Tab).
+    fn reveal_selected(&mut self) {
+        let Some(&i) = self.sel.and_then(|s| self.index.get(&s)) else { return };
+        let g = self.last_geom();
+        let (x, y) = self.spos(&g, i);
+        let (w, h) = (self.node_w(i), self.node_h());
+        if x < g.vx {
+            self.ox -= g.vx - x + 2;
+        } else if x + w > g.vx + g.vw {
+            self.ox += (x + w - (g.vx + g.vw) + 2).min(x - g.vx);
+        }
+        if y < g.vy {
+            self.oy -= g.vy - y + 1;
+        } else if y + h > g.vy + g.vh {
+            self.oy += (y + h - (g.vy + g.vh) + 1).min(y - g.vy);
+        }
+        self.pan_by(0, 0);
+    }
+
+    fn step_selection(&mut self, dir: i32) {
+        let order = &self.lay.order;
+        if order.is_empty() {
+            return;
+        }
+        let cur = self.sel.and_then(|s| self.index.get(&s)).and_then(|&i| order.iter().position(|&o| o == i));
+        let n = order.len() as i32;
+        let next = match cur {
+            None if dir > 0 => 0,
+            None => n - 1,
+            Some(p) => (p as i32 + dir).rem_euclid(n),
+        };
+        self.sel = Some(self.nodes[order[next as usize]].fact_id);
+        self.picked = true;
+        if self.last_compact {
+            self.reveal_tree_row();
+        } else {
+            self.reveal_selected();
+        }
+    }
+
+    fn open_selected(&self) -> GraphAction {
+        if self.read_only {
+            return GraphAction::None;
+        }
+        let Some(&i) = self.sel.and_then(|s| self.index.get(&s)) else { return GraphAction::None };
+        let run = self.in_edge(i).and_then(|e| e.lane_run).or_else(|| self.edges.iter().filter(|e| e.to == i).find_map(|e| e.lane_run));
+        run.map_or(GraphAction::None, GraphAction::OpenLane)
+    }
+
+    fn start_note(&mut self) {
+        if self.read_only {
+            return;
+        }
+        if let Some(id) = self.sel.filter(|s| self.index.contains_key(s)) {
+            let text = self.notes.get(&id).cloned().unwrap_or_default();
+            self.edit = Some(NoteEdit { fact_id: id, text });
+        }
+    }
+
+    fn commit_note(&mut self) {
+        if let Some(e) = self.edit.take() {
+            if e.text.trim().is_empty() {
+                self.notes.remove(&e.fact_id);
+            } else {
+                self.notes.insert(e.fact_id, e.text);
+            }
+        }
+    }
+
+    /// Centre the viewport on the world point under a minimap cell.
+    fn minimap_jump(&mut self, g: &Geom, cx: i32, cy: i32) {
+        let Some((mx, my, mw, mh)) = g.map else { return };
+        let Some(m) = self.minimap_frame(g) else { return };
+        let px = f64::from((cx - (mx + 1)).clamp(0, mw - 3) * 2 + 1);
+        let py = f64::from((cy - (my + 1)).clamp(0, mh - 3) * 4 + 2);
+        let wx = m.minx + px / m.kx;
+        let wy = m.miny + py / m.ky;
+        self.ox = (jround(wx) - g.vw / 2).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+        self.oy = (jround(wy) - g.vh / 2).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+    }
+}
+
+/// The minimap's mapping from screen-world cells (current zoom, no pan) to braille dots.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct MiniFrame {
+    minx: f64,
+    miny: f64,
+    kx: f64,
+    ky: f64,
+}
+
+/// JavaScript's `Math.round` (half rounds up), so ported positions match the original exactly.
+fn jround(v: f64) -> i32 {
+    let r = (v + 0.5).floor();
+    if r.is_nan() {
+        0
+    } else {
+        r.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32
+    }
+}
+
+/// The dotted subnet map.
+#[derive(Debug, Default)]
+pub struct NetMap {
+    hosts: Vec<(std::net::IpAddr, NodeState, u16)>,
+    /// the /24 on the grid (first three octets)
+    net: Option<[u8; 3]>,
+    /// last octet under the mouse
+    hover: Option<u8>,
+    /// the host the operator clicked, until the app takes it
+    opened: Option<std::net::IpAddr>,
+    glyphs: Option<GlyphTier>,
+    canvas: canvas::Canvas,
+}
+
+impl NetMap {
+    pub fn new() -> NetMap {
+        NetMap::default()
+    }
+    /// One entry per known address: (ip, in-scope/pending/out, open-port count).
+    pub fn sync(&mut self, hosts: &[(std::net::IpAddr, NodeState, u16)]) {
+        self.sync_hosts(hosts);
+    }
+    pub fn render(&mut self, area: Rect, buf: &mut Buffer, theme: &Theme, t_ms: u64) {
+        self.draw(area, buf, theme, t_ms);
+    }
+    /// Hover shows the address; a click on a known host returns [`GraphAction::OpenHost`] (and
+    /// also keeps it for [`NetMap::take_opened`]).
+    pub fn on_mouse(&mut self, ev: MouseEvent, area: Rect) -> GraphAction {
+        self.mouse(ev, area)
+    }
+}

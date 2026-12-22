@@ -1,0 +1,37 @@
+{
+  "banner": {"description": "WordPress Security Scanner by the WPScan Team", "version": "3.8.27"},
+  "start_time": 1797739300,
+  "start_memory": 51429376,
+  "target_url": "http://10.10.10.8/",
+  "target_ip": "10.10.10.8",
+  "effective_url": "http://10.10.10.8/",
+  "interesting_findings": [
+    {"url": "http://10.10.10.8/xmlrpc.php", "to_s": "XML-RPC seems to be enabled: http://10.10.10.8/xmlrpc.php", "type": "xmlrpc", "found_by": "Direct Access (Aggressive Detection)", "confidence": 100, "confirmed_by": {}, "references": {"url": ["http://codex.wordpress.org/XML-RPC_Pingback_API"]}, "interesting_entries": []}
+  ],
+  "version": {
+    "number": "5.8.1",
+    "release_date": "2021-09-09",
+    "status": "insecure",
+    "found_by": "Rss Generator (Passive Detection)",
+    "confidence": 100,
+    "interesting_entries": ["http://10.10.10.8/feed/, <generator>https://wordpress.org/?v=5.8.1</generator>"],
+    "confirmed_by": {},
+    "vulnerabilities": [
+      {"title": "WP < 5.8.2 - Expired DST Root CA X3 Certificate", "fixed_in": "5.8.2", "references": {"url": ["https://wordpress.org/news/2021/11/wordpress-5-8-2-security-and-maintenance-release/"], "wpvulndb": ["cc23344a-5c91-414a-91e3-c46db614da8d"]}},
+      {"title": "WordPress < 5.8.3 - SQL Injection via WP_Query", "fixed_in": "5.8.3", "references": {"cve": ["2022-21661"], "url": ["https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-6676-cqfm-gw84"], "wpvulndb": ["7f768bcf-ed33-4b22-b432-d1e7f95c1317"]}, "cvss": {"score": "7.5", "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"}}
+    ]
+  },
+  "main_theme": {"slug": "twentytwentyone", "location": "http://10.10.10.8/wp-content/themes/twentytwentyone/", "style_name": "Twenty Twenty-One", "version": {"number": "1.4", "confidence": 80}, "vulnerabilities": []},
+  "plugins": {
+    "akismet": {"slug": "akismet", "location": "http://10.10.10.8/wp-content/plugins/akismet/", "version": {"number": "4.1.9", "confidence": 100}, "vulnerabilities": []},
+    "wp-file-manager": {"slug": "wp-file-manager", "location": "http://10.10.10.8/wp-content/plugins/wp-file-manager/", "version": {"number": "6.0", "confidence": 100}, "vulnerabilities": [{"title": "File Manager 6.0-6.9 - Unauthenticated Arbitrary File Upload leading to RCE", "fixed_in": "6.9", "references": {"cve": ["2020-25213"], "wpvulndb": ["e528ae38-72f0-49ff-9878-922eff59ace9"]}, "cvss": {"score": "10.0"}}]}
+  },
+  "themes": {},
+  "users": {"admin": {"id": 1, "username": "admin", "found_by": "Author Posts - Author Pattern (Passive Detection)", "confidence": 100}, "editor-jane": {"id": 2, "found_by": "Wp Json Api (Aggressive Detection)", "confidence": 100}},
+  "vuln_api": {"plan": "free", "requests_done_during_scan": 4, "requests_remaining": 21},
+  "stop_time": 1797739360,
+  "elapsed": 60,
+  "requests_done": 1408,
+  "data_sent_humanised": "395.9 KB",
+  "used_memory_humanised": "223.1 MB"
+}

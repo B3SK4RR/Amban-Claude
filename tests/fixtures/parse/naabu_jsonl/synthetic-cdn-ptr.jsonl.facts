@@ -1,0 +1,21 @@
+port 172.30.77.10|22|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":22,"proto":"tcp","state":"open"}
+  ev: naabu: 172.30.77.10:22/tcp open
+hostname gw.forge.lab conf=Observed depth=2
+  {"fqdn":"gw.forge.lab","via":["ptr"]}
+  ev: naabu -rev-ptr: 172.30.77.10 → gw.forge.lab
+host 203.0.113.7 conf=Observed depth=2
+  {"cdn":true,"ip":"203.0.113.7","provider":"cloudflare"}
+  ev: naabu: 203.0.113.7 (cdn cloudflare)
+port 203.0.113.7|443|tcp conf=Observed depth=2
+  {"ip":"203.0.113.7","port":443,"proto":"tcp","state":"open"}
+  ev: naabu: 203.0.113.7:443/tcp open
+port 172.30.77.10|161|udp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":161,"proto":"udp","state":"open"}
+  ev: naabu: 172.30.77.10:161/udp open
+port 172.30.77.10|8080|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":8080,"proto":"tcp","state":"closed"}
+  ev: naabu: 172.30.77.10:8080/tcp closed
+port 172.30.77.10|8443|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":8443,"proto":"tcp","state":"open"}
+  ev: naabu: 172.30.77.10:8443/tcp open

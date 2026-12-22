@@ -1,0 +1,6 @@
+vuln 172.30.77.30|21||searchsploit|EDB-17491 conf=Derived depth=1
+  {"cves":["CVE-2011-2523"],"epss":null,"ip":"172.30.77.30","kev":false,"poc":true,"port":21,"reference":"EDB-17491","severity":"unknown","source":"searchsploit","template":null,"title":"vsftpd 2.3.4 - Backdoor Command Execution (Metasploit)","web_root":null}
+  ev: searchsploit EDB-17491: vsftpd 2.3.4 - Backdoor Command Execution (Metasploit)
+vuln 172.30.77.30|21||searchsploit|EDB-49757 conf=Derived depth=1
+  {"cves":["CVE-2011-2523"],"epss":null,"ip":"172.30.77.30","kev":false,"poc":true,"port":21,"reference":"EDB-49757","severity":"unknown","source":"searchsploit","template":null,"title":"vsftpd 2.3.4 - Backdoor Command Execution","web_root":null}
+  ev: searchsploit EDB-49757: vsftpd 2.3.4 - Backdoor Command Execution

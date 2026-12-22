@@ -1,0 +1,1 @@
+{"host":"172.30.77.10","ttl":3600,"resolver":["172.30.77.10:53"],"ptr":["gw.forge.lab"],"all":["10.77.30.172.in-addr.arpa.\t3600\tIN\tPTR\tgw.forge.lab."],"status_code":"NOERROR","timestamp":"2026-12-19T23:01:09.440459969-05:00","query-time":"1ms"}

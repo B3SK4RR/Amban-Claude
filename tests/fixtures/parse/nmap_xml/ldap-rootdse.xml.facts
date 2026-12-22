@@ -1,0 +1,9 @@
+port 172.30.77.60|389|tcp conf=Observed depth=1
+  {"ip":"172.30.77.60","port":389,"proto":"tcp","state":"open"}
+  ev: nmap 389/tcp open
+domain_info forge.lab conf=Observed depth=2
+  {"base_dn":"dc=forge,dc=lab","dns_name":"forge.lab","forest":null,"functional_level":null,"netbios":null,"sid":null}
+  ev: nmap ldap-rootdse 172.30.77.60:389: defaultNamingContext → forge.lab
+service 172.30.77.60|389|tcp conf=Observed depth=1
+  {"canon":"ldap","cpe":[],"extra":"","fingerprint":"ldap|||","ip":"172.30.77.60","name":"ldap","port":389,"product":"","proto":"tcp","scripts":{"ldap-rootdse":"LDAP Results\n  <ROOT>\n      namingContexts: dc=forge,dc=lab\n      supportedControl: 2.16.840.1.113730.3.4.18\n      supportedControl: 2.16.840.1.113730.3.4.2\n      supportedControl: 1.3.6.1.4.1.4203.1.10.1\n      supportedControl: 1.3.6.1.1.22\n      supportedControl: 1.2.840.113556.1.4.319\n      supportedControl: 1.2.826.0.1.3344810.2.3\n      supportedControl: 1.3.6.1.1.13.2\n      supportedControl: 1.3.6.1.1.13.1\n      supportedControl: 1.3.6.1.1.12\n      supportedExtension: 1.3.6.1.4.1.4203.1.11.1\n      supportedExtension: 1.3.6.1.4.1.4203.1.11.3\n      supportedExtension: 1.3.6.1.1.8\n      supportedExtension: 1.3.6.1.1.21.3\n      supportedExtension: 1.3.6.1.1.21.1\n      supportedLDAPVersion: 3\n      subschemaSubentry: cn=Subschema"},"tunnel":"","version":""}
+  ev: nmap 389/tcp ldap   

@@ -1,0 +1,10 @@
+{
+	"SEARCH": "vsftpd 2.3.4",
+	"DB_PATH_EXPLOIT": "/usr/share/exploitdb",
+	"RESULTS_EXPLOIT": [
+		{"Title":"vsftpd 2.3.4 - Backdoor Command Execution (Metasploit)","EDB-ID":"17491","Date_Published":"2011-07-05","Date_Added":"2011-07-05","Date_Updated":"2021-04-12","Author":"Metasploit","Type":"remote","Platform":"unix","Port":"","Verified":"1","Codes":"OSVDB-73573;CVE-2011-2523","Tags":"Metasploit Framework (MSF)","Aliases":"","Screenshot":"","Application":"http://www.exploit-db.comvsftpd-2.3.4.tar.gz","Source":"","Path":"/usr/share/exploitdb/exploits/unix/remote/17491.rb"},
+		{"Title":"vsftpd 2.3.4 - Backdoor Command Execution","EDB-ID":"49757","Date_Published":"2021-04-12","Date_Added":"2021-04-12","Date_Updated":"2021-07-16","Author":"HerculesRD","Type":"remote","Platform":"unix","Port":"","Verified":"1","Codes":"CVE-2011-2523","Tags":"","Aliases":"","Screenshot":"","Application":"","Source":"","Path":"/usr/share/exploitdb/exploits/unix/remote/49757.py"}
+	],
+	"DB_PATH_SHELLCODE": "/usr/share/exploitdb",
+	"RESULTS_SHELLCODE": [	]
+}

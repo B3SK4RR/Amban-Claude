@@ -1,0 +1,9 @@
+SMB                      172.30.77.20    445    FILES            [*] Unix - Samba (name:FILES) (domain:FILES) (signing:True) (SMBv1:None) (Null Auth:True)
+SMB                      172.30.77.20    445    FILES            [+] FILES\: 
+SMB                      172.30.77.20    445    FILES            [*] Enumerated shares
+SMB                      172.30.77.20    445    FILES            Share           Permissions     Remark
+SMB                      172.30.77.20    445    FILES            -----           -----------     ------
+SMB                      172.30.77.20    445    FILES            public          READ            Public documents
+SMB                      172.30.77.20    445    FILES            deploy          READ            Deployment bundles
+SMB                      172.30.77.20    445    FILES            finance                         Finance (restricted)
+SMB                      172.30.77.20    445    FILES            IPC$                            IPC Service (Forge File Server)

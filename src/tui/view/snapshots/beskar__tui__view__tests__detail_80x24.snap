@@ -1,0 +1,130 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                    04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ smb-spider ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━⣤ running 1:47 ━━┓
+┃ //IRONCLAD/Public                                                            │
+┃ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=True    │
+┃                                                                              │
+┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸────────────────────────  14/23 files  ┃
+┃ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret                                 ┃
+┃                                                                              ┃
+┃ Public/IT/hosts.bak  0.3K  05-02 16:41                                       ┃
+┃ Public/IT/drivers/README.md  0.9K  02-07 11:02                               ┃
+┃ Public/IT/drivers/install.bat  0.4K  02-07 11:02                             ┃
+┃ Public/HR/Onboarding_2024.docx  48K  01-19 08:55                             ┃
+┃ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57                                ┃
+┃ Public/HR/Policies/Password.pdf  212K  11-30 13:20                           ┃
+┃ Public/HR/Policies/Remote.pdf  96K  11-30 13:21                              ┃
+┃ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12                             ┃
+┃ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03                               ┃
+┃ Public/Marketing/logo_v3.png  1.1M  03-03 12:00                              ┃
+┃ Public/Marketing/brief.txt  2.0K  03-03 12:04                                ┃
+┃ Public/backup/web.config.old  4.1K  04-21 18:22                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ scroll   c cancel   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B....................BBBBB
+ 2: ..BBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBB
+ 7: ....................................BBBBBBBBBB
+23: ..BBB........BB..........B..........B........B
+=== 256 · 80×24 · t=252000ms
+(same as truecolor)
+=== 16 · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                    04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ smb-spider ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━⣤ running 1:47 ━━┓
+┃ //IRONCLAD/Public                                                            │
+┃ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=True    │
+┃                                                                              │
+┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸────────────────────────  14/23 files  ┃
+┃ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret                                 ┃
+┃                                                                              ┃
+┃ Public/IT/hosts.bak  0.3K  05-02 16:41                                       ┃
+┃ Public/IT/drivers/README.md  0.9K  02-07 11:02                               ┃
+┃ Public/IT/drivers/install.bat  0.4K  02-07 11:02                             ┃
+┃ Public/HR/Onboarding_2024.docx  48K  01-19 08:55                             ┃
+┃ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57                                ┃
+┃ Public/HR/Policies/Password.pdf  212K  11-30 13:20                           ┃
+┃ Public/HR/Policies/Remote.pdf  96K  11-30 13:21                              ┃
+┃ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12                             ┃
+┃ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03                               ┃
+┃ Public/Marketing/logo_v3.png  1.1M  03-03 12:00                              ┃
+┃ Public/Marketing/brief.txt  2.0K  03-03 12:04                                ┃
+┃ Public/backup/web.config.old  4.1K  04-21 18:22                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ scroll   c cancel   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B..BB...B..BB...B....................BBBBB
+ 2: ..BBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBB
+ 7: ....................................BBBBBBBBBB
+23: ..BBB........BB..........B..........B........B
+=== none · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                    04:12
+────────────────────────────────────────────────────────────────────────────────
+┏━ smb-spider ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▸ running 1:47 ━━┓
+┃ //IRONCLAD/Public                                                            │
+┃ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=True    │
+┃                                                                              │
+┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸────────────────────────  14/23 files  ┃
+┃ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret                                 ┃
+┃                                                                              ┃
+┃ Public/IT/hosts.bak  0.3K  05-02 16:41                                       ┃
+┃ Public/IT/drivers/README.md  0.9K  02-07 11:02                               ┃
+┃ Public/IT/drivers/install.bat  0.4K  02-07 11:02                             ┃
+┃ Public/HR/Onboarding_2024.docx  48K  01-19 08:55                             ┃
+┃ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57                                ┃
+┃ Public/HR/Policies/Password.pdf  212K  11-30 13:20                           ┃
+┃ Public/HR/Policies/Remote.pdf  96K  11-30 13:21                              ┃
+┃ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12                             ┃
+┃ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03                               ┃
+┃ Public/Marketing/logo_v3.png  1.1M  03-03 12:00                              ┃
+┃ Public/Marketing/brief.txt  2.0K  03-03 12:04                                ┃
+┃ Public/backup/web.config.old  4.1K  04-21 18:22                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ scroll   c cancel   ? help   q quit
+
+ 0: ..rrrrrrrr..BBBBBBBBBBBBBB..rrrrrr...B..BB...B..BB..BB....................BBBBB
+ 2: ..BBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBB
+ 7: ....................................BBBBBBBBBB
+23: ..BBB........BB..........B..........B........B
+=== calm · 80×24 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                    04:12
+────────────────────────────────────────────────────────────────────────────────
+┏━ smb-spider ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▸ running 1:47 ━━┓
+┃ //IRONCLAD/Public                                                            │
+┃ $ nxc smb 10.129.100.177 -u '' -p '' -M spider_plus -o DOWNLOAD_FLAG=True    │
+┃                                                                              │
+┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸────────────────────────  14/23 files  ┃
+┃ ⠀⠀⠀⠀⠀⣄⣤⣸⣄⣧⣼⣤ 0.1/s   ↓ 9 looted   ◆ 1 secret                                 ┃
+┃                                                                              ┃
+┃ Public/IT/hosts.bak  0.3K  05-02 16:41                                       ┃
+┃ Public/IT/drivers/README.md  0.9K  02-07 11:02                               ┃
+┃ Public/IT/drivers/install.bat  0.4K  02-07 11:02                             ┃
+┃ Public/HR/Onboarding_2024.docx  48K  01-19 08:55                             ┃
+┃ Public/HR/Benefits_FAQ.docx  31K  01-19 08:57                                ┃
+┃ Public/HR/Policies/Password.pdf  212K  11-30 13:20                           ┃
+┃ Public/HR/Policies/Remote.pdf  96K  11-30 13:21                              ┃
+┃ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12                             ┃
+┃ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03                               ┃
+┃ Public/Marketing/logo_v3.png  1.1M  03-03 12:00                              ┃
+┃ Public/Marketing/brief.txt  2.0K  03-03 12:04                                ┃
+┃ Public/backup/web.config.old  4.1K  04-21 18:22                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ scroll   c cancel   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B....................BBBBB
+ 2: ..BBBBBBBBBBBB
+ 3: ..BBBBBBBBBBBBBBBBB
+ 7: ....................................BBBBBBBBBB
+23: ..BBB........BB..........B..........B........B

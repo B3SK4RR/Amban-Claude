@@ -1,0 +1,1839 @@
+# The built-in lanes. Override or add your own in ~/.config/beskar/lanes.d/*.toml, merged by id.
+# `cmd` is loud, `cmd_stealth` is stealth. tests/lanes_golden.rs enforces the house rules:
+# - argv arrays, never a shell. `{host_url}` before a port or in a URL (IPv6 needs brackets).
+# - A name is pinned to its IP, or the lane says `needs_name_resolution`. No tool follows a redirect off the root.
+# - Never write to a target. Never brute force: no login wordlists.
+# - A tool with a proxy flag gets `{proxy}` in both modes. DNS goes to `{resolvers}` only.
+
+# --- discovery and service ID ---
+
+[[lane]]
+id = "tcp-sweep-loud"
+why = "Full 1-65535 TCP sweep (SYN with root, CONNECT without), verified"
+tags = ["discovery", "ports"]
+when = { fact = "host" }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+needs_root = true
+class = "nmap"
+pane = true
+tool = "naabu"
+cmd = ["naabu", "-host", "{host}", "-p", "-", "{scan_type}", "{rate}", "-Pn", "-verify", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "naabu_jsonl"
+emits = ["port", "host", "hostname"]
+
+[[lane]]
+id = "tcp-sweep-stealth"
+why = "Top-1000 TCP CONNECT sweep at 10 packets/s, through the proxy when one is set"
+tags = ["discovery", "ports"]
+when = { fact = "host" }
+modes = ["stealth"]
+target = "host"
+class = "nmap"
+pane = true
+tool = "naabu"
+cmd = ["naabu", "-host", "{host}", "-top-ports", "1000", "-s", "c", "{rate}", "-Pn", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "naabu_jsonl"
+emits = ["port", "host", "hostname"]
+
+[[lane]]
+id = "tcp-sweep-fallback"
+why = "nmap CONNECT sweep of every TCP port when the loud naabu sweep failed or is missing"
+tags = ["discovery", "ports"]
+when = { fact = "host" }
+fallback_for = { lane = "tcp-sweep-loud", on = ["failed", "failed_transient", "tool_unavailable"] }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "nmap"
+pane = true
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p-", "-oX", "{out}", "{host}"]
+timeout = 3600
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "tcp-sweep-fallback-stealth"
+why = "nmap top-1000 CONNECT sweep at stealth rates when the stealth naabu sweep failed"
+tags = ["discovery", "ports"]
+when = { fact = "host" }
+fallback_for = { lane = "tcp-sweep-stealth", on = ["failed", "failed_transient", "tool_unavailable"] }
+modes = ["stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "--top-ports", "1000", "-oX", "{out}", "{host}"]
+timeout = 3600
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "udp-top"
+why = "Top-100 UDP ports (SNMP, IPMI, NTP, DNS…): hosts with no TCP port still get probed"
+tags = ["discovery", "ports", "udp"]
+when = { fact = "host" }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+needs_root = true
+proto = "udp"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sU", "{ip_family}", "{timing}", "--top-ports", "100", "-oX", "{out}", "{host}"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "udp-probe"
+why = "Targeted UDP probe of NTP, SNMP and IPMI at stealth rates"
+tags = ["discovery", "ports", "udp"]
+when = { fact = "host" }
+modes = ["stealth"]
+target = "host"
+needs_root = true
+proto = "udp"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sU", "{ip_family}", "-p", "123,161,623", "--max-retries", "1", "{timing}", "{jitter}", "-oX", "{out}", "{host}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "svc-id"
+why = "Fast service fingerprint of an open TCP port nothing has identified yet"
+tags = ["discovery", "service"]
+# not on 53: nerva's DNS check asks for a zone transfer. svc-id-dns covers it.
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }, { attr = "port", ne = 53 }] }
+absent = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", ne = "unknown" }] }]
+modes = ["loud", "stealth"]
+target = "host"
+tool = "nerva"
+cmd = ["nerva", "-t", "{host_url}:{port}", "--json", "--misconfigs", "{proxy}"]
+cmd_stealth = ["nerva", "-t", "{host_url}:{port}", "--json", "--fast", "{rate}", "{proxy}"]
+timeout = 120
+parser = "nerva_json"
+emits = ["service", "access", "misconfig"]
+
+
+[[lane]]
+id = "svc-id-dns"
+why = "Fingerprint of an open 53/tcp without nerva's misconfig probes (no AXFR without a zone; dns-axfr asks per zone)"
+tags = ["discovery", "service", "dns"]
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }, { attr = "port", eq = 53 }] }
+absent = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", ne = "unknown" }] }]
+modes = ["loud", "stealth"]
+target = "host"
+tool = "nerva"
+cmd = ["nerva", "-t", "{host_url}:{port}", "--json", "{proxy}"]
+cmd_stealth = ["nerva", "-t", "{host_url}:{port}", "--json", "--fast", "{rate}", "{proxy}"]
+timeout = 120
+parser = "nerva_json"
+emits = ["service", "access", "misconfig"]
+[[lane]]
+id = "svc-version"
+why = "nmap version detection plus safe default/discovery scripts on a host's open TCP ports"
+tags = ["discovery", "service"]
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }] }
+batch = { max = 128, window_ms = 3000, group_by = "host" }
+modes = ["loud", "stealth"]
+risk = "noisy"
+target = "host"
+class = "nmap"
+pane = true
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sV", "{ip_family}", "--script", "(default or discovery or safe) and not (brute or dos or exploit or intrusive or external or broadcast or url-snarf)", "{ua}", "{timing}", "{ports}", "-oX", "{out}", "{host}"]
+cmd_stealth = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "{jitter}", "{ports}", "-oX", "{out}", "{host}"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "banner-grab"
+why = "Raw banner of a TCP service nmap and nerva could not name"
+tags = ["discovery", "service"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "unknown" }, { attr = "proto", eq = "tcp" }] }
+key_attrs = ["canon"]
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "banner", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+# --- vulnerability mapping (no target traffic) ---
+
+[[lane]]
+id = "searchsploit"
+why = "Offline Exploit-DB lookup for the service's product and version"
+tags = ["vuln"]
+when = { fact = "service", attrs = [{ attr = "product", exists = true }] }
+key_attrs = ["product", "version"]
+modes = ["loud", "stealth"]
+target = "none"
+tool = "searchsploit"
+cmd = ["searchsploit", "-j", "--disable-colour", "{query_terms}"]
+ok_exit = [0, 1, 2]
+timeout = 120
+parser = "searchsploit_json"
+emits = ["vuln"]
+
+[[lane]]
+id = "vulnx"
+why = "CVE/KEV/PoC/EPSS lookup by CPE; fires only when a CPE carries a version"
+tags = ["vuln"]
+when = { fact = "service", attrs = [{ attr = "cpe", matches = '^cpe:(?:/[aho]:[^:]+:[^:]+:[^:*-]|2\.3:[aho]:[^:]+:[^:]+:[^:*-])' }] }
+for_each_attr = "cpe"
+modes = ["loud", "stealth"]
+target = "none"
+egress = "vuln_meta"
+needs_network = true
+class = "osint"
+tool = "vulnx"
+cmd = ["vulnx", "search", "--cpe", "{cpe23}", "--json", "--silent", "--disable-update-check", "-n", "100"]
+timeout = 120
+parser = "vulnx_json"
+emits = ["vuln"]
+
+# A web app with a known version is looked up like a service. Only products in `lane::render::TECH_CPE`.
+
+[[lane]]
+id = "searchsploit-tech"
+why = "Offline Exploit-DB lookup for a web application's name and version (CMS, panels)"
+tags = ["vuln"]
+when = { fact = "tech", attrs = [{ attr = "name", in = ["joomla", "drupal", "wordpress", "typo3", "moodle", "mediawiki", "phpmyadmin", "roundcube", "jenkins", "grafana", "gitlab", "webmin", "zabbix"] }, { attr = "version", exists = true }] }
+requires = [{ fact = "web_root", same_identity = true, bind = "root" }]
+key_attrs = ["version"]
+modes = ["loud", "stealth"]
+target = "none"
+tool = "searchsploit"
+cmd = ["searchsploit", "-j", "--disable-colour", "{query_terms}"]
+ok_exit = [0, 1, 2]
+timeout = 120
+parser = "searchsploit_json"
+emits = ["vuln"]
+
+[[lane]]
+id = "vulnx-tech"
+why = "CVE/KEV/PoC/EPSS lookup for a web application's version, by its NVD CPE (static vendor:product table)"
+tags = ["vuln"]
+when = { fact = "tech", attrs = [{ attr = "name", in = ["joomla", "drupal", "wordpress", "typo3", "moodle", "mediawiki", "phpmyadmin", "roundcube", "jenkins", "grafana", "gitlab", "webmin", "zabbix"] }, { attr = "version", exists = true }] }
+requires = [{ fact = "web_root", same_identity = true, bind = "root" }]
+key_attrs = ["version"]
+modes = ["loud", "stealth"]
+target = "none"
+egress = "vuln_meta"
+needs_network = true
+class = "osint"
+tool = "vulnx"
+cmd = ["vulnx", "search", "--cpe", "{cpe23}", "--json", "--silent", "--disable-update-check", "-n", "100"]
+timeout = 120
+parser = "vulnx_json"
+emits = ["vuln"]
+
+# --- web: probes, TLS, names ---
+
+[[lane]]
+id = "web-probe"
+why = "Probe an HTTP(S) service on the IP: title, tech, cert, and the redirect target as a name"
+tags = ["web"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["http", "https"] }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "httpx"
+cmd = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-j", "-irh", "-td", "-tls-grab", "-efqdn", "-favicon", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd_stealth = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-j", "-irh", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+timeout = 120
+parser = "httpx_jsonl"
+emits = ["web_root", "tech", "hostname", "cert"]
+
+[[lane]]
+id = "vhost-probe"
+why = "Probe a name on the IP that served it: Host header and SNI pinned to the IP, no DNS"
+tags = ["web", "vhost"]
+when = { fact = "vhost" }
+requires = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", in = ["http", "https"] }], bind = "svc" }]
+modes = ["loud", "stealth"]
+target = "web_root"
+tool = "httpx"
+cmd = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-j", "-irh", "-td", "-tls-grab", "-efqdn", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd_stealth = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-j", "-irh", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+timeout = 120
+parser = "httpx_jsonl"
+emits = ["web_root", "tech", "hostname", "cert"]
+
+[[lane]]
+id = "subdomain-web-probe"
+why = "Probe resolved names on the common web ports (only names our hosts line or consistent DNS pins)"
+tags = ["web", "subdomain"]
+when = { fact = "resolution" }
+batch = { max = 128, window_ms = 3000 }
+modes = ["loud", "stealth"]
+target = "name"
+needs_name_resolution = true
+tool = "httpx"
+cmd = ["httpx", "-l", "{list}", "-p", "80,443,8000,8080,8443", "-j", "-irh", "-td", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd_stealth = ["httpx", "-l", "{list}", "-p", "80,443,8000,8080,8443", "-j", "-irh", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+timeout = 900
+parser = "httpx_jsonl"
+emits = ["web_root", "tech", "hostname", "cert"]
+
+[[lane]]
+id = "web-tls"
+why = "Certificate of a TLS service: SANs, CN, organisation, self-signed/expired/mismatched"
+tags = ["web", "tls"]
+when = { fact = "service", attrs = [{ any = [{ attr = "tunnel", eq = "ssl" }, { attr = "canon", eq = "https" }] }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "tlsx"
+cmd = ["tlsx", "-u", "{host}", "-p", "{port}", "-j", "-so", "-ss", "-ex", "-mm", "{proxy}", "-silent", "-duc", "-nc"]
+cmd_stealth = ["tlsx", "-u", "{host}", "-p", "{port}", "-j", "-so", "-ss", "-ex", "-mm", "{rate}", "{jitter}", "{proxy}", "-silent", "-duc", "-nc"]
+timeout = 60
+parser = "tlsx_jsonl"
+emits = ["cert", "hostname", "misconfig"]
+
+[[lane]]
+id = "web-tls-deep"
+why = "Full testssl.sh audit of an HTTPS IP root (protocols, ciphers, known TLS CVEs)"
+tags = ["web", "tls"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "base_url", matches = "^https://" }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+tool = "testssl.sh"
+cmd = ["testssl", "--quiet", "--color", "0", "--warnings", "off", "--nodns", "none", "{ua}", "-oJ", "{out}", "{base_url}"]
+ok_exit = [0, 1]
+timeout = 1200
+artifact = "file:{out}"
+parser = "testssl_json"
+emits = ["vuln", "misconfig"]
+
+[[lane]]
+id = "web-tls-deep-name"
+why = "Full testssl.sh audit of an HTTPS name root (resolution form)"
+tags = ["web", "tls"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }, { attr = "base_url", matches = "^https://" }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+tool = "testssl.sh"
+cmd = ["testssl", "--quiet", "--color", "0", "--warnings", "off", "--nodns", "min", "{ua}", "-oJ", "{out}", "{base_url}"]
+ok_exit = [0, 1]
+timeout = 1200
+artifact = "file:{out}"
+parser = "testssl_json"
+emits = ["vuln", "misconfig"]
+
+[[lane]]
+id = "web-screenshot"
+why = "Screenshot and title of IP web roots that are not just a redirect (Chromium would resolve the name itself)"
+tags = ["web", "screenshot"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "redirect_target", absent = true }] }
+batch = { max = 32, window_ms = 5000 }
+modes = ["loud", "stealth"]
+target = "web_root"
+class = "scanner"
+tool = "gowitness"
+cmd = ["gowitness", "scan", "file", "-f", "{list}", "--write-jsonl", "--write-jsonl-file", "{out}", "-s", "{loot_dir}", "--skip-html", "--skip-network-logs", "{ua}", "{rate}", "{proxy}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "gowitness_jsonl"
+emits = ["web_root"]
+
+[[lane]]
+id = "web-screenshot-name"
+why = "Screenshot and title of name web roots (resolution form)"
+tags = ["web", "screenshot"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }, { attr = "redirect_target", absent = true }] }
+batch = { max = 32, window_ms = 5000 }
+modes = ["loud", "stealth"]
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+tool = "gowitness"
+cmd = ["gowitness", "scan", "file", "-f", "{list}", "--write-jsonl", "--write-jsonl-file", "{out}", "-s", "{loot_dir}", "--skip-html", "--skip-network-logs", "{ua}", "{rate}", "{proxy}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "gowitness_jsonl"
+emits = ["web_root"]
+
+[[lane]]
+id = "web-crawl"
+why = "Crawl an IP web root (robots/sitemap, JS endpoints, forms); outside names are reported, not followed"
+tags = ["web", "crawl"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "redirect_target", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+pane = true
+tool = "katana"
+cmd = ["katana", "-u", "{base_url}", "-d", "3", "-jc", "-kf", "all", "-fx", "-fs", "fqdn", "-do", "-ct", "10m", "-or", "-ob", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 900
+artifact = "file:{out}"
+parser = "katana_jsonl"
+emits = ["url", "hostname", "misconfig", "auth_surface"]
+
+[[lane]]
+id = "web-crawl-name"
+why = "Crawl a name web root (resolution form: katana's -host-header does not pin where it connects)"
+tags = ["web", "crawl"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }, { attr = "redirect_target", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+pane = true
+tool = "katana"
+cmd = ["katana", "-u", "{base_url}", "-d", "3", "-jc", "-kf", "all", "-fx", "-fs", "fqdn", "-do", "-ct", "10m", "-or", "-ob", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 900
+artifact = "file:{out}"
+parser = "katana_jsonl"
+emits = ["url", "hostname", "misconfig", "auth_surface"]
+
+[[lane]]
+id = "web-content-loud"
+why = "Recursive content discovery on an IP web root (raft-medium directories, 10 minute cap)"
+tags = ["web", "content"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "redirect_target", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+pane = true
+tool = "feroxbuster"
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-k", "-d", "2", "--time-limit", "10m", "--no-state", "--quiet", "{ua}", "{proxy}", "--json", "-o", "{out}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "ferox_json"
+emits = ["url"]
+
+[[lane]]
+id = "web-content-loud-name"
+why = "Recursive content discovery on a name web root (resolution form)"
+tags = ["web", "content"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }, { attr = "redirect_target", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+pane = true
+tool = "feroxbuster"
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-k", "-d", "2", "--time-limit", "10m", "--no-state", "--quiet", "{ua}", "{proxy}", "--json", "-o", "{out}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "ferox_json"
+emits = ["url"]
+
+[[lane]]
+id = "web-content-stealth"
+why = "Slow quick-hits content check on an IP web root: 1 request/s with a random 0.5-2 s delay"
+tags = ["web", "content"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "redirect_target", absent = true }] }
+modes = ["stealth"]
+target = "web_root"
+class = "scanner"
+tool = "ffuf"
+cmd = ["ffuf", "-u", "{base_url}/FUZZ", "-w", "{wl:quickhits}", "{rate}", "{jitter}", "{ua}", "{proxy}", "-ac", "-noninteractive", "-s", "-maxtime", "3300", "-of", "json", "-o", "{out}"]
+timeout = 3600
+artifact = "file:{out}"
+parser = "ffuf_json"
+emits = ["url"]
+
+[[lane]]
+id = "web-content-stealth-name"
+why = "Slow quick-hits content check on a name web root (resolution form)"
+tags = ["web", "content"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }, { attr = "redirect_target", absent = true }] }
+modes = ["stealth"]
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+tool = "ffuf"
+cmd = ["ffuf", "-u", "{base_url}/FUZZ", "-w", "{wl:quickhits}", "{rate}", "{jitter}", "{ua}", "{proxy}", "-ac", "-noninteractive", "-s", "-maxtime", "3300", "-of", "json", "-o", "{out}"]
+timeout = 3600
+artifact = "file:{out}"
+parser = "ffuf_json"
+emits = ["url"]
+
+[[lane]]
+id = "web-vhost-fuzz"
+why = "Fuzz Host headers of an IP web root for every in-scope domain (vhosts no DNS names)"
+tags = ["web", "vhost"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+requires = [{ fact = "domain", bind = "domain", for_each = true, max_bindings = 8 }]
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+pane = true
+tool = "ffuf"
+cmd = ["ffuf", "-u", "{scheme}://{host_url}:{port}/", "-H", "Host: FUZZ.{req.domain.name}", "-w", "{wl:vhosts}", "-ac", "{ua}", "{proxy}", "-noninteractive", "-s", "-maxtime", "840", "-of", "json", "-o", "{out}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "ffuf_vhost_json"
+emits = ["vhost", "hostname"]
+
+# Intrusive and fuzzing templates run, behind the y/N. No DoS, no brute force. `-itags fuzz` is needed because
+# nuclei's own ignore list drops the tag. The two ids hammer logins but are tagged fuzz.
+
+[[lane]]
+id = "web-nuclei"
+why = "nuclei automatic scan of an IP web root (tech-mapped templates, fuzzing and intrusive ones included; no brute force, DoS or OAST)"
+tags = ["web", "vuln"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+pane = true
+tool = "nuclei"
+cmd = ["nuclei", "-fhr", "-u", "{base_url}", "-as", "-ni", "-itags", "fuzz", "-etags", "bruteforce,dos,default-login", "-eid", "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "nuclei_jsonl"
+emits = ["vuln", "cred", "access"]
+
+[[lane]]
+id = "web-nuclei-name"
+why = "nuclei automatic scan of a name web root, pinned to its IP (Host header + SNI)"
+tags = ["web", "vuln"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+pane = true
+tool = "nuclei"
+cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-as", "-ni", "-itags", "fuzz", "-etags", "bruteforce,dos,default-login", "-eid", "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "nuclei_jsonl"
+emits = ["vuln", "cred", "access"]
+
+[[lane]]
+id = "web-default-creds"
+why = "Vendor default logins of an identified panel on an IP web root: only that product's allowlisted templates (≤ 10 attempts per service per hunt; Tomcat manager: beskar's own template, 10 pairs)"
+tags = ["web", "default-creds"]
+# Default logins only, never brute force: at most 10 attempts per service (`render::CRED_CAP`), loud only,
+# never on a DC or a domain-joined host. `render::DEFAULT_LOGINS_WEB` lists the templates and their attempts.
+# Left out, over the cap: tomcat-default-login (28, so beskar ships its own with 10), couchdb (16), jmx (14).
+when = { fact = "tech", attrs = [{ attr = "name", in = ["jenkins", "grafana", "gitlab", "activemq", "apache-activemq", "activemq-artemis", "airflow", "apache-airflow", "jboss", "jboss-application-server", "jboss-eap", "jboss-web", "wildfly", "minio", "nagios", "nagios-xi", "nagiosxi", "nexus", "sonatype-nexus", "nexus-repository", "sonatype-nexus-repository", "pfsense", "phpmyadmin", "rabbitmq", "sonarqube", "weblogic", "oracle-weblogic", "oracle-weblogic-server", "webmin", "zabbix", "crushftp", "redis-commander", "tomcat"] }] }
+requires = [{ fact = "web_root", same_identity = true, attrs = [{ attr = "hostname", absent = true }], bind = "root" }]
+absent = [{ fact = "dc", same_subject = true }, { fact = "ntlm_info", same_subject = true, attrs = [{ attr = "dns_domain", matches = '\.' }] }]
+modes = ["loud"]
+risk = "noisy"
+target = "bound:root"
+class = "scanner"
+tool = "nuclei"
+cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "{default_logins}", "-c", "1", "-rl", "2", "-etags", "fuzz,bruteforce,dos", "-ni", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 600
+artifact = "file:{out}"
+parser = "nuclei_jsonl"
+emits = ["cred", "access", "vuln"]
+
+[[lane]]
+id = "web-default-creds-name"
+why = "Vendor default logins of an identified panel on a name web root, pinned to its IP: only that product's allowlisted templates (≤ 10 attempts per service per hunt; Tomcat manager: beskar's own template, 10 pairs)"
+tags = ["web", "default-creds"]
+# Same allowlist as web-default-creds. The cap is per service, so all roots on one ip:port share it.
+when = { fact = "tech", attrs = [{ attr = "name", in = ["jenkins", "grafana", "gitlab", "activemq", "apache-activemq", "activemq-artemis", "airflow", "apache-airflow", "jboss", "jboss-application-server", "jboss-eap", "jboss-web", "wildfly", "minio", "nagios", "nagios-xi", "nagiosxi", "nexus", "sonatype-nexus", "nexus-repository", "sonatype-nexus-repository", "pfsense", "phpmyadmin", "rabbitmq", "sonarqube", "weblogic", "oracle-weblogic", "oracle-weblogic-server", "webmin", "zabbix", "crushftp", "redis-commander", "tomcat"] }] }
+requires = [{ fact = "web_root", same_identity = true, attrs = [{ attr = "hostname", exists = true }], bind = "root" }]
+absent = [{ fact = "dc", same_subject = true }, { fact = "ntlm_info", same_subject = true, attrs = [{ attr = "dns_domain", matches = '\.' }] }]
+modes = ["loud"]
+risk = "noisy"
+target = "bound:root"
+class = "scanner"
+tool = "nuclei"
+cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "{default_logins}", "-c", "1", "-rl", "2", "-etags", "fuzz,bruteforce,dos", "-ni", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 600
+artifact = "file:{out}"
+parser = "nuclei_jsonl"
+emits = ["cred", "access", "vuln"]
+
+[[lane]]
+id = "net-default-creds"
+why = "Vendor default logins of postgres/redis/amqp/ldap/vnc at host:port: only the allowlisted template of that service (≤ 10 attempts; never on DCs)"
+tags = ["default-creds"]
+# Attempts: postgres 8, redis 5, rabbitmq 6, ldap 1, vnc 5. Over the cap, so left out: mssql (12), ftp (24),
+# and the wordlist-driven ssh and mysql ones.
+when = { fact = "service", attrs = [{ attr = "canon", in = ["postgresql", "redis", "amqp", "ldap", "vnc"] }, { attr = "proto", eq = "tcp" }] }
+absent = [{ fact = "dc", same_subject = true }, { fact = "ntlm_info", same_subject = true, attrs = [{ attr = "dns_domain", matches = '\.' }] }]
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "scanner"
+tool = "nuclei"
+cmd = ["nuclei", "-fhr", "-u", "{host_url}:{port}", "{default_logins}", "-c", "1", "-rl", "2", "-etags", "fuzz,bruteforce,dos", "-ni", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+timeout = 600
+artifact = "file:{out}"
+parser = "nuclei_jsonl"
+emits = ["cred", "access", "vuln"]
+
+[[lane]]
+id = "wpscan"
+why = "WordPress enumeration (vulnerable plugins/themes, users) on an IP web root where WordPress was seen"
+tags = ["web", "cms"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+requires = [{ fact = "tech", same_subject = true, attrs = [{ attr = "name", eq = "wordpress" }], bind = "wp" }]
+modes = ["loud", "stealth"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+tool = "wpscan"
+cmd = ["wpscan", "--url", "{base_url}", "-e", "vp,vt,u", "--no-update", "--no-banner", "--disable-tls-checks", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
+cmd_stealth = ["wpscan", "--url", "{base_url}", "--stealthy", "--no-update", "--no-banner", "--disable-tls-checks", "{rate}", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
+ok_exit = [0, 5]
+timeout = 1800
+artifact = "file:{out}"
+parser = "wpscan_json"
+emits = ["tech", "vuln", "user"]
+
+[[lane]]
+id = "wpscan-name"
+why = "WordPress enumeration on a name web root (resolution form)"
+tags = ["web", "cms"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }] }
+requires = [{ fact = "tech", same_subject = true, attrs = [{ attr = "name", eq = "wordpress" }], bind = "wp" }]
+modes = ["loud", "stealth"]
+risk = "noisy"
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+tool = "wpscan"
+cmd = ["wpscan", "--url", "{base_url}", "-e", "vp,vt,u", "--no-update", "--no-banner", "--disable-tls-checks", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
+cmd_stealth = ["wpscan", "--url", "{base_url}", "--stealthy", "--no-update", "--no-banner", "--disable-tls-checks", "{rate}", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
+ok_exit = [0, 5]
+timeout = 1800
+artifact = "file:{out}"
+parser = "wpscan_json"
+emits = ["tech", "vuln", "user"]
+
+[[lane]]
+id = "joomla-version"
+why = "Joomla's version from its public XML manifests: two read-only GETs pinned to the root's IP, so the version can be mapped to CVEs"
+tags = ["web", "cms"]
+# httpx sees Joomla but not its version. These two public files have it.
+when = { fact = "tech", attrs = [{ attr = "name", eq = "joomla" }, { attr = "version", absent = true }] }
+requires = [{ fact = "web_root", same_identity = true, bind = "root" }]
+modes = ["loud", "stealth"]
+target = "bound:root"
+class = "fetch"
+tool = "curl"
+cmd = ["curl", "-sS", "--fail", "--proto", "=http,https", "--max-time", "20", "--max-filesize", "262144", "-k", "{ua}", "{proxy}", "{root_pin}", "-w", '\n#beskar-fetch %{{http_code}} %{{url_effective}}\n', "{base_url}/administrator/manifests/files/joomla.xml", "{base_url}/language/en-GB/en-GB.xml"]
+ok_exit = [0, 22]
+timeout = 60
+parser = "joomla_manifest"
+emits = ["tech"]
+
+[[lane]]
+id = "shortscan"
+why = "IIS short-name (8.3) disclosure on an IP web root where IIS was seen"
+tags = ["web", "iis"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+requires = [{ fact = "tech", same_subject = true, attrs = [{ attr = "name", eq = "iis" }], bind = "iis" }]
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "scanner"
+tool = "shortscan"
+cmd = ["shortscan", "-o", "json", "{ua}", "{base_url}"]
+timeout = 900
+parser = "shortscan_json"
+emits = ["url"]
+
+[[lane]]
+id = "shortscan-name"
+why = "IIS short-name (8.3) disclosure on a name web root (resolution form)"
+tags = ["web", "iis"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }] }
+requires = [{ fact = "tech", same_subject = true, attrs = [{ attr = "name", eq = "iis" }], bind = "iis" }]
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+needs_name_resolution = true
+class = "scanner"
+tool = "shortscan"
+cmd = ["shortscan", "-o", "json", "{ua}", "{base_url}"]
+timeout = 900
+parser = "shortscan_json"
+emits = ["url"]
+
+[[lane]]
+id = "git-dumper"
+why = "Download an exposed .git directory from an IP web root into loot (read-only)"
+tags = ["web", "loot"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+requires = [{ fact = "misconfig", same_subject = true, attrs = [{ attr = "kind", eq = "git_exposed" }], bind = "git" }]
+modes = ["loud", "stealth"]
+target = "web_root"
+class = "fetch"
+tool = "git-dumper"
+cmd = ["git-dumper", "{ua}", "{rate}", "{proxy}", "{base_url}/.git/", "{loot_dir}"]
+ok_exit = [0, 1]
+timeout = 900
+artifact = "dir:{loot_dir}"
+parser = "loot_scan"
+emits = ["loot", "cred", "user", "hostname", "host"]
+
+[[lane]]
+id = "git-dumper-name"
+why = "Download an exposed .git directory from a name web root (resolution form)"
+tags = ["web", "loot"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }] }
+requires = [{ fact = "misconfig", same_subject = true, attrs = [{ attr = "kind", eq = "git_exposed" }], bind = "git" }]
+modes = ["loud", "stealth"]
+target = "web_root"
+needs_name_resolution = true
+class = "fetch"
+tool = "git-dumper"
+cmd = ["git-dumper", "{ua}", "{rate}", "{proxy}", "{base_url}/.git/", "{loot_dir}"]
+ok_exit = [0, 1]
+timeout = 900
+artifact = "dir:{loot_dir}"
+parser = "loot_scan"
+emits = ["loot", "cred", "user", "hostname", "host"]
+
+[[lane]]
+id = "web-fetch-text"
+why = "Fetch one small text file the crawl or content discovery found (notes, configs, backups, robots.txt, scripts): a pinned GET"
+tags = ["web", "loot"]
+# scripts too: http_fetch joins API base constants with the paths they call
+when = { fact = "url", attrs = [{ attr = "url", matches = '^https?://[^?#]*/[^/?#]+\.(?i:txt|md|log|conf|cfg|ini|env|bak|old|sql|xml|json|ya?ml|csv|properties|config|js|mjs)$' }, { any = [{ attr = "status", eq = 200 }, { attr = "url", matches = '^https?://[^/?#]+/robots\.txt$' }] }] }
+# the URL's own root, never another port of the same name
+requires = [{ fact = "web_root", same_identity = true, bind = "root" }]
+modes = ["loud", "stealth"]
+target = "bound:root"
+class = "fetch"
+tool = "curl"
+cmd = ["curl", "-sS", "--fail", "--proto", "=http,https", "--max-time", "20", "--max-filesize", "1048576", "--remove-on-error", "-k", "{ua}", "{proxy}", "{url_pin}", "--output-dir", "{loot_dir}", "-O", "-w", '%{{http_code}} %{{size_download}} %{{content_type}}\n', "{url}"]
+ok_exit = [0, 22, 63]
+timeout = 60
+parser = "http_fetch"
+emits = ["loot", "cred", "host", "hostname", "user", "url"]
+
+[[lane]]
+id = "web-fetch-endpoint"
+why = "GET one read-only API status endpoint (health, status, version, OpenAPI) that an in-scope script names but nothing requested yet: a pinned GET"
+tags = ["web", "loot"]
+# `API_BASE + "health"`. Read-only names, no query string: never an endpoint that could change state.
+when = { fact = "url", attrs = [{ attr = "kind", eq = "endpoint" }, { attr = "status", absent = true }, { attr = "url", matches = '^https?://[^?#]*/(?i:health|healthz|healthcheck|status|ping|version|info|ready|readyz|live|livez|swagger\.json|openapi\.json|api-docs)$' }] }
+requires = [{ fact = "web_root", same_identity = true, bind = "root" }]
+modes = ["loud", "stealth"]
+target = "bound:root"
+class = "fetch"
+tool = "curl"
+cmd = ["curl", "-sS", "--fail", "--proto", "=http,https", "--max-time", "20", "--max-filesize", "1048576", "--remove-on-error", "-k", "{ua}", "{proxy}", "{url_pin}", "--output-dir", "{loot_dir}", "-O", "-w", '%{{http_code}} %{{size_download}} %{{content_type}}\n', "{url}"]
+ok_exit = [0, 22, 63]
+timeout = 60
+parser = "http_fetch"
+emits = ["loot", "cred", "host", "hostname", "user", "url"]
+
+[[lane]]
+id = "webdav-scan"
+why = "WebDAV methods and writable-directory check on an IP web root"
+tags = ["web"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+modes = ["loud"]
+target = "web_root"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "-p", "{port}", "--script", "http-webdav-scan", "{ua}", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "webdav-scan-name"
+why = "WebDAV check on a name web root (resolution form: nmap targets the name)"
+tags = ["web"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }] }
+modes = ["loud"]
+target = "web_root"
+needs_name_resolution = true
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "-p", "{port}", "--script", "http-webdav-scan", "{ua}", "-oX", "{out}", "{hostname}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+# --- DNS and OSINT: DNS queries go to `{resolvers}` only ---
+
+[[lane]]
+id = "dns-resolve"
+why = "Resolve candidate names (in-scope resolvers; the operator's resolver only for public names)"
+tags = ["dns"]
+when = { fact = "hostname" }
+batch = { max = 256, window_ms = 1500 }
+modes = ["loud", "stealth"]
+evidence = true
+target = "dns"
+egress = "target_osint"
+class = "osint"
+tool = "dnsx"
+cmd = ["dnsx", "-l", "{list}", "-a", "-aaaa", "-cname", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 300
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "dns-resolve-at-target"
+why = "Resolve every known name at an in-scope DNS server once one appears (internal names need it)"
+tags = ["dns"]
+when = { fact = "hostname" }
+requires = [{ fact = "service", attrs = [{ attr = "canon", eq = "dns" }], bind = "ns" }]
+batch = { max = 256, window_ms = 1500 }
+modes = ["loud", "stealth"]
+evidence = true
+target = "dns"
+class = "osint"
+tool = "dnsx"
+cmd = ["dnsx", "-l", "{list}", "-a", "-aaaa", "-cname", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 300
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "dns-ptr"
+why = "PTR of each in-scope IP at the target's own DNS (seed IP → gw.forge.lab → the org domain)"
+tags = ["dns"]
+when = { fact = "host" }
+requires = [{ fact = "service", attrs = [{ attr = "canon", eq = "dns" }], bind = "ns" }]
+batch = { max = 64, window_ms = 3000 }
+modes = ["loud", "stealth"]
+target = "dns"
+tool = "dnsx"
+cmd = ["dnsx", "-l", "{list}", "-ptr", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 300
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "dns-service"
+why = "Ask a DNS server for its version (CHAOS version.bind)"
+tags = ["dns"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "dns" }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "dig"
+cmd = ["dig", "@{host}", "-p", "{port}", "version.bind", "chaos", "txt", "+short", "+time=3", "+tries=1"]
+ok_exit = [0, 9]
+timeout = 60
+parser = "dig_text"
+emits = ["misconfig", "service", "dns_record"]
+
+[[lane]]
+id = "dns-recursion"
+why = "Open-recursion check over UDP (the old TCP rule never ran the UDP-only script)"
+tags = ["dns"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "dns" }] }
+dedup_on = "host"
+modes = ["loud", "stealth"]
+target = "host"
+needs_root = true
+proto = "udp"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sU", "{ip_family}", "{timing}", "-p", "53", "--script", "dns-recursion", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "dns-records"
+why = "NS/MX/TXT/SOA of a domain (in-scope resolvers; the operator's resolver only for public names)"
+tags = ["dns"]
+when = { fact = "domain" }
+batch = { max = 64, window_ms = 1500 }
+modes = ["loud", "stealth"]
+evidence = true
+target = "dns"
+egress = "target_osint"
+class = "osint"
+tool = "dnsx"
+cmd = ["dnsx", "-l", "{list}", "-ns", "-mx", "-txt", "-soa", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 300
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "dns-records-at-target"
+why = "NS/MX/TXT/SOA of every known domain at an in-scope DNS server once one appears"
+tags = ["dns"]
+when = { fact = "domain" }
+requires = [{ fact = "service", attrs = [{ attr = "canon", eq = "dns" }], bind = "ns" }]
+batch = { max = 64, window_ms = 1500 }
+modes = ["loud", "stealth"]
+evidence = true
+target = "dns"
+class = "osint"
+tool = "dnsx"
+cmd = ["dnsx", "-l", "{list}", "-ns", "-mx", "-txt", "-soa", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 300
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "dns-axfr"
+why = "Zone transfer of the nameserver's zone: the domain is the zone, the nameserver IP only follows @"
+tags = ["dns"]
+when = { fact = "nameserver" }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "dig"
+cmd = ["dig", "axfr", "{domain}", "@{host}", "+time=5", "+tries=1"]
+ok_exit = [0, 9]
+timeout = 120
+parser = "dig_axfr"
+emits = ["misconfig", "dns_record", "hostname"]
+
+[[lane]]
+id = "dns-srv-ad"
+why = "AD and LDAP SRV records of an internal domain (DCs, KDCs, global catalogs, LDAP servers)"
+tags = ["dns", "ad"]
+when = { fact = "domain", attrs = [{ attr = "kind", eq = "internal" }] }
+requires = [{ fact = "service", attrs = [{ attr = "canon", eq = "dns" }], bind = "ns" }]
+modes = ["loud", "stealth"]
+target = "dns"
+tool = "dnsx"
+cmd = ["dnsx", "-l", "_ldap._tcp.dc._msdcs.{domain},_kerberos._tcp.{domain},_gc._tcp.{domain},_ldap._tcp.{domain}", "-srv", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 120
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "dns-brute"
+why = "Subdomain wordlist against an internal in-scope domain at the target's DNS (never a third-party zone)"
+tags = ["dns", "subdomain"]
+when = { fact = "domain", attrs = [{ attr = "kind", eq = "internal" }] }
+requires = [{ fact = "service", attrs = [{ attr = "canon", eq = "dns" }], bind = "ns" }]
+modes = ["loud"]
+risk = "noisy"
+target = "dns"
+class = "scanner"
+pane = true
+tool = "dnsx"
+cmd = ["dnsx", "-d", "{domain}", "-w", "{wl:subdomains}", "-a", "-resp", "{rate}", "{resolvers}", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "dnsx_jsonl"
+emits = ["dns_record", "resolution", "hostname", "dc"]
+
+[[lane]]
+id = "subdomain-passive"
+why = "Passive subdomains of an in-scope public domain from subfinder's OSINT sources"
+tags = ["osint", "subdomain"]
+when = { fact = "domain", attrs = [{ attr = "kind", eq = "public" }] }
+modes = ["loud", "stealth"]
+target = "none"
+egress = "target_osint"
+needs_network = true
+class = "osint"
+tool = "subfinder"
+cmd = ["subfinder", "-d", "{domain}", "-all", "-max-time", "10", "-oJ", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 900
+artifact = "file:{out}"
+parser = "subfinder_jsonl"
+emits = ["hostname"]
+
+[[lane]]
+id = "subdomain-crtsh"
+why = "Names from certificate transparency (crt.sh) for a public domain; evidence for scope"
+tags = ["osint", "subdomain"]
+when = { fact = "domain", attrs = [{ attr = "kind", eq = "public" }] }
+modes = ["loud", "stealth"]
+evidence = true
+target = "none"
+egress = "target_osint"
+needs_network = true
+class = "osint"
+tool = "curl"
+cmd = ["curl", "-sS", "--max-time", "30", "-G", "https://crt.sh/", "--data-urlencode", "q=%.{domain}", "--data-urlencode", "output=json", "-o", "{out}"]
+timeout = 60
+artifact = "file:{out}"
+parser = "crtsh_json"
+emits = ["hostname"]
+
+[[lane]]
+id = "rdap-domain"
+why = "RDAP registration of a public domain (registrant org is subsidiary evidence)"
+tags = ["osint", "scope"]
+when = { fact = "domain", attrs = [{ attr = "kind", eq = "public" }] }
+modes = ["loud", "stealth"]
+evidence = true
+target = "none"
+egress = "target_osint"
+needs_network = true
+class = "osint"
+tool = "curl"
+cmd = ["curl", "-sS", "-L", "--max-redirs", "3", "--max-time", "20", "https://rdap.org/domain/{domain}", "-o", "{out}"]
+timeout = 45
+artifact = "file:{out}"
+parser = "rdap_json"
+emits = ["ownership"]
+
+[[lane]]
+id = "rdap-ip"
+why = "RDAP network owner of a public IP (scope evidence; private ranges never leave the box)"
+tags = ["osint", "scope"]
+when = { fact = "host", attrs = [{ attr = "ip", matches = '^(?:(?:[1-9]|1[1-9]|[2-9][0-9]|10[1-9]|11[0-9]|12[0-6]|12[89]|1[3-5][0-9]|16[0-8]|17[01]|17[3-9]|18[0-9]|19[01]|19[3-9]|2[01][0-9]|22[0-3])\.|100\.(?:[0-9]|[1-5][0-9]|6[0-3]|12[89]|1[3-9][0-9]|2[0-5][0-9])\.|169\.(?:[0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-35])\.|172\.(?:[0-9]|1[0-5]|3[2-9]|[4-9][0-9]|1[0-9][0-9]|2[0-5][0-9])\.|192\.(?:[0-9]|[1-9][0-9]|1[0-57-9][0-9]|16[0-79]|2[0-5][0-9])\.|[23][0-9a-f]{3}:)' }] }
+modes = ["loud", "stealth"]
+evidence = true
+target = "none"
+egress = "target_osint"
+needs_network = true
+class = "osint"
+tool = "curl"
+cmd = ["curl", "-sS", "-L", "--max-redirs", "3", "--max-time", "20", "https://rdap.org/ip/{host}", "-o", "{out}"]
+timeout = 45
+artifact = "file:{out}"
+parser = "rdap_json"
+emits = ["ownership"]
+
+[[lane]]
+id = "asn-lookup"
+why = "ASN and owner of a public IP from Team Cymru (scope evidence)"
+tags = ["osint", "scope"]
+when = { fact = "host", attrs = [{ attr = "ip", matches = '^(?:(?:[1-9]|1[1-9]|[2-9][0-9]|10[1-9]|11[0-9]|12[0-6]|12[89]|1[3-5][0-9]|16[0-8]|17[01]|17[3-9]|18[0-9]|19[01]|19[3-9]|2[01][0-9]|22[0-3])\.|100\.(?:[0-9]|[1-5][0-9]|6[0-3]|12[89]|1[3-9][0-9]|2[0-5][0-9])\.|169\.(?:[0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-35])\.|172\.(?:[0-9]|1[0-5]|3[2-9]|[4-9][0-9]|1[0-9][0-9]|2[0-5][0-9])\.|192\.(?:[0-9]|[1-9][0-9]|1[0-57-9][0-9]|16[0-79]|2[0-5][0-9])\.|[23][0-9a-f]{3}:)' }] }
+modes = ["loud", "stealth"]
+evidence = true
+target = "none"
+egress = "target_osint"
+needs_network = true
+class = "osint"
+tool = "whois"
+cmd = ["whois", "-h", "whois.cymru.com", " -v {host}"]
+timeout = 45
+parser = "cymru_whois"
+emits = ["ownership"]
+
+[[lane]]
+id = "tls-evidence"
+why = "One TLS handshake for a candidate's certificate organisation (waits for approval unless --evidence-probes)"
+tags = ["osint", "scope", "tls"]
+when = { fact = "host", attrs = [{ attr = "ip", matches = '^(?:(?:[1-9]|1[1-9]|[2-9][0-9]|10[1-9]|11[0-9]|12[0-6]|12[89]|1[3-5][0-9]|16[0-8]|17[01]|17[3-9]|18[0-9]|19[01]|19[3-9]|2[01][0-9]|22[0-3])\.|100\.(?:[0-9]|[1-5][0-9]|6[0-3]|12[89]|1[3-9][0-9]|2[0-5][0-9])\.|169\.(?:[0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-35])\.|172\.(?:[0-9]|1[0-5]|3[2-9]|[4-9][0-9]|1[0-9][0-9]|2[0-5][0-9])\.|192\.(?:[0-9]|[1-9][0-9]|1[0-57-9][0-9]|16[0-79]|2[0-5][0-9])\.|[23][0-9a-f]{3}:)' }] }
+modes = ["loud", "stealth"]
+evidence = true
+target = "host"
+class = "osint"
+tool = "tlsx"
+cmd = ["tlsx", "-u", "{host}", "-p", "443", "-j", "-so", "{proxy}", "-silent", "-duc", "-nc"]
+timeout = 60
+parser = "tlsx_jsonl"
+emits = ["cert", "hostname", "misconfig"]
+
+# --- SMB, RPC, AD. Kerberos is left to wbird ---
+
+[[lane]]
+id = "smb-fingerprint"
+why = "SMB banner per port: name, domain, signing, SMBv1, null auth"
+tags = ["smb"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "smb", "{host}", "--port", "{port}", "{rate}", "{jitter}"]
+timeout = 120
+parser = "netexec_smb"
+emits = ["ntlm_info", "domain_info", "misconfig", "access", "cred", "share", "user", "password_policy", "generated_file", "vuln"]
+
+[[lane]]
+id = "smb-anon-null"
+why = "Null-session share list with read access per share (no write check: never writes)"
+tags = ["smb", "share"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud", "stealth"]
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "smb", "{host}", "--port", "{port}", "-u", "", "-p", "", "--shares", "--no-write-check", "{rate}", "{jitter}"]
+timeout = 180
+parser = "netexec_smb"
+emits = ["ntlm_info", "domain_info", "misconfig", "access", "cred", "share", "user", "password_policy", "generated_file", "vuln"]
+success_when = { emitted = ["share"], attr = "access", in = ["read", "read_write"] }
+
+[[lane]]
+id = "smb-anon-guest"
+why = "Guest (empty password) share list: a named logon, so loud only (default-creds policy)"
+tags = ["smb", "share", "default-creds"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud"]
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "smb", "{host}", "--port", "{port}", "-u", "guest", "-p", "", "--shares", "--no-write-check"]
+timeout = 180
+parser = "netexec_smb"
+emits = ["ntlm_info", "domain_info", "misconfig", "access", "cred", "share", "user", "password_policy", "generated_file", "vuln"]
+success_when = { emitted = ["share"], attr = "access", in = ["read", "read_write"] }
+
+[[lane]]
+id = "smb-list-fallback"
+why = "Anonymous share list with smbclient (grepable form), in case nxc lists nothing"
+tags = ["smb", "share"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud", "stealth"]
+target = "host"
+tool = "smbclient"
+cmd = ["smbclient", "-N", "-g", "-L", "//{host}"]
+ok_exit = [0, 1]
+timeout = 120
+parser = "smbclient_list"
+emits = ["share"]
+
+[[lane]]
+id = "smb-share-ls"
+why = "List what a listed or readable SMB share actually contains (recursive in loud)"
+tags = ["smb", "share"]
+when = { fact = "share", attrs = [{ attr = "proto", eq = "smb" }, { attr = "access", in = ["listed", "read", "read_write"] }, { attr = "name", not_in = ["IPC$"] }] }
+key_attrs = ["access"]
+modes = ["loud", "stealth"]
+target = "host"
+tool = "smbclient"
+cmd = ["smbclient", "{share_auth}", "//{host}/{share}", "-c", "recurse ON; ls"]
+cmd_stealth = ["smbclient", "{share_auth}", "//{host}/{share}", "-c", "ls"]
+ok_exit = [0, 1]
+timeout = 300
+parser = "smbclient_ls"
+emits = ["share"]
+success_when = { emitted = ["share"], attr = "access", in = ["read", "read_write"] }
+
+[[lane]]
+id = "smb-spider"
+why = "Spider readable disk shares and download files ≤ 10 MiB into loot (read-only)"
+tags = ["smb", "loot"]
+when = { fact = "share", attrs = [{ attr = "proto", eq = "smb" }, { attr = "access", in = ["read", "read_write"] }, { attr = "share_type", not_in = ["IPC", "Printer"] }, { attr = "name", not_in = ["IPC$", "print$"] }] }
+dedup_on = "host"
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "fetch"
+pane = true
+tool = "netexec"
+cmd = ["nxc", "smb", "{host}", "{share_auth_nxc}", "-M", "spider_plus", "-o", "DOWNLOAD_FLAG=True", "MAX_FILE_SIZE=10485760", "OUTPUT_FOLDER={loot_dir}"]
+timeout = 1800
+artifact = "dir:{loot_dir}"
+parser = "spider_plus_json"
+emits = ["share", "loot", "cred", "user", "hostname", "host"]
+
+[[lane]]
+id = "smb-nse"
+why = "SMB OS discovery, signing, dialects and clock over the host's SMB ports"
+tags = ["smb"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+batch = { max = 8, window_ms = 3000, group_by = "host" }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "{ports}", "--script", "smb-os-discovery,smb2-security-mode,smb-protocols,smb2-time", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "smb-enum-loud"
+why = "Null-session users, groups, password policy and RID cycling; hosts and krb5 files for wbird"
+tags = ["smb", "ad", "users"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "smb", "{host}", "--port", "{port}", "-u", "", "-p", "", "--users", "--groups", "--pass-pol", "--rid-brute", "--generate-hosts-file", "{loot_dir}/hosts", "--generate-krb5-file", "{loot_dir}/krb5.conf"]
+timeout = 900
+parser = "netexec_smb"
+emits = ["ntlm_info", "domain_info", "misconfig", "access", "cred", "share", "user", "password_policy", "generated_file", "vuln"]
+
+[[lane]]
+id = "smb-e4l"
+why = "enum4linux-ng anonymous RPC/SMB enumeration (users, shares, policy, OS)"
+tags = ["smb", "users"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+tool = "enum4linux-ng"
+cmd = ["enum4linux-ng", "-A", "-oJ", "{out}", "{host}"]
+ok_exit = [0, 1]
+timeout = 900
+artifact = "file:{out}"
+parser = "enum4linux_json"
+emits = ["domain_info", "misconfig", "user", "share", "password_policy"]
+
+[[lane]]
+id = "smb-vuln"
+why = "Checks for MS17-010, SMBGhost, ZeroLogon and PrintNightmare (checks only, no exploitation)"
+tags = ["smb", "vuln"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "smb" }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "smb", "{host}", "--port", "{port}", "-u", "", "-p", "", "-M", "ms17-010", "-M", "smbghost", "-M", "zerologon", "-M", "printnightmare"]
+timeout = 900
+parser = "netexec_smb"
+emits = ["ntlm_info", "domain_info", "misconfig", "access", "cred", "share", "user", "password_policy", "generated_file", "vuln"]
+
+[[lane]]
+id = "ldap-rootdse"
+why = "Anonymous rootDSE: naming contexts (the base DN), DNS host name, domain functional level"
+tags = ["ldap", "ad"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ldap" }, { attr = "tunnel", ne = "ssl" }, { attr = "port", not_in = [636, 3269] }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "ldapsearch"
+cmd = ["ldapsearch", "-x", "-o", "ldif-wrap=no", "-o", "nettimeout=10", "-H", "ldap://{host_url}:{port}", "-s", "base", "-b", "", "(objectClass=*)", "defaultNamingContext", "namingContexts", "dnsHostName", "domainFunctionality", "rootDomainNamingContext", "dsServiceName", "objectClass"]
+timeout = 60
+parser = "ldif_rootdse"
+emits = ["domain_info", "hostname", "resolution", "dc", "service"]
+
+[[lane]]
+id = "ldap-users-anon"
+why = "Anonymous subtree search for user entries under the server's base DN (simple bind, never -D/-w)"
+tags = ["ldap", "users"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ldap" }, { attr = "tunnel", ne = "ssl" }, { attr = "port", not_in = [636, 3269] }] }
+requires = [{ fact = "domain_info", attrs = [{ attr = "base_dn", exists = true }], bind = "di", for_each = true, max_bindings = 4 }]
+modes = ["loud", "stealth"]
+target = "host"
+tool = "ldapsearch"
+cmd = ["ldapsearch", "-x", "-LLL", "-o", "ldif-wrap=no", "-o", "nettimeout=10", "-z", "2000", "-H", "ldap://{host_url}:{port}", "-b", "{base_dn}", "(|(objectClass=person)(objectClass=posixAccount)(objectClass=user))", "uid", "sAMAccountName", "cn", "displayName", "mail", "userPrincipalName"]
+ok_exit = [0, 1, 4, 32, 50]
+timeout = 120
+parser = "ldif_users"
+emits = ["user", "domain_info", "access"]
+success_when = { emitted = ["user"] }
+
+[[lane]]
+id = "ldap-anon"
+why = "Anonymous AD LDAP users, groups and password policy with nxc (OpenLDAP is ldap-users-anon's)"
+tags = ["ldap", "ad", "users"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ldap" }, { attr = "tunnel", ne = "ssl" }, { attr = "port", not_in = [636, 3269] }] }
+dedup_on = "host"
+modes = ["loud"]
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "ldap", "{host}", "--port", "{port}", "-u", "", "-p", "", "--users", "--groups", "--pass-pol"]
+timeout = 300
+parser = "netexec_ldap"
+emits = ["domain_info", "access", "user", "password_policy"]
+
+# --- other services. nmap runs `-sT`: no root, and it can go through graftcp ---
+
+[[lane]]
+id = "ssh-audit-loud"
+why = "SSH algorithms, banner and known weaknesses (incl. the connection-rate test)"
+tags = ["ssh"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ssh" }] }
+modes = ["loud"]
+target = "host"
+tool = "ssh-audit"
+cmd = ["ssh-audit", "-j", "-n", "-t", "10", "-p", "{port}", "{host}"]
+ok_exit = [0, 1, 2, 3]
+timeout = 120
+parser = "ssh_audit_json"
+emits = ["service", "misconfig"]
+
+[[lane]]
+id = "ssh-audit-stealth"
+why = "SSH algorithms and banner without the connection-rate test"
+tags = ["ssh"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ssh" }] }
+modes = ["stealth"]
+target = "host"
+tool = "ssh-audit"
+cmd = ["ssh-audit", "-j", "-n", "-t", "10", "--skip-rate-test", "-p", "{port}", "{host}"]
+ok_exit = [0, 1, 2, 3]
+timeout = 120
+parser = "ssh_audit_json"
+emits = ["service", "misconfig"]
+
+[[lane]]
+id = "ssh-nse"
+why = "SSH auth methods (is password auth on?) and host keys"
+tags = ["ssh"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ssh" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "ssh-auth-methods,ssh-hostkey", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "ftp-anon"
+why = "Anonymous FTP login and system type (never the vsftpd backdoor trigger)"
+tags = ["ftp"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ftp" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "ftp-anon,ftp-syst", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "ftp-loot"
+why = "Mirror an anonymous FTP server into loot (read-only, 200 MiB quota)"
+tags = ["ftp", "loot"]
+when = { fact = "access", attrs = [{ attr = "level", eq = "anonymous" }] }
+requires = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", eq = "ftp" }], bind = "ftp" }]
+modes = ["loud"]
+target = "host"
+class = "fetch"
+tool = "wget"
+cmd = ["wget", "-r", "-l", "8", "-np", "-nH", "-Q", "200m", "--no-verbose", "--timeout=20", "--tries=1", "-P", "{loot_dir}", "ftp://anonymous:anonymous@{host_url}:{port}/"]
+ok_exit = [0, 8]
+timeout = 1800
+artifact = "dir:{loot_dir}"
+parser = "loot_scan"
+emits = ["loot", "cred", "user", "hostname", "host"]
+
+[[lane]]
+id = "nfs-exports"
+why = "NFS exports and their access lists through the portmapper"
+tags = ["nfs", "share"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["rpc", "nfs"] }, { attr = "proto", eq = "tcp" }] }
+dedup_on = "host"
+modes = ["loud", "stealth"]
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "nfs", "{host}", "--shares", "{rate}", "{jitter}"]
+timeout = 180
+parser = "netexec_nfs"
+emits = ["share", "misconfig"]
+
+[[lane]]
+id = "nfs-enum"
+why = "Enumerate the contents of NFS exports (listing only: pulling files needs a mount as root)"
+tags = ["nfs", "share"]
+when = { fact = "share", attrs = [{ attr = "proto", eq = "nfs" }] }
+dedup_on = "host"
+modes = ["loud"]
+target = "host"
+tool = "netexec"
+cmd = ["nxc", "nfs", "{host}", "--enum-shares"]
+timeout = 300
+parser = "netexec_nfs"
+emits = ["share", "misconfig"]
+
+[[lane]]
+id = "rsync-list"
+why = "Anonymous rsync module list"
+tags = ["rsync", "share"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "rsync" }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "rsync"
+cmd = ["rsync", "--list-only", "--contimeout=10", "--timeout=30", "rsync://{host_url}:{port}/"]
+ok_exit = [0, 5]
+timeout = 120
+parser = "rsync_list"
+emits = ["share"]
+
+[[lane]]
+id = "rsync-loot"
+why = "Pull a readable rsync module into loot (no symlinks, files ≤ 50 MiB, read-only)"
+tags = ["rsync", "loot"]
+when = { fact = "share", attrs = [{ attr = "proto", eq = "rsync" }] }
+requires = [{ fact = "service", same_subject = true, attrs = [{ attr = "canon", eq = "rsync" }], bind = "svc" }]
+modes = ["loud"]
+target = "host"
+class = "fetch"
+tool = "rsync"
+cmd = ["rsync", "-r", "--no-links", "--max-size=50m", "--contimeout=10", "--timeout=60", "rsync://{host_url}:{port}/{share}/", "{loot_dir}/"]
+ok_exit = [0, 23, 24]
+timeout = 1800
+artifact = "dir:{loot_dir}"
+parser = "loot_scan"
+emits = ["loot", "cred", "user", "hostname", "host"]
+
+[[lane]]
+id = "snmp-public"
+why = "SNMP v2c with the default community `public` (system subtree; never a community wordlist)"
+tags = ["snmp", "default-creds"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "snmp" }, { attr = "proto", eq = "udp" }] }
+modes = ["loud", "stealth"]
+target = "host"
+proto = "udp"
+tool = "snmpwalk"
+cmd = ["snmpwalk", "-v2c", "-c", "public", "-t", "3", "-r", "1", "-On", "{snmp_target}", "1.3.6.1.2.1.1"]
+ok_exit = [0, 1]
+timeout = 60
+parser = "snmp_walk"
+emits = ["cred", "misconfig", "hostname", "service", "network", "host", "user"]
+
+[[lane]]
+id = "snmp-private"
+why = "SNMP v2c with the default community `private` (loud only; never a community wordlist)"
+tags = ["snmp", "default-creds"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "snmp" }, { attr = "proto", eq = "udp" }] }
+modes = ["loud"]
+target = "host"
+proto = "udp"
+tool = "snmpwalk"
+cmd = ["snmpwalk", "-v2c", "-c", "private", "-t", "3", "-r", "1", "-On", "{snmp_target}", "1.3.6.1.2.1.1"]
+ok_exit = [0, 1]
+timeout = 60
+parser = "snmp_walk"
+emits = ["cred", "misconfig", "hostname", "service", "network", "host", "user"]
+
+[[lane]]
+id = "snmp-walk"
+why = "Full SNMP walk (mib-2 and enterprises: processes, interfaces, extend output) with a community that worked"
+tags = ["snmp"]
+when = { fact = "cred", attrs = [{ attr = "kind", eq = "community_string" }] }
+requires = [{ fact = "service", same_subject = true, attrs = [{ attr = "canon", eq = "snmp" }, { attr = "proto", eq = "udp" }], bind = "svc" }]
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+proto = "udp"
+tool = "snmpbulkwalk"
+cmd = ["snmpbulkwalk", "-v2c", "-c", "{community}", "-t", "3", "-r", "1", "-On", "{snmp_target}", ".1"]
+ok_exit = [0, 1]
+timeout = 600
+parser = "snmp_walk"
+emits = ["cred", "misconfig", "hostname", "service", "network", "host", "user"]
+
+[[lane]]
+id = "rdp-ntlm"
+why = "RDP NTLM identity (host, domain, build) and encryption/NLA settings"
+tags = ["rdp", "ad"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "rdp" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "rdp-ntlm-info,rdp-enum-encryption", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "winrm-ntlm"
+why = "WinRM NTLM identity from /wsman (a remote-management surface for wbird)"
+tags = ["winrm", "ad"]
+when = { fact = "service", attrs = [{ port_in = [5985, 5986] }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "{jitter}", "-p", "{port}", "--script", "http-ntlm-info", "--script-args", "http-ntlm-info.root=/wsman", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "vnc-info"
+why = "VNC protocol version and security types (no auth?)"
+tags = ["vnc"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "vnc" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "vnc-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "vnc-bypass"
+why = "RealVNC authentication-bypass check"
+tags = ["vnc", "vuln"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "vnc" }] }
+modes = ["loud"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p", "{port}", "--script", "realvnc-auth-bypass", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "x11-check"
+why = "Open X11 server (can anyone connect?)"
+tags = ["x11"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "x11" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "x11-access", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "telnet-info"
+why = "Telnet encryption support and NTLM identity"
+tags = ["telnet"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "telnet" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "telnet-encryption,telnet-ntlm-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "smtp-caps"
+why = "SMTP commands (are VRFY/EXPN possible? guessing users is wbird's) and NTLM identity"
+tags = ["smtp"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["smtp", "submission", "smtps"] }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "smtp-commands,smtp-ntlm-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "smtp-relay"
+why = "Open-relay check (RCPT tests; no mail is sent)"
+tags = ["smtp"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["smtp", "submission"] }] }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p", "{port}", "--script", "smtp-open-relay", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "mail-caps"
+why = "IMAP/POP3 capabilities and NTLM identity"
+tags = ["mail"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["imap", "imaps", "pop3", "pop3s"] }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "imap-capabilities,imap-ntlm-info,pop3-capabilities,pop3-ntlm-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "mssql-info"
+why = "MS SQL instance, version and NTLM identity"
+tags = ["mssql", "db"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ms-sql-s" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "ms-sql-info,ms-sql-ntlm-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "mysql-info"
+why = "MySQL/MariaDB version and capabilities"
+tags = ["mysql", "db"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "mysql" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "mysql-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "db-empty-pass"
+why = "MySQL root/anonymous and MS SQL sa with an empty password (default-creds policy: loud, never on DCs)"
+tags = ["db", "default-creds"]
+# 2 attempts per service at most: mysql root and anonymous; mssql sa.
+when = { fact = "service", attrs = [{ attr = "canon", in = ["mysql", "ms-sql-s"] }] }
+absent = [{ fact = "dc", same_subject = true }]
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p", "{port}", "--script", "mysql-empty-password,ms-sql-empty-password", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "redis-info"
+why = "Unauthenticated Redis INFO (read-only: never SET/CONFIG/FLUSH)"
+tags = ["redis", "db"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "redis" }] }
+modes = ["loud", "stealth"]
+target = "host"
+tool = "redis-cli"
+cmd = ["redis-cli", "-h", "{host}", "-p", "{port}", "--no-auth-warning", "INFO", "server"]
+timeout = 60
+parser = "redis_info"
+emits = ["access", "service"]
+
+[[lane]]
+id = "redis-keys"
+why = "List up to 200 Redis keys with one SCAN (read-only: never KEYS, CONFIG or a write)"
+tags = ["redis", "db", "loot"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "redis" }] }
+requires = [{ fact = "access", same_identity = true, attrs = [{ attr = "level", eq = "anonymous" }], bind = "anon" }]
+modes = ["loud"]
+target = "host"
+tool = "redis-cli"
+cmd = ["redis-cli", "-h", "{host}", "-p", "{port}", "--no-auth-warning", "--json", "SCAN", "0", "COUNT", "200"]
+timeout = 60
+parser = "redis_scan"
+emits = ["access", "url"]
+
+[[lane]]
+id = "redis-key-type"
+why = "TYPE of one listed Redis key, so the read uses that type's read-only command"
+tags = ["redis", "db", "loot"]
+when = { fact = "url", attrs = [{ attr = "url", matches = '^redis://[^?]+$' }] }
+modes = ["loud"]
+target = "host"
+tool = "redis-cli"
+cmd = ["redis-cli", "-h", "{host}", "-p", "{port}", "--no-auth-warning", "--json", "TYPE", "{redis_key}"]
+timeout = 30
+parser = "redis_type"
+emits = ["url"]
+
+[[lane]]
+id = "redis-key-read"
+why = "Read one Redis value (GETRANGE, HGETALL, LRANGE, SMEMBERS or ZRANGE, capped) into loot"
+tags = ["redis", "db", "loot"]
+when = { fact = "url", attrs = [{ attr = "url", matches = '^redis://[^?]+\?type=(string|hash|list|set|zset)$' }] }
+modes = ["loud"]
+target = "host"
+tool = "redis-cli"
+cmd = ["redis-cli", "-h", "{host}", "-p", "{port}", "--no-auth-warning", "--json", "{redis_read}"]
+timeout = 60
+parser = "redis_value"
+emits = ["loot", "cred", "host", "hostname", "user"]
+
+[[lane]]
+id = "mongodb-info"
+why = "MongoDB build info and database list without auth"
+tags = ["mongodb", "db"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "mongodb" }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "mongodb-info,mongodb-databases", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "db-misc-info"
+why = "Memcached stats, CouchDB databases, Cassandra and Oracle TNS versions"
+tags = ["db"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["memcached", "memcache", "couchdb", "cassandra", "oracle-tns"] }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "memcached-info,couchdb-databases,cassandra-info,oracle-tns-version", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "rmi-dump"
+why = "Java RMI registry contents"
+tags = ["java"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["rmiregistry", "java-rmi"] }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "rmi-dumpregistry", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "ajp-methods"
+why = "AJP connector methods (risky PUT/DELETE?)"
+tags = ["java", "web"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ajp13" }] }
+modes = ["loud"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p", "{port}", "--script", "ajp-methods", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "docker-api"
+why = "Docker API version without auth (anonymous access when it answers)"
+tags = ["docker"]
+when = { fact = "service", attrs = [{ any = [{ attr = "canon", eq = "docker" }, { port_in = [2375, 2376] }] }] }
+modes = ["loud", "stealth"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "{jitter}", "-p", "{port}", "--script", "docker-version", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "ipmi-version"
+why = "IPMI version and cipher-zero check (the RAKP hash grab is wbird's)"
+tags = ["ipmi", "udp"]
+when = { fact = "service", attrs = [{ attr = "proto", eq = "udp" }, { port_in = [623] }] }
+modes = ["loud"]
+target = "host"
+needs_root = true
+proto = "udp"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sU", "{ip_family}", "{timing}", "-p", "{port}", "--script", "ipmi-version,ipmi-cipher-zero", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "ntp-info"
+why = "NTP server variables and clock (Kerberos work needs the skew)"
+tags = ["ntp", "udp"]
+when = { fact = "service", attrs = [{ attr = "canon", eq = "ntp" }, { attr = "proto", eq = "udp" }] }
+modes = ["loud", "stealth"]
+target = "host"
+needs_root = true
+proto = "udp"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sU", "{ip_family}", "{timing}", "{jitter}", "-p", "{port}", "--script", "ntp-info", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "http-proxy"
+why = "Open HTTP proxy check (scanning through it is out of v1)"
+tags = ["web", "proxy"]
+when = { fact = "service", attrs = [{ attr = "canon", in = ["http-proxy", "squid-http", "squid"] }] }
+modes = ["loud"]
+target = "host"
+class = "nmap"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "-p", "{port}", "--script", "http-open-proxy", "-oX", "{out}", "{host}"]
+timeout = 300
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+# --- loot analysis (no target traffic) and the LLM fallback ---
+
+[[lane]]
+id = "loot-secrets"
+why = "Secrets in downloaded loot (keys, passwords, tokens), unverified: nothing is ever tried"
+tags = ["loot", "secrets"]
+when = { fact = "loot" }
+batch = { max = 512, window_ms = 5000, group_by = "lane_dir" }
+modes = ["loud", "stealth"]
+target = "none"
+tool = "trufflehog"
+cmd = ["trufflehog", "filesystem", "{loot_dir}", "--json", "--no-verification", "--no-update"]
+timeout = 900
+parser = "trufflehog_json"
+emits = ["cred"]
+
+[[lane]]
+id = "loot-metadata"
+why = "Author and user names in downloaded documents and images"
+tags = ["loot", "users"]
+when = { fact = "loot", attrs = [{ attr = "kind", in = ["document", "image"] }] }
+batch = { max = 512, window_ms = 5000, group_by = "lane_dir" }
+modes = ["loud", "stealth"]
+target = "none"
+tool = "exiftool"
+cmd = ["exiftool", "-j", "-q", "-@", "{list}"]
+ok_exit = [0, 1]
+timeout = 300
+parser = "exiftool_json"
+emits = ["user"]
+
+[[lane]]
+id = "llm-suggest"
+why = "Ask the configured LLM what to run against a service no lane matched (each suggestion is an approval)"
+tags = ["llm"]
+when = { fact = "unmatched" }
+modes = ["loud"]
+target = "none"
+egress = "llm"
+internal = true

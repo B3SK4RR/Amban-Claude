@@ -1,0 +1,27 @@
+tech http://10.10.10.8:80|wordpress conf=Observed depth=1
+  {"name":"wordpress","version":"5.8.1","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: WordPress 5.8.1
+vuln 10.10.10.8|80|http://10.10.10.8:80|wpscan|wpvulndb:cc23344a-5c91-414a-91e3-c46db614da8d conf=Derived depth=1
+  {"cves":[],"epss":null,"ip":"10.10.10.8","kev":false,"poc":false,"port":80,"reference":"wpvulndb:cc23344a-5c91-414a-91e3-c46db614da8d","severity":"unknown","source":"wpscan","template":null,"title":"WP < 5.8.2 - Expired DST Root CA X3 Certificate","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: WordPress core: WP < 5.8.2 - Expired DST Root CA X3 Certificate
+vuln 10.10.10.8|80|http://10.10.10.8:80|wpscan|wpvulndb:7f768bcf-ed33-4b22-b432-d1e7f95c1317 conf=Derived depth=1
+  {"cves":["CVE-2022-21661"],"epss":null,"ip":"10.10.10.8","kev":false,"poc":false,"port":80,"reference":"wpvulndb:7f768bcf-ed33-4b22-b432-d1e7f95c1317","severity":"high","source":"wpscan","template":null,"title":"WordPress < 5.8.3 - SQL Injection via WP_Query","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: WordPress core: WordPress < 5.8.3 - SQL Injection via WP_Query
+tech http://10.10.10.8:80|wp-theme-twentytwentyone conf=Observed depth=1
+  {"name":"wp-theme-twentytwentyone","version":"1.4","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: theme 1.4
+tech http://10.10.10.8:80|wp-plugin-akismet conf=Observed depth=1
+  {"name":"wp-plugin-akismet","version":"4.1.9","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: plugins 4.1.9
+tech http://10.10.10.8:80|wp-plugin-wp-file-manager conf=Observed depth=1
+  {"name":"wp-plugin-wp-file-manager","version":"6.0","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: plugins 6.0
+vuln 10.10.10.8|80|http://10.10.10.8:80|wpscan|wpvulndb:e528ae38-72f0-49ff-9878-922eff59ace9 conf=Derived depth=1
+  {"cves":["CVE-2020-25213"],"epss":null,"ip":"10.10.10.8","kev":false,"poc":false,"port":80,"reference":"wpvulndb:e528ae38-72f0-49ff-9878-922eff59ace9","severity":"critical","source":"wpscan","template":null,"title":"File Manager 6.0-6.9 - Unauthenticated Arbitrary File Upload leading to RCE","web_root":"http://10.10.10.8:80"}
+  ev: wpscan http://10.10.10.8:80: plugins wp-file-manager: File Manager 6.0-6.9 - Unauthenticated Arbitrary File Upload leading to RCE
+user |admin conf=Observed depth=2
+  {"display_name":null,"domain":null,"principal":"admin","sources":["wpscan"]}
+  ev: wpscan http://10.10.10.8:80: user admin
+user |editor-jane conf=Observed depth=2
+  {"display_name":null,"domain":null,"principal":"editor-jane","sources":["wpscan"]}
+  ev: wpscan http://10.10.10.8:80: user editor-jane

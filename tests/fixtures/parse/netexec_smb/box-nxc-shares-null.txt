@@ -1,0 +1,9 @@
+SMB                      10.129.100.177  445    IRONCLAD         [*] Unix - Samba (name:IRONCLAD) (domain:IRONCLAD) (signing:True) (SMBv1:None) (Null Auth:True)
+SMB                      10.129.100.177  445    IRONCLAD         [+] IRONCLAD\: 
+SMB                      10.129.100.177  445    IRONCLAD         [*] Enumerated shares
+SMB                      10.129.100.177  445    IRONCLAD         Share           Permissions     Remark
+SMB                      10.129.100.177  445    IRONCLAD         -----           -----------     ------
+SMB                      10.129.100.177  445    IRONCLAD         HP-Frontdesk    WRITE           Frontdesk printer
+SMB                      10.129.100.177  445    IRONCLAD         projects                        Ironway Group Project Files
+SMB                      10.129.100.177  445    IRONCLAD         transfer                        Staff file transfer
+SMB                      10.129.100.177  445    IRONCLAD         IPC$                            IPC Service (Ironway Group Document Services)

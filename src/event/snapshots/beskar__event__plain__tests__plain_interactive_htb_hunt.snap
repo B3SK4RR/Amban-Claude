@@ -1,0 +1,63 @@
+---
+source: src/event/plain.rs
+expression: buf.text()
+---
+
+  ◆ locking onto 10.129.100.177. no cap, we ride at dawn.
+  › engagement #7 · loud profile: speed over subtlety.
+  › scope: 10.129.100.177/32
+  · hands off: 10.10.14.200, 10.10.14.0/23
+  · type any time: a <id> approve · d <id> decline · N approve all noisy · r reload scope · f finish · q quit
+  ┃   ● host: 10.129.100.177  ip:10.129.100.177
+
+  ┣━ 22/tcp  ssh  OpenSSH 9.6p1  ip:10.129.100.177
+
+  ┣━ 445/tcp  smb  Samba smbd 4  ip:10.129.100.177
+  ┃   [#12] › firing smb-share-ls → ip:10.129.100.177
+  ┃   [#13] › firing ssh-audit → 10.129.100.177:22
+  ┃   [#12] ◆ smb-share-ls — BOUNTY SPOTTED. W. [medium]
+  ┃   [#12] ◆ ↳ Public: READ
+  ┃   [#12] ◆ ↳ print$: READ
+  ┃   [#12] ◆ ↳ Users: READ
+  ┃   [#12] · ↳ +1 more in the dossier
+  ┃   [#13] ○ ssh-audit — empty. skill issue (theirs). (7s)
+  ┃   ◌ vhost: box.htb  name:box.htb  [pending approval]
+  ┃   ➜ scope: fact #4 pending approval → in scope (observed_on:10.129.100.177)
+  › /etc/hosts: +1 −0
+  ┃   ✚ 10.129.100.177  box.htb
+  ┃   ○ url: https://cdn.jsdelivr.net/npm/x.js  name:cdn.jsdelivr.net  [third party]
+  ┃   ● tech: ]52;c;ZXZpbA==nginx [2Jowned  ip:10.129.100.177
+  ┃   ◌ #3 cdn.jsdelivr.net [third party]
+  ┃     why: script src on https://box.htb/
+  ┃     a 3 approve · d 3 decline
+  ┃   ◌ #4 nuclei-web on https://box.htb/ [noisy]
+  ┃     why: noisy lane under --confirm-noisy
+  ┃     nuclei -u https://box.htb/ -H 'User-Agent: beskar'
+  ┃     a 4 approve · d 4 decline · N approves every noisy one
+  ┃   [#14] ⏸ nuclei-web parked: waiting for approval (risk_noisy)
+  ┃   ☠ #5 llm suggestion for 8080/http MANUAL GATE. this one's spicy.
+  ┃     why: banner: Jetty 9.4.z
+  ┃     curl -s 'http://10.129.100.177:8080/$(id)' 'it'\''s'
+  ┃     a 5 approve · d 5 decline
+  ┃   ➜ #4 approved
+  ┃   [#14] › firing nuclei-web → https://box.htb/
+  ┃   [#14] ● nuclei-web — intel (1m 4s)
+  ┃   · #5 declined. you passed.
+  ┃   [#15] ➜ smb-spider — ready for wbird: password (12s)
+  ┃   ➜ hand to wbird: 10.129.100.177:445 (password)
+  ┃   [#16] ↺ vhost-fuzz already ran for this fingerprint
+  ┃   [#17] ✗ searchsploit — failed: exit 2: bad args
+  ┃   [#18] ✗ lane #18 — tool unavailable: nxc: install failed
+  ┃   [#19] ↺ lane #19 — cancelled (operator)
+  ⚠ cap reached: hostname. 3 held for approval.
+  ⚠ quiet: nothing left to run. 1 approval(s) pending: #3.
+  · a <id> approve · d <id> decline · N approve all noisy · r reload scope · f finish · q quit
+  ➜ update available: 0.4.0 → 0.5.0. run: beskar update
+
+  ══════════════════════════════════════════════════════════════════
+  SUMMARY ran 6 · bounties 1 · intel 1 · empty 1 · remembered/skipped 1 · passed 1 · failed 2 · waiting 1
+  ◆ smb-share-ls ip:10.129.100.177 [medium]  Public: READ
+  ⚠ WAITING FOR APPROVAL: 1 pending. continue: beskar --resume 7
+  › dossier: /root/.local/share/beskar/loot/7/report.md
+  › wbird: /root/.local/share/beskar/loot/7/wbird.json
+  target logged. it'll remember this next time.

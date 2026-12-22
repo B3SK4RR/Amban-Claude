@@ -1,0 +1,28 @@
+---
+source: src/tui/view/tests.rs
+expression: grid(&buf)
+---
+ | BESKAR | 10.129.100.177   LOUD   |6  *1  ?2  x1  +5                    04:12
+________________________________________________________________________________
++- LANES ----------------------------------------------------------- 10 of 21 -+
+||* loot-secrets     IT/deploy.ps1                              READY  > wbird |
+| ? smb-e4l          IRONCLAD               - fix #13                          |
+| ? tcp-sweep-loud   10.129.100.180         - scope #12                        |
+| x web-screenshot   ironclad.htb:8080   0:04 chromium exit 1: no display      |
+| - dns-records      ironclad.htb        0:02                                  |
+| / searchsploit     Samba smbd 4        0:03                                  |
+| = web-probe        ironclad.htb:8080   0:05                                  |
+| + loot-metadata    Public . 6 docs     0:12                                  |
+||: smb-spider       //IRONCLAD/Public   1:47 -------------------------- 14/23 |
+| = web-content-loud ironclad.htb:8080   2:31 ----------------------- 1.2k/30k |
++------------------------------------------------------------------------------+
++- FINDINGS 11 -------------------------------------------------------- < all -+
+| CRIT * loot-secrets    credential svc_backup : S3cr~ (12) > hand to wbird    |
+| LOW    loot-metadata   authors j.morrison, a.chen . naming first.last        |
+| HIGH   smb-anon-null   READ via null session . 23 files                      |
+| MED    web-probe       Apache Tomcat 9.0.65 . /manager/html answers 401      |
++------------------------------------------------------------------------------+
+  ? 2  #12 SCOPE 10.129.100.180 . intranet.ironclad.htb
+                 named in Public/IT/hosts.bak . no    a  approve   d  decline
+
+ ^v move   < detail   tab pane   a ok   d no   ? help   q quit

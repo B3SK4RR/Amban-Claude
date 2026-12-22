@@ -1,0 +1,9 @@
+NFS                      10.0.0.7        2049   10.0.0.7         [*] Supported NFS versions: (3, 4) (root escape:True)
+NFS                      10.0.0.7        2049   10.0.0.7         [*] Enumerating NFS Shares
+NFS                      10.0.0.7        2049   10.0.0.7         UID        Perms    Storage Usage    Share                          Access List    
+NFS                      10.0.0.7        2049   10.0.0.7         ---        -----    -------------    -----                          -----------    
+NFS                      10.0.0.7        2049   10.0.0.7         0          r--      9.8GB/49.0GB     /srv/nfs/public                *              
+NFS                      10.0.0.7        2049   10.0.0.7         1000       rw-      9.8GB/49.0GB     /srv/nfs/home                  10.0.0.0/24    
+NFS                      10.0.0.7        2049   10.0.0.7         -          ---      -                /srv/nfs/../../etc             *              
+NFS                      10.0.0.7        2049   10.0.0.7         [*] Enumerating NFS Shares Directories
+NFS                      10.0.0.7        2049   10.0.0.7         [+] /srv/nfs/public

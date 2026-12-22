@@ -1,0 +1,36 @@
+port 172.30.77.10|53|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":53,"proto":"tcp","state":"open"}
+  ev: nmap 53/tcp open
+port 172.30.77.10|80|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":80,"proto":"tcp","state":"open"}
+  ev: nmap 80/tcp open
+hostname www.forge.lab conf=Observed depth=2
+  {"fqdn":"www.forge.lab","via":["cert_san","cert_cn","redirect"]}
+  ev: nmap http-title 172.30.77.10:80: redirects to http://www.forge.lab/
+port 172.30.77.10|443|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":443,"proto":"tcp","state":"open"}
+  ev: nmap 443/tcp open
+hostname forge.lab conf=Observed depth=2
+  {"fqdn":"forge.lab","via":["cert_san"]}
+  ev: nmap ssl-cert 172.30.77.10:443: forge.lab in the certificate
+hostname gw.forge.lab conf=Observed depth=2
+  {"fqdn":"gw.forge.lab","via":["cert_san"]}
+  ev: nmap ssl-cert 172.30.77.10:443: gw.forge.lab in the certificate
+hostname intranet.forge.lab conf=Observed depth=2
+  {"fqdn":"intranet.forge.lab","via":["cert_san"]}
+  ev: nmap ssl-cert 172.30.77.10:443: intranet.forge.lab in the certificate
+port 172.30.77.10|41337|tcp conf=Observed depth=1
+  {"ip":"172.30.77.10","port":41337,"proto":"tcp","state":"open"}
+  ev: nmap 41337/tcp open
+service 172.30.77.10|53|tcp conf=Observed depth=1
+  {"canon":"dns","cpe":["cpe:/a:isc:bind:9.20.30"],"extra":"","fingerprint":"dns|isc bind|9.20.30|","ip":"172.30.77.10","name":"domain","port":53,"product":"ISC BIND","proto":"tcp","scripts":{"dns-nsid":"bind.version: \n    9.20.30"},"tunnel":"","version":"9.20.30"}
+  ev: nmap 53/tcp domain ISC BIND 9.20.30 
+service 172.30.77.10|80|tcp conf=Observed depth=1
+  {"canon":"http","cpe":["cpe:/a:igor_sysoev:nginx:1.30.9"],"extra":"","fingerprint":"http|nginx|1.30.9|","ip":"172.30.77.10","name":"http","port":80,"product":"nginx","proto":"tcp","scripts":{"http-title":"Did not follow redirect to http://www.forge.lab/"},"tunnel":"","version":"1.30.9"}
+  ev: nmap 80/tcp http nginx 1.30.9 
+service 172.30.77.10|443|tcp conf=Observed depth=1
+  {"canon":"https","cpe":["cpe:/a:igor_sysoev:nginx:1.30.9"],"extra":"","fingerprint":"https|nginx|1.30.9|ssl","ip":"172.30.77.10","name":"http","port":443,"product":"nginx","proto":"tcp","scripts":{"http-title":"Did not follow redirect to https://www.forge.lab/","ssl-cert":"Subject: commonName=www.forge.lab/organizationName=Forge Industries Group/countryName=DK\nSubject Alternative Name: DNS:www.forge.lab, DNS:forge.lab, DNS:gw.forge.lab, DNS:intranet.forge.lab\nNot valid before: 2026-12-19T21:40:34\nNot valid after:  2029-03-23T21:40:34","ssl-date":"TLS randomness does not represent time","tls-alpn":"http/1.1\n  http/1.0\n  http/0.9"},"tunnel":"ssl","version":"1.30.9"}
+  ev: nmap 443/tcp http nginx 1.30.9 
+service 172.30.77.10|41337|tcp conf=Observed depth=1
+  {"canon":"http","cpe":["cpe:/a:igor_sysoev:nginx:1.30.9"],"extra":"","fingerprint":"http|nginx|1.30.9|","ip":"172.30.77.10","name":"http","port":41337,"product":"nginx","proto":"tcp","scripts":{"http-title":"Site doesn't have a title (application/json)."},"tunnel":"","version":"1.30.9"}
+  ev: nmap 41337/tcp http nginx 1.30.9 

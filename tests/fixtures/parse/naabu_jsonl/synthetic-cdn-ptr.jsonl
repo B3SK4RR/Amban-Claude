@@ -1,0 +1,8 @@
+{"host":"gw.forge.lab","ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":22,"protocol":"tcp","tls":false}
+{"ip":"203.0.113.7","cdn":true,"cdn-name":"cloudflare","timestamp":"2026-12-20T04:00:33.230751502Z","port":443,"protocol":"tcp","tls":true}
+{"ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":161,"protocol":"udp","tls":false}
+{"ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":8080,"protocol":"tcp","tls":false,"state":"closed"}
+{"ip":"172.30.77.10","port":{"Port":8443,"Protocol":0,"TLS":true},"timestamp":"2026-12-20T04:00:33.230751502Z"}
+naabu banner line that is not JSON
+{"ip":"not-an-ip","port":1,"protocol":"tcp"}
+{"ip":"172.30.77.10","port":0,"protocol":"tcp"}

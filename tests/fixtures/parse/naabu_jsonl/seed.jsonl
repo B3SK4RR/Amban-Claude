@@ -1,0 +1,4 @@
+{"ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":53,"protocol":"tcp","tls":false,"mac_address":"c2:1a:0b:76:8c:2b"}
+{"ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":80,"protocol":"tcp","tls":false,"mac_address":"c2:1a:0b:76:8c:2b"}
+{"ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":443,"protocol":"tcp","tls":false,"mac_address":"c2:1a:0b:76:8c:2b"}
+{"ip":"172.30.77.10","timestamp":"2026-12-20T04:00:33.230751502Z","port":41337,"protocol":"tcp","tls":false,"mac_address":"c2:1a:0b:76:8c:2b"}

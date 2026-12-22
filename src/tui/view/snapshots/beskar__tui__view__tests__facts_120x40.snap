@@ -1,0 +1,205 @@
+---
+source: src/tui/view/tests.rs
+expression: "matrix(view, size)"
+---
+=== truecolor · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                                                            04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ FACTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 facts ━┓
+┃▌▾ 10.129.100.177  14 facts                                                                                           ┃
+┃ ├─ ▾ host  1                                                                                                         ┃
+┃ │  └─ 10.129.100.177                                                                                                 ┃
+┃ ├─ ▾ port  4                                                                                                         ┃
+┃ │  ├─ 10.129.100.177:22/tcp open                                                                                     ┃
+┃ │  ├─ 10.129.100.177:139/tcp open                                                                                    ┃
+┃ │  ├─ 10.129.100.177:445/tcp open                                                                                    ┃
+┃ │  └─ 10.129.100.177:8080/tcp open                                                                                   ┃
+┃ ├─ ▾ service  4                                                                                                      ┃
+┃ │  ├─ 10.129.100.177:22/tcp ssh OpenSSH 9.6p1                                                                        ┃
+┃ │  ├─ 10.129.100.177:139/tcp netbios-ssn Samba smbd 4                                                                ┃
+┃ │  ├─ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4                                                               ┃
+┃ │  └─ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65                                                              ┃
+┃ ├─ ▾ ntlm_info  1                                                                                                    ┃
+┃ │  └─ NTLM ironclad.htb ironclad.htb on 10.129.100.177                                                               ┃
+┃ ├─ ▾ share  3                                                                                                        ┃
+┃ │  ├─ \\10.129.100.177\public (read)                                                                                 ┃
+┃ │  ├─ \\10.129.100.177\ipc$ (read)                                                                                   ┃
+┃ │  └─ \\10.129.100.177\development (none)                                                                            ┃
+┃ └─ ▾ cred  1                                                                                                         ┃
+┃    └─ Password for svc_backup on 10.129.100.177  ◆ → wbird                                                           ┃
+┃ ▾ 10.129.100.180  pending scope                                                                                      ┃
+┃ └─ ▾ host  1                                                                                                         ┃
+┃    └─ 10.129.100.180                                                                                                 ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B............................................................BBBBB
+ 2: ..BBBBBBB
+ 3: ....BBBBBBBBBBBBBB
+23: ...................................................BBBBBBBBB
+24: ....BBBBBBBBBBBBBB
+39: ..BBB........BB........B........B
+=== 256 · 120×40 · t=252000ms
+(same as truecolor)
+=== 16 · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ⣾6  ◆1  ?2  ✗1  ✓5                                                            04:12
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+┏━ FACTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 facts ━┓
+┃▌▾ 10.129.100.177  14 facts                                                                                           ┃
+┃ ├─ ▾ host  1                                                                                                         ┃
+┃ │  └─ 10.129.100.177                                                                                                 ┃
+┃ ├─ ▾ port  4                                                                                                         ┃
+┃ │  ├─ 10.129.100.177:22/tcp open                                                                                     ┃
+┃ │  ├─ 10.129.100.177:139/tcp open                                                                                    ┃
+┃ │  ├─ 10.129.100.177:445/tcp open                                                                                    ┃
+┃ │  └─ 10.129.100.177:8080/tcp open                                                                                   ┃
+┃ ├─ ▾ service  4                                                                                                      ┃
+┃ │  ├─ 10.129.100.177:22/tcp ssh OpenSSH 9.6p1                                                                        ┃
+┃ │  ├─ 10.129.100.177:139/tcp netbios-ssn Samba smbd 4                                                                ┃
+┃ │  ├─ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4                                                               ┃
+┃ │  └─ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65                                                              ┃
+┃ ├─ ▾ ntlm_info  1                                                                                                    ┃
+┃ │  └─ NTLM ironclad.htb ironclad.htb on 10.129.100.177                                                               ┃
+┃ ├─ ▾ share  3                                                                                                        ┃
+┃ │  ├─ \\10.129.100.177\public (read)                                                                                 ┃
+┃ │  ├─ \\10.129.100.177\ipc$ (read)                                                                                   ┃
+┃ │  └─ \\10.129.100.177\development (none)                                                                            ┃
+┃ └─ ▾ cred  1                                                                                                         ┃
+┃    └─ Password for svc_backup on 10.129.100.177  ◆ → wbird                                                           ┃
+┃ ▾ 10.129.100.180  pending scope                                                                                      ┃
+┃ └─ ▾ host  1                                                                                                         ┃
+┃    └─ 10.129.100.180                                                                                                 ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B..BB...B..BB...B............................................................BBBBB
+ 2: ..BBBBBBB
+ 3: .BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+23: ........BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..BBBBBBBBB
+24: ....BBBBBBBBBBBBBB
+39: ..BBB........BB........B........B
+=== none · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                                                            04:12
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┏━ FACTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 facts ━┓
+┃▌▾ 10.129.100.177  14 facts                                                                                           ┃
+┃ ├─ ▾ host  1                                                                                                         ┃
+┃ │  └─ 10.129.100.177                                                                                                 ┃
+┃ ├─ ▾ port  4                                                                                                         ┃
+┃ │  ├─ 10.129.100.177:22/tcp open                                                                                     ┃
+┃ │  ├─ 10.129.100.177:139/tcp open                                                                                    ┃
+┃ │  ├─ 10.129.100.177:445/tcp open                                                                                    ┃
+┃ │  └─ 10.129.100.177:8080/tcp open                                                                                   ┃
+┃ ├─ ▾ service  4                                                                                                      ┃
+┃ │  ├─ 10.129.100.177:22/tcp ssh OpenSSH 9.6p1                                                                        ┃
+┃ │  ├─ 10.129.100.177:139/tcp netbios-ssn Samba smbd 4                                                                ┃
+┃ │  ├─ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4                                                               ┃
+┃ │  └─ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65                                                              ┃
+┃ ├─ ▾ ntlm_info  1                                                                                                    ┃
+┃ │  └─ NTLM ironclad.htb ironclad.htb on 10.129.100.177                                                               ┃
+┃ ├─ ▾ share  3                                                                                                        ┃
+┃ │  ├─ \\10.129.100.177\public (read)                                                                                 ┃
+┃ │  ├─ \\10.129.100.177\ipc$ (read)                                                                                   ┃
+┃ │  └─ \\10.129.100.177\development (none)                                                                            ┃
+┃ └─ ▾ cred  1                                                                                                         ┃
+┃    └─ Password for svc_backup on 10.129.100.177  ◆ → wbird                                                           ┃
+┃ ▾ 10.129.100.180  pending scope                                                                                      ┃
+┃ └─ ▾ host  1                                                                                                         ┃
+┃    └─ 10.129.100.180                                                                                                 ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ? help   q quit
+
+ 0: ..rrrrrrrr..BBBBBBBBBBBBBB..rrrrrr...B..BB...B..BB..BB............................................................BBBBB
+ 2: ..BBBBBBB
+ 3: .RRRrrrrrrrrrrrrrrRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+ 4: .......BBBB
+ 6: .......BBBB
+11: .......BBBBBBB
+16: .......BBBBBBBBB
+18: .......BBBBB
+22: .......BBBB
+23: ........BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..BBBBBBBBB
+24: ....BBBBBBBBBBBBBB
+25: .......BBBB
+39: ..BBB........BB........B........B
+=== calm · 120×40 · t=252000ms
+ ▐ BESKAR ▌ 10.129.100.177   LOUD   ▸6  ◆1  ?2  ✗1  ✓5                                                            04:12
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┏━ FACTS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15 facts ━┓
+┃▌▾ 10.129.100.177  14 facts                                                                                           ┃
+┃ ├─ ▾ host  1                                                                                                         ┃
+┃ │  └─ 10.129.100.177                                                                                                 ┃
+┃ ├─ ▾ port  4                                                                                                         ┃
+┃ │  ├─ 10.129.100.177:22/tcp open                                                                                     ┃
+┃ │  ├─ 10.129.100.177:139/tcp open                                                                                    ┃
+┃ │  ├─ 10.129.100.177:445/tcp open                                                                                    ┃
+┃ │  └─ 10.129.100.177:8080/tcp open                                                                                   ┃
+┃ ├─ ▾ service  4                                                                                                      ┃
+┃ │  ├─ 10.129.100.177:22/tcp ssh OpenSSH 9.6p1                                                                        ┃
+┃ │  ├─ 10.129.100.177:139/tcp netbios-ssn Samba smbd 4                                                                ┃
+┃ │  ├─ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4                                                               ┃
+┃ │  └─ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65                                                              ┃
+┃ ├─ ▾ ntlm_info  1                                                                                                    ┃
+┃ │  └─ NTLM ironclad.htb ironclad.htb on 10.129.100.177                                                               ┃
+┃ ├─ ▾ share  3                                                                                                        ┃
+┃ │  ├─ \\10.129.100.177\public (read)                                                                                 ┃
+┃ │  ├─ \\10.129.100.177\ipc$ (read)                                                                                   ┃
+┃ │  └─ \\10.129.100.177\development (none)                                                                            ┃
+┃ └─ ▾ cred  1                                                                                                         ┃
+┃    └─ Password for svc_backup on 10.129.100.177  ◆ → wbird                                                           ┃
+┃ ▾ 10.129.100.180  pending scope                                                                                      ┃
+┃ └─ ▾ host  1                                                                                                         ┃
+┃    └─ 10.129.100.180                                                                                                 ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+  esc back   ↑↓ move   ? help   q quit
+
+ 0: ..BBBBBBBB..BBBBBBBBBBBBBB..BBBBBB...B...B...B...B...B............................................................BBBBB
+ 2: ..BBBBBBB
+ 3: ....BBBBBBBBBBBBBB
+23: ...................................................BBBBBBBBB
+24: ....BBBBBBBBBBBBBB
+39: ..BBB........BB........B........B

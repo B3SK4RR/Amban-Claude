@@ -1,0 +1,6 @@
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|searchsploit|EDB-42033 conf=Derived depth=2
+  {"cves":["CVE-2017-8917"],"epss":null,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"EDB-42033","severity":"unknown","source":"searchsploit","template":null,"title":"Joomla! 3.7.0 - 'com_fields' SQL Injection (SQLi)","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: searchsploit EDB-42033: Joomla! 3.7.0 - 'com_fields' SQL Injection (SQLi)
+vuln 172.30.77.70|80|http://legacy.anvilworks.lab:80|searchsploit|EDB-43488 conf=Derived depth=2
+  {"cves":["CVE-2018-5263"],"epss":null,"ip":"172.30.77.70","kev":false,"poc":true,"port":80,"reference":"EDB-43488","severity":"unknown","source":"searchsploit","template":null,"title":"Joomla! Component Easydiscuss < 4.0.21 - Cross-Site Scripting (XSS)","web_root":"http://legacy.anvilworks.lab:80"}
+  ev: searchsploit EDB-43488: Joomla! Component Easydiscuss < 4.0.21 - Cross-Site Scripting (XSS)
