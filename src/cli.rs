@@ -81,6 +81,7 @@ beskar update               newest beskar. --check looks, --rollback undoes",
 --plain                     no TUI
 --calm                      no motion
 --no-splash                 skip the intro
+--windowed                  don't take over the whole screen
 --color <tier>              auto, truecolor, 256, 16, none
 --ascii                     for sad terminals
 keys                        ? in the TUI. remap in keys.toml, theme in config.toml",
@@ -133,6 +134,8 @@ pub struct HuntOpts {
     pub calm: bool,
     /// `--no-splash`: no boot sequence
     pub no_splash: bool,
+    /// `--windowed`: the terminal window keeps its size
+    pub windowed: bool,
     /// `--color <tier>`
     pub color: ColorChoice,
     /// `--ascii`: glyph tier C
@@ -176,6 +179,7 @@ impl Default for HuntOpts {
             plain: false,
             calm: false,
             no_splash: false,
+            windowed: false,
             color: ColorChoice::Auto,
             ascii: false,
             resume: None,
@@ -251,6 +255,7 @@ pub fn parse_hunt(args: &[String]) -> Result<HuntOpts, String> {
             "--plain" => o.plain = true,
             "--calm" => o.calm = true,
             "--no-splash" => o.no_splash = true,
+            "--windowed" => o.windowed = true,
             "--color" | "--colour" => o.color = parse_color(&value("--color")?)?,
             "--ascii" => o.ascii = true,
             "--resume" => o.resume = Some(value("--resume")?),
@@ -394,6 +399,7 @@ mod tests {
             "--plain",
             "--calm",
             "--no-splash",
+            "--windowed",
             "--color",
             "never",
             "--ascii",
@@ -418,7 +424,7 @@ mod tests {
         assert_eq!(o.proxy.as_deref(), Some("socks5://127.0.0.1:9050"));
         assert_eq!(o.parallel, Some(4));
         assert!(o.no_osint && o.offline && o.confirm_noisy && o.unattended && o.evidence_probes && o.plain);
-        assert!(o.calm && o.no_splash && o.force && o.lean && o.yes && o.authorized && o.no_llm && o.nuclei);
+        assert!(o.calm && o.no_splash && o.windowed && o.force && o.lean && o.yes && o.authorized && o.no_llm && o.nuclei);
         assert_eq!(o.color, ColorChoice::Tier(crate::tui::caps::ColorTier::NoColor));
         assert!(o.ascii);
         assert_eq!(o.max_time, Some(Duration::from_secs(90 * 60)));

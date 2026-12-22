@@ -14,7 +14,7 @@ cd amban2
 ./install.sh
 ```
 
-Builds `beskar`, then grabs nmap, nuclei, netexec, ffuf and the rest of the crew at their newest versions. Made for Kali. First run is a big download, so go touch grass.
+Asks for sudo once, then it's hands off: builds `beskar` and grabs nmap, nuclei, netexec, ffuf and the rest of the crew at their newest versions. Made for Kali, happy on Parrot. First run is a big download, so go touch grass.
 
 Update everything later with `beskar update` and `beskar doctor --heal`. Tool acting weird? `beskar doctor`.
 
@@ -28,7 +28,7 @@ beskar --resume 3                    # rage quit? pick it back up
 beskar show 10.0.0.5                 # the report
 ```
 
-In the TUI: `a` / `d` approve or decline, `g` chase graph, `M` network map, `?` everything else. Got tmux? Running tools get their own live panes. No TUI? `--plain`.
+In the TUI: `a` / `d` approve or decline, `g` chase graph, `M` network map, `?` everything else. Got tmux? Running tools get their own live panes. It fills whatever screen it's on and gives it back when you quit, `--windowed` if you'd rather not. No TUI? `--plain`.
 
 ![The chase graph and the network map](docs/media/graph.gif)
 

@@ -82,7 +82,7 @@ impl fmt::Display for InstallError {
         match self {
             InstallError::NotImplemented => f.write_str("not implemented yet"),
             InstallError::NoRoute => f.write_str("no install route"),
-            InstallError::Failed(e) => write!(f, "install failed: {}", e),
+            InstallError::Failed(e) => f.write_str(e),
         }
     }
 }
@@ -425,7 +425,7 @@ pub(crate) fn install_routes(d: &'static ToolDef, policy: InstallPolicy, out: &O
         out.log(Kind::Meh, 2, &format!("`{}`: no install route this pass may take here", d.name));
         return Err(InstallError::NoRoute);
     }
-    let mut last = String::new();
+    let mut failed = vec![];
     for m in methods {
         let cmd = if m.argv.is_empty() { m.label.clone() } else { m.argv.join(" ") };
         if out.cancelled() {
@@ -445,10 +445,9 @@ pub(crate) fn install_routes(d: &'static ToolDef, policy: InstallPolicy, out: &O
             return Ok(());
         }
         tools::log_heal_attempt(d.name, &m.label, &cmd, res.code, outcome_of(&res), &err_tail);
-        out.log(Kind::Warn, 1, &format!("{} didn't work", m.label));
-        last = format!("{}: {}", m.label, tail(&res.err, 1));
+        failed.push(format!("{}: {}", m.label, tail(&res.err, 1)));
     }
-    Err(InstallError::Failed(last))
+    Err(InstallError::Failed(failed.join(" · ")))
 }
 
 /// One allowlisted dependency: the package and manager come from the catalog row. apt runs as

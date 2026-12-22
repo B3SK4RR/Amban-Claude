@@ -214,7 +214,7 @@ mod tests {
         under.set_string(2, 2, "LANES", ratatui::style::Style::default());
         let cells = under.content().to_vec();
         let mut buf = under.clone();
-        let lines = vec![BootLine::new("beskar 0.1.0", " forge init"), BootLine::new("[ ok ]", " target: 10.129.100.177")];
+        let lines = vec![BootLine::new("beskar 0.1.1", " forge init"), BootLine::new("[ ok ]", " target: 10.129.100.177")];
         draw(&mut Canvas::new(&mut buf, area, &pal), t, &lines, &cells, calm);
         buf
     }

@@ -274,6 +274,79 @@ fn fit_picks_the_zoom_that_shows_everything() {
     assert_eq!(g.zoom, Zoom::Compact, "80×24 needs the chips");
 }
 
+/// One host with `n` ports, some of them leading to a share.
+fn big_graph(n: i64) -> ChaseGraph {
+    let (dn, _, _) = demo();
+    let node = |id: i64, state: NodeState, kind: &str, label: String| {
+        let mut x = dn[0].clone();
+        (x.fact_id, x.state, x.kind, x.label) = (id, state, kind.into(), label);
+        x
+    };
+    let mut nodes = vec![node(1, NodeState::Seed, "host", "10.0.0.5".into())];
+    let mut edges = Vec::new();
+    let (_, de, _) = demo();
+    let mut link = |a: i64, b: i64| {
+        let mut e = de[0].clone();
+        (e.from, e.to, e.lane_run) = (a, b, None);
+        edges.push(e);
+    };
+    for i in 0..n {
+        nodes.push(node(100 + i, NodeState::Normal, "port", format!("{}/tcp", 1000 + i)));
+        link(1, 100 + i);
+    }
+    let mut g = ChaseGraph::new();
+    g.set_engagement(9, "#9 big");
+    g.sync(&nodes, &edges);
+    g
+}
+
+#[test]
+fn zooming_out_ends_with_the_whole_graph_in_view() {
+    for (n, a) in [(60, area(120, 40)), (400, area(120, 40)), (1000, area(120, 40)), (1000, area(274, 118))] {
+        let mut g = big_graph(n);
+        draw(&mut g, a, &true_theme(), 0, false);
+        let geom = Geom::of(a);
+        let all = |g: &ChaseGraph| (0..g.nodes.len()).all(|i| { let (x, y) = g.spos(&geom, i); geom.in_view(x, y) });
+        for _ in 0..12 {
+            g.on_key(key(KeyCode::Char('-')));
+        }
+        assert!(all(&g), "{n} ports on {a:?}: {:?}", g.zoom);
+        let out = g.zoom;
+        g.on_key(key(KeyCode::Char('-')));
+        assert_eq!(g.zoom, out, "nothing left to zoom out to");
+        // f lands on the same level, and + walks all the way back in
+        g.on_key(key(KeyCode::Char('f')));
+        assert_eq!(g.zoom, out);
+        let saved = g.saved_layout();
+        let mut h = big_graph(n);
+        h.restore_layout(saved.clone());
+        assert_eq!(h.saved_layout(), saved);
+        for _ in 0..12 {
+            g.on_key(key(KeyCode::Char('+')));
+        }
+        assert_eq!(g.zoom, Zoom::Full);
+    }
+}
+
+#[test]
+fn a_layout_saved_before_the_far_zooms_still_loads() {
+    let old: SavedLayout = serde_json::from_str(r#"{"pinned":{},"compact":true,"pan":[1,2]}"#).unwrap();
+    let mut g = demo_graph();
+    g.restore_layout(old);
+    assert_eq!(g.zoom, Zoom::Compact);
+}
+
+#[test]
+fn snapshot_graph_far_zoom_120x40() {
+    let mut g = big_graph(300);
+    let a = area(120, 40);
+    draw(&mut g, a, &true_theme(), 0, false);
+    g.on_key(key(KeyCode::Char('f')));
+    g.sel = Some(150);
+    draw(&mut g, a, &true_theme(), 1234, false);
+    insta::assert_snapshot!("graph_120x40_far_zoom", g.canvas.dump(ColorTier::TrueColor, false, GlyphTier::A));
+}
+
 // ---------------------------------------------------------------------------------------------
 // hit-testing, selection, keys
 
@@ -863,8 +936,8 @@ fn snapshot_tree_45x36() {
 fn snapshot_graph_compact_zoom_and_selection_120x40() {
     let mut g = demo_graph();
     let a = area(120, 40);
-    g.on_key(key(KeyCode::Char('-')));
     g.on_key(key(KeyCode::Char('f')));
+    g.on_key(key(KeyCode::Char('-')));
     g.sel = Some(5);
     g.hover = Some(7);
     draw(&mut g, a, &true_theme(), 1234, false);

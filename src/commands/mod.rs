@@ -14,7 +14,7 @@ pub mod show;
 pub mod teach;
 pub mod update;
 
-use crate::store;
+use crate::{store, tools};
 #[cfg(unix)]
 use crate::{bootstrap, sys, ui};
 
@@ -58,8 +58,8 @@ pub fn ensure_root(reason: &str, extra_env: Option<(&str, String)>) {
         .arg(format!("BESKAR_HOME={}", data_dir.display()));
     // tmux panes need these after the re-exec too, or a root hunt never opens a pane. The TUI's terminal
     // detection needs the rest: without them a root hunt drops from truecolor to 256, loses SSH detection (the
-    // frame-rate start) and ignores the calm triggers.
-    for key in ["TMUX", "TMUX_PANE", "COLORTERM", "NO_COLOR", "BESKAR_COLOR", "BESKAR_CALM", "SSH_CONNECTION", "SSH_TTY", "TERM_PROGRAM"] {
+    // frame-rate start) and ignores the calm triggers. The last three find the terminal's window.
+    for key in ["TMUX", "TMUX_PANE", "COLORTERM", "NO_COLOR", "BESKAR_COLOR", "BESKAR_CALM", "SSH_CONNECTION", "SSH_TTY", "TERM_PROGRAM", "DISPLAY", "XAUTHORITY", "WINDOWID"] {
         if let Ok(v) = std::env::var(key) {
             cmd.arg(format!("{}={}", key, v));
         }
@@ -76,19 +76,29 @@ pub fn ensure_root(reason: &str, extra_env: Option<(&str, String)>) {
     std::process::exit(1);
 }
 
-/// After a self-elevated run, hand the fact store (and anything else under BESKAR_HOME) back to the real
-/// user (`sudo` sets SUDO_UID/SUDO_GID on the child it elevates), so a later unprivileged `beskar show` or
-/// `wbird <db>` can still read and write it. No-op if we were never elevated via sudo.
-pub fn restore_ownership_if_elevated() {
-    let (uid, gid) = match (std::env::var("SUDO_UID"), std::env::var("SUDO_GID")) {
-        (Ok(u), Ok(g)) => (u, g),
-        _ => return,
-    };
-    let dir = store::data_dir();
-    if !dir.exists() {
-        return;
+/// Through sudo, `$HOME` is root's, which has neither the user's hunts nor their tools: use theirs, and make
+/// beskar's directories in it as theirs. Call it before any thread starts.
+pub fn use_the_users_home() {
+    let Ok(Some(me)) = tools::install_user() else { return };
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    if me.home.is_dir() && home.is_none_or(|h| h == std::path::Path::new("/root")) {
+        std::env::set_var("HOME", &me.home);
     }
-    let _ = std::process::Command::new("chown").arg("-R").arg(format!("{}:{}", uid, gid)).arg(&dir).status();
+    for dir in [store::data_dir(), store::config_dir()] {
+        if let Err(e) = tools::create_dirs(&dir, Some(&me)) {
+            eprintln!("beskar: can't create {}: {}", dir.display(), e);
+        }
+    }
+}
+
+/// After a run through sudo, hand the fact store (and anything else under BESKAR_HOME) back to the real
+/// user, so a later unprivileged `beskar show` or `wbird <db>` can still read and write it.
+pub fn restore_ownership_if_elevated() {
+    let Ok(Some(me)) = tools::install_user() else { return };
+    let dir = store::data_dir();
+    if dir.exists() {
+        let _ = std::process::Command::new("chown").arg("-R").arg(format!("{}:{}", me.uid, me.gid)).arg(&dir).status();
+    }
 }
 
 pub(crate) fn fmt_bytes(b: u64) -> String {

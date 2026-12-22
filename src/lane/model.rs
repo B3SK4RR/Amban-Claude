@@ -329,6 +329,9 @@ pub enum MultiPh {
     /// instance is skipped `no_default_login_templates` for any other product
     /// (`render::DEFAULT_LOGINS`)
     DefaultLogins,
+    /// `["-eid", "<id>", "-t", <file>]` for each of `render::SAFE_TEMPLATES`: nuclei's template out,
+    /// beskar's harmless one in
+    SafeTemplates,
 }
 
 /// The validated lane set the supervisor holds (`Arc<LaneSet>`).

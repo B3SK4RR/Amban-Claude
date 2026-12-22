@@ -247,6 +247,7 @@ pub const CATALOG: &[ToolDef] = &[
         cat: "web",
         desc: "screenshots every live web root (v3, JSONL)",
         apt: "gowitness",
+        go: "github.com/sensepost/gowitness@latest",
         profile: profile::GOWITNESS,
         ..BASE
     },
@@ -256,6 +257,7 @@ pub const CATALOG: &[ToolDef] = &[
         cat: "web",
         desc: "crawler with JS parsing and known-file discovery",
         apt: "katana",
+        go: "github.com/projectdiscovery/katana/cmd/katana@latest",
         profile: profile::KATANA,
         ..BASE
     },
@@ -580,8 +582,8 @@ const ROUTES: &[(&str, &[Route])] = &[
     ("httpx", &[Route::Pdtm, Route::Go]),
     ("tlsx", &[Route::Pdtm, Route::Go]),
     ("testssl.sh", &[Route::Apt]),
-    ("gowitness", &[Route::Apt]),
-    ("katana", &[Route::Pdtm, Route::Apt]),
+    ("gowitness", &[Route::Apt, Route::Go]),
+    ("katana", &[Route::Pdtm, Route::Go, Route::Apt]),
     ("feroxbuster", &[Route::Apt]),
     ("ffuf", &[Route::Apt]),
     ("nuclei", &[Route::Apt]),
@@ -715,7 +717,7 @@ static ENV_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[cfg(test)]
 thread_local! {
-    /// Test-only, per-thread stand-ins for HOME/PATH/SUDO_USER. Tests never touch the real process
+    /// Test-only, per-thread stand-ins for HOME/PATH/SUDO_UID. Tests never touch the real process
     /// environment: other tests' subprocesses (git in `update`, sh in `exec`) inherit it and break when
     /// PATH points at a fake dir.
     static TEST_ENV: std::cell::RefCell<Vec<(&'static str, Option<std::ffi::OsString>)>> =
@@ -734,7 +736,7 @@ fn env_os(key: &'static str) -> Option<std::ffi::OsString> {
     std::env::var_os(key)
 }
 
-/// Run `f` with HOME/PATH/SUDO_USER overridden for this thread only (`None` = unset).
+/// Run `f` with HOME/PATH/SUDO_UID overridden for this thread only (`None` = unset).
 #[cfg(test)]
 fn with_test_env<T>(vars: &[(&'static str, Option<&std::ffi::OsStr>)], f: impl FnOnce() -> T) -> T {
     struct Restore(usize);
@@ -758,38 +760,11 @@ fn accepts(bin: &str, p: &Path) -> bool {
     is_exec(p) && !(COMPILED_ONLY.contains(&bin) && is_script(p))
 }
 
-fn home() -> PathBuf {
-    // Prefer the invoking user's home over a possibly-reset $HOME under sudo: `sudo beskar ...` starts as
-    // root and env_reset usually sets $HOME to root's home, which breaks rustup lookup (~/.cargo/bin).
-    // SUDO_USER is set by sudo on the process it elevates.
-    if let Some(user) = env_os("SUDO_USER").and_then(|u| u.into_string().ok()) {
-        if !user.is_empty() {
-            if let Some(h) = sudo_user_home(&user) {
-                return h;
-            }
-        }
-    }
-    PathBuf::from(env_os("HOME").unwrap_or_default())
-}
-
-/// Resolve a user's home via `getent passwd` (NSS-aware, covers LDAP/sssd users), falling back to
-/// `/home/<user>` if getent is missing, fails, or the result isn't a real directory.
-fn sudo_user_home(user: &str) -> Option<PathBuf> {
-    if let Ok(out) = std::process::Command::new("getent").arg("passwd").arg(user).output() {
-        if out.status.success() {
-            if let Ok(line) = String::from_utf8(out.stdout) {
-                let fields: Vec<&str> = line.trim().split(':').collect();
-                if fields.len() >= 6 && !fields[5].is_empty() {
-                    let p = PathBuf::from(fields[5]);
-                    if p.is_dir() {
-                        return Some(p);
-                    }
-                }
-            }
-        }
-    }
-    let guess = PathBuf::from("/home").join(user);
-    guess.is_dir().then_some(guess)
+/// Where the install routes put things and [`find`] looks: the home of the user behind sudo, or `$HOME`. The
+/// sudo variables only count as root: `sudo -u kali beskar` still has root's in its environment.
+pub fn home() -> PathBuf {
+    let behind_sudo = env_os("SUDO_UID").and_then(|_| install_user().ok().flatten()).map(|u| u.home);
+    behind_sudo.filter(|h| h.is_dir()).unwrap_or_else(|| PathBuf::from(env_os("HOME").unwrap_or_default()))
 }
 
 fn extra_dirs() -> Vec<PathBuf> {
@@ -1040,7 +1015,7 @@ fn owned_by(_p: &Path, _who: Option<&AsUser>) -> bool {
 
 /// `mkdir -p` where every directory beskar creates belongs to `who`, so nothing root-owned is left
 /// in the user's home.
-fn create_dirs(dir: &Path, who: Option<&AsUser>) -> std::io::Result<()> {
+pub(crate) fn create_dirs(dir: &Path, who: Option<&AsUser>) -> std::io::Result<()> {
     let mut missing = vec![];
     let mut at = Some(dir);
     while let Some(d) = at {
@@ -1084,7 +1059,7 @@ pub fn log_path() -> PathBuf {
 fn append_log(entry: &LogEntry) {
     let path = log_path();
     if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        let _ = create_dirs(parent, install_user().ok().flatten().as_ref());
     }
     let Ok(line) = serde_json::to_string(entry) else { return };
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
@@ -1270,6 +1245,7 @@ pub fn install(name: &str, why: &str, yes: bool, apt_updated: &mut bool, out: &O
         return false;
     }
     let root = crate::sys::is_root();
+    let mut failed = vec![];
     for m in ms {
         let cmd = if m.argv.is_empty() { m.label.clone() } else { m.argv.join(" ") };
         if out.cancelled() {
@@ -1299,10 +1275,11 @@ pub fn install(name: &str, why: &str, yes: bool, apt_updated: &mut bool, out: &O
         };
         log_attempt(name, &m.label, &cmd, res.code, outcome, &stderr_tail);
         let msg = format!("{}{}", res.out, res.err);
-        for l in msg.lines().rev().filter(|l| !l.trim().is_empty()).take(2).collect::<Vec<_>>().into_iter().rev() {
-            out.log(Kind::Meh, 2, &crate::ui::trunc(l, 120));
-        }
-        out.log(Kind::Warn, 1, &format!("{} didn't work", m.label));
+        failed.push((m.label.clone(), msg.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output").to_string()));
+    }
+    out.log(Kind::Warn, 1, &format!("couldn't get `{}`", name));
+    for (label, why) in failed {
+        out.log(Kind::Meh, 2, &crate::ui::trunc(&format!("{}: {}", label, why), 160));
     }
     false
 }
@@ -1721,6 +1698,19 @@ mod catalog_tests {
         }
     }
 
+    /// `sudo ./install.sh` once ran beskar as the user with root's SUDO_* still set: it looked in /root and
+    /// wrote there.
+    #[test]
+    fn without_root_the_sudo_variables_mean_nothing() {
+        if crate::sys::is_root() {
+            return;
+        }
+        let h = std::ffi::OsStr::new("/home/k");
+        for uid in ["0", "1000"] {
+            assert_eq!(with_test_env(&[("HOME", Some(h)), ("SUDO_UID", Some(uid.as_ref()))], home), Path::new("/home/k"));
+        }
+    }
+
     #[test]
     fn routes_match_the_fields() {
         let order = |n: &str| routes(def_for(n).unwrap());
@@ -1728,7 +1718,8 @@ mod catalog_tests {
         assert_eq!(order("nerva"), [Route::Release, Route::Go]);
         assert_eq!(order("vulnx"), [Route::Go, Route::Pdtm]);
         assert_eq!(order("httpx"), [Route::Pdtm, Route::Go]);
-        assert_eq!(order("katana"), [Route::Pdtm, Route::Apt]);
+        assert_eq!(order("katana"), [Route::Pdtm, Route::Go, Route::Apt]);
+        assert_eq!(order("gowitness"), [Route::Apt, Route::Go]);
         assert_eq!(order("dnsx"), [Route::Apt, Route::Pdtm]);
         assert_eq!(order("netexec"), [Route::Apt, Route::Pipx]);
         assert_eq!(order("ssh-audit"), [Route::Pipx]);
@@ -1919,7 +1910,7 @@ mod rustup_precedence_tests {
     fn with_env<T>(home: &std::path::Path, path: &std::path::Path, f: impl FnOnce() -> T) -> T {
         super::forget(); // don't let a cached lookup from another test leak in
         let r = super::with_test_env(
-            &[("HOME", Some(home.as_os_str())), ("PATH", Some(path.as_os_str())), ("SUDO_USER", None)],
+            &[("HOME", Some(home.as_os_str())), ("PATH", Some(path.as_os_str())), ("SUDO_UID", None)],
             f,
         );
         super::forget();
@@ -2004,7 +1995,7 @@ mod release_e2e_tests {
         let _guard = ENV_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let tmp = tempfile::tempdir().unwrap();
         let out = Out::plain();
-        let r = with_test_env(&[("HOME", Some(tmp.path().as_os_str())), ("SUDO_USER", None)], || {
+        let r = with_test_env(&[("HOME", Some(tmp.path().as_os_str())), ("SUDO_UID", None)], || {
             install_release(release_for("nerva").unwrap(), &out, None)
         });
         let placed = r.expect("the release route should install nerva");
@@ -2023,7 +2014,7 @@ mod install_log_tests {
     fn install_log_round_trips_through_append_and_render() {
         let _guard = ENV_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let tmp = std::env::temp_dir().join(format!("beskar-test-log-{}", std::process::id()));
-        let (entries, rendered) = with_test_env(&[("HOME", Some(tmp.as_os_str())), ("SUDO_USER", None)], || {
+        let (entries, rendered) = with_test_env(&[("HOME", Some(tmp.as_os_str())), ("SUDO_UID", None)], || {
             log_attempt("testtool", "apt-get install testtool", "apt-get install -y testtool", Some(1), "failed", "E: unable to locate package");
             (read_log(), render_log())
         });

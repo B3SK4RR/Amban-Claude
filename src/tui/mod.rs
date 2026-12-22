@@ -14,6 +14,7 @@ pub mod terminal;
 pub mod theme;
 pub mod view;
 pub mod widgets;
+pub mod window;
 
 use crate::event::{CmdOutbox, EngineCmd, EngineEvent, RingHub};
 use app::{App, Cmd, TuiOpts};
@@ -157,6 +158,8 @@ pub const LEAVE_GRACE: Duration = Duration::from_secs(20);
 pub async fn run(io: TuiIo, opts: TuiOpts, log_dir: Option<PathBuf>) -> io::Result<TuiExit> {
     let TuiIo { events: mut engine, cmds, hub, feed, layout, started } = io;
     let mut opts = opts;
+    // before the screen is taken, so the first frame has the full size; dropped after it is given back
+    let window = if opts.windowed || !terminal::available() { None } else { window::enter() };
     let mut guard = match terminal::try_init(opts.mouse) {
         Ok(g) => g,
         Err(e) if e.kind() == io::ErrorKind::Unsupported => return Ok(TuiExit::NoTty),
@@ -338,6 +341,7 @@ pub async fn run(io: TuiIo, opts: TuiOpts, log_dir: Option<PathBuf>) -> io::Resu
         }
     }
     drop(guard);
+    drop(window);
     Ok(exit)
 }
 

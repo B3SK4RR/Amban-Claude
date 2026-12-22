@@ -92,11 +92,14 @@ pub struct SavedLayout {
     pub compact: bool,
     /// pan offset in cells, at that zoom
     pub pan: (i32, i32),
+    /// steps zoomed out beyond the chips
+    #[serde(default)]
+    pub far: u8,
 }
 
 /// World coordinates and pan are clamped to this range, so no drag or key sequence can push the
 /// path maths toward overflow or make edge paths absurdly long.
-const WORLD_MAX: i32 = 4000;
+const WORLD_MAX: i32 = 40_000;
 /// The longest label text a node shows before it glides (cells).
 const MAX_CONTENT: i32 = 32;
 /// A note is at most this many characters.
@@ -109,13 +112,60 @@ enum Zoom {
     #[default]
     Full,
     Compact,
+    /// `1..=FAR.len()` steps out from the chips
+    Far(u8),
 }
 
+/// The steps beyond the chips: x scale, y scale, the percentage shown. A leaf slot is 7 rows, so the first
+/// two keep one chip per row (2 rows a leaf, then 1); from the third on nodes are dots, 2 leaves a row and
+/// twice as many with every step.
+const FAR: [(f64, f64, &str); 7] = [
+    (0.5, 2.0 / 7.0, "30%"),
+    (0.4, 1.0 / 7.0, "15%"),
+    (0.36, 1.0 / 14.0, "7%"),
+    (0.32, 1.0 / 28.0, "4%"),
+    (0.28, 1.0 / 56.0, "2%"),
+    (0.2, 1.0 / 112.0, "1%"),
+    (0.13, 1.0 / 224.0, "0.5%"),
+];
+
 impl Zoom {
+    fn far(self) -> Option<(f64, f64, &'static str)> {
+        match self {
+            Zoom::Far(n) => Some(FAR[usize::from(n).clamp(1, FAR.len()) - 1]),
+            _ => None,
+        }
+    }
     fn scale(self) -> (f64, f64) {
         match self {
             Zoom::Full => (1.0, 1.0),
             Zoom::Compact => (0.62, 0.45),
+            Zoom::Far(_) => self.far().map(|(x, y, _)| (x, y)).unwrap_or((0.62, 0.45)),
+        }
+    }
+    fn percent(self) -> &'static str {
+        match self {
+            Zoom::Full => "100%",
+            Zoom::Compact => "50%",
+            Zoom::Far(_) => self.far().map(|(_, _, p)| p).unwrap_or("50%"),
+        }
+    }
+    /// Nodes are dots, too small for a name.
+    fn dots(self) -> bool {
+        matches!(self, Zoom::Far(n) if n > 2)
+    }
+    fn closer(self) -> Zoom {
+        match self {
+            Zoom::Full | Zoom::Compact => Zoom::Full,
+            Zoom::Far(0 | 1) => Zoom::Compact,
+            Zoom::Far(n) => Zoom::Far(n - 1),
+        }
+    }
+    fn farther(self) -> Zoom {
+        match self {
+            Zoom::Full => Zoom::Compact,
+            Zoom::Compact => Zoom::Far(1),
+            Zoom::Far(n) => Zoom::Far((n + 1).min(FAR.len() as u8)),
         }
     }
 }
@@ -345,13 +395,18 @@ impl ChaseGraph {
 
     /// The dragged positions, zoom and pan of the current engagement (for persisting).
     pub fn saved_layout(&self) -> SavedLayout {
-        SavedLayout { pinned: self.pinned.clone(), compact: self.zoom == Zoom::Compact, pan: (self.ox, self.oy) }
+        let far = if let Zoom::Far(n) = self.zoom { n } else { 0 };
+        SavedLayout { pinned: self.pinned.clone(), compact: self.zoom != Zoom::Full, pan: (self.ox, self.oy), far }
     }
 
     /// Put back a [`SavedLayout`] (from the store, or the in-memory stash).
     pub fn restore_layout(&mut self, saved: SavedLayout) {
         self.pinned = saved.pinned.into_iter().map(|(k, (x, y))| (k, (x.clamp(0, WORLD_MAX), y.clamp(0, WORLD_MAX)))).collect();
-        self.zoom = if saved.compact { Zoom::Compact } else { Zoom::Full };
+        self.zoom = match (saved.compact, saved.far) {
+            (false, _) => Zoom::Full,
+            (true, 0) => Zoom::Compact,
+            (true, n) => Zoom::Far(n.min(FAR.len() as u8)),
+        };
         self.ox = saved.pan.0.clamp(-WORLD_MAX, 2 * WORLD_MAX);
         self.oy = saved.pan.1.clamp(-WORLD_MAX, 2 * WORLD_MAX);
         self.lay_sig = 0;
@@ -410,8 +465,8 @@ impl ChaseGraph {
             return self.tree_key(key);
         }
         match key.code {
-            KeyCode::Char('+') | KeyCode::Char('=') => self.zoom_to(Zoom::Full, None),
-            KeyCode::Char('-') => self.zoom_to(Zoom::Compact, None),
+            KeyCode::Char('+') | KeyCode::Char('=') => self.zoom_to(self.zoom.closer(), None),
+            KeyCode::Char('-') => self.zoom_out(None),
             KeyCode::Left => self.pan_by(-4, 0),
             KeyCode::Right => self.pan_by(4, 0),
             KeyCode::Up => self.pan_by(0, -2),
@@ -497,8 +552,8 @@ impl ChaseGraph {
             MouseEventKind::Moved => {
                 self.hover = if g.in_view(cx, cy) && !g.in_map(cx, cy) { self.node_at(&g, cx, cy).map(|i| self.nodes[i].fact_id) } else { None };
             }
-            MouseEventKind::ScrollUp if g.in_view(cx, cy) => self.zoom_to(Zoom::Full, Some((cx, cy))),
-            MouseEventKind::ScrollDown if g.in_view(cx, cy) => self.zoom_to(Zoom::Compact, Some((cx, cy))),
+            MouseEventKind::ScrollUp if g.in_view(cx, cy) => self.zoom_to(self.zoom.closer(), Some((cx, cy))),
+            MouseEventKind::ScrollDown if g.in_view(cx, cy) => self.zoom_out(Some((cx, cy))),
             _ => {}
         }
         GraphAction::None
@@ -558,20 +613,23 @@ impl ChaseGraph {
     }
 
     fn chip_w(&self, i: usize) -> i32 {
-        (canvas::width(&self.nodes[i].label).max(1) + 4).min(self.lay.chip_cap.get(i).copied().unwrap_or(12).max(6))
+        // the layer's pitch at this zoom, less a 3-cell gutter for the edge (`─╮▸`)
+        let cap = (f64::from(self.lay.pitch.get(i).copied().unwrap_or(24)) * self.zoom.scale().0).floor() as i32 - 3;
+        (canvas::width(&self.nodes[i].label).max(1) + 4).min(cap.max(6))
     }
 
     fn node_w(&self, i: usize) -> i32 {
         match self.zoom {
             Zoom::Full => self.full_w(i),
-            Zoom::Compact => self.chip_w(i),
+            z if z.dots() => 2,
+            _ => self.chip_w(i),
         }
     }
 
     fn node_h(&self) -> i32 {
         match self.zoom {
             Zoom::Full => 4,
-            Zoom::Compact => 1,
+            _ => 1,
         }
     }
 
@@ -671,8 +729,26 @@ impl ChaseGraph {
         self.oy = (jround(wy * fy1) - (ay - g.vy)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
     }
 
+    /// One step out, until the whole graph is in view; there it is centred.
+    fn zoom_out(&mut self, anchor: Option<(i32, i32)>) {
+        if self.zoom == Zoom::Full || !self.fits() {
+            self.zoom_to(self.zoom.farther(), anchor);
+        }
+        if self.zoom != Zoom::Full && self.zoom != Zoom::Compact && self.fits() {
+            self.centre();
+        }
+    }
+
+    /// Is there room for the whole graph at this zoom?
+    fn fits(&self) -> bool {
+        let g = self.last_geom();
+        self.bbox().is_none_or(|(x0, y0, x1, y1)| x1 - x0 <= g.vw && y1 - y0 <= g.vh)
+    }
+
     fn last_geom(&self) -> Geom {
-        Geom::of(Rect::new(0, 0, u16::try_from(self.canvas.w).unwrap_or(120).max(1), u16::try_from(self.canvas.h).unwrap_or(40).max(1)))
+        // 120x40 until the first frame
+        let side = |n: i32, d: u16| u16::try_from(n).ok().filter(|&n| n > 0).unwrap_or(d);
+        Geom::of(Rect::new(0, 0, side(self.canvas.w, 120), side(self.canvas.h, 40)))
     }
 
     /// Bounding box of all nodes at the current zoom, in pan-free screen cells.
@@ -692,16 +768,18 @@ impl ChaseGraph {
         b
     }
 
-    /// `f`: full zoom if the whole graph fits, else chips; then centre it (or show its top-left
-    /// corner when it is still larger than the viewport).
+    /// `f`: the closest zoom that shows the whole graph, centred.
     fn fit(&mut self) {
-        let g = self.last_geom();
         self.zoom = Zoom::Full;
-        if let Some((x0, y0, x1, y1)) = self.bbox() {
-            if x1 - x0 > g.vw || y1 - y0 > g.vh {
-                self.zoom = Zoom::Compact;
-            }
+        while !self.fits() && self.zoom.farther() != self.zoom {
+            self.zoom = self.zoom.farther();
         }
+        self.centre();
+    }
+
+    /// Centre the graph (or show its top-left corner when it is larger than the viewport).
+    fn centre(&mut self) {
+        let g = self.last_geom();
         if let Some((x0, y0, x1, y1)) = self.bbox() {
             let (bw, bh) = (x1 - x0, y1 - y0);
             self.ox = if bw <= g.vw { x0 - (g.vw - bw) / 2 } else { x0 - 1 };

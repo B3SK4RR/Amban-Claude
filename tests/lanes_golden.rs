@@ -1030,6 +1030,7 @@ fn no_lane_writes_to_a_target_or_brute_forces() {
                     assert_eq!(after("-itags"), "fuzz", "{}", lane.id);
                     // no password guessing: these two are tagged fuzz, not bruteforce
                     assert_eq!(after("-eid"), "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{}", lane.id);
+                    assert!(lane.multis().any(|m| m == MultiPh::SafeTemplates), "{}: a template that crashes PHP", lane.id);
                 }
             }
             if lane.tool == "nmap" {

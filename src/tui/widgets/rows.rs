@@ -86,6 +86,11 @@ pub struct Cols {
 impl Cols {
     /// Layout A: id 16, subject 15, time 5, note the rest.
     pub const DECK: Cols = Cols { id: 16, subject: 15, time: 5, bars: true };
+    /// Layout A in a pane `w` wide: past 59 columns the id, the subject and the note grow together.
+    pub fn deck(w: i32) -> Cols {
+        let extra = (w - 59).max(0);
+        Cols { id: 16 + (extra / 4).min(8), subject: 15 + (extra * 2 / 5).min(30), ..Cols::DECK }
+    }
     /// 80×24: id 16, subject 18, time 5.
     pub const COMPACT: Cols = Cols { id: 16, subject: 18, time: 5, bars: true };
 }

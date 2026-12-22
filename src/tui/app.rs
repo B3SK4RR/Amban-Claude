@@ -116,6 +116,8 @@ impl Link {
 pub struct TuiOpts {
     pub calm: bool,
     pub no_splash: bool,
+    /// leave the terminal window at its size
+    pub windowed: bool,
     /// mouse capture at start (on by default)
     pub mouse: bool,
     pub theme: ThemeName,

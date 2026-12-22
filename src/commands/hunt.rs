@@ -569,6 +569,7 @@ async fn hunt_async(o: HuntOpts, tty: bool, tui: bool) -> Result<i32, String> {
         let tui_opts = TuiOpts {
             calm: detection.calm.is_some(),
             no_splash: o.no_splash,
+            windowed: o.windowed,
             mouse: look.mouse,
             theme: look.theme,
             caps: detection.caps,

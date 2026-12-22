@@ -67,7 +67,7 @@ pub fn deck(cv: &mut Canvas, p: &Paint, app: &App, size: (u16, u16)) {
     let d = deck_layout(size.0, size.1);
     chrome::header_band(cv, p, d.w, &header(app));
     chrome::forge_rail(cv, p, 0, 3, d.w);
-    lanes_pane(cv, p, app, d.lanes, Cols::DECK, true);
+    lanes_pane(cv, p, app, d.lanes, Cols::deck(d.lanes.w), true);
     detail_pane(cv, p, app, d.detail, pane_state(app, Pane::Detail));
     findings_pane(cv, p, app, d.findings);
     approvals_pane(cv, p, app, d.approvals);

@@ -1140,7 +1140,11 @@ impl Parser for NucleiJsonl {
 }
 
 fn nuclei_line(ctx: &ParseCtx, root: Option<&Root>, e: &mut Emit, v: &Value) {
-    let Some(tid) = get_str(v, "template-id").map(|t| line(t, 128)).filter(|t| !t.is_empty() && !has_controls(t)) else { return };
+    // nuclei merges templates that send the same request and may name the result `cluster-<hash>`;
+    // the file still says which one it was
+    let file = get_str(v, "template-path").and_then(|p| p.rsplit(['/', '\\']).next()).and_then(|f| f.strip_suffix(".yaml"));
+    let id = get_str(v, "template-id").map(|t| if t.starts_with("cluster-") { file.unwrap_or(t) } else { t });
+    let Some(tid) = id.map(|t| line(t, 128)).filter(|t| !t.is_empty() && !has_controls(t)) else { return };
     let empty = Value::Null;
     let info = v.get("info").unwrap_or(&empty);
     let name = opt_line(get_str(info, "name"), 200).unwrap_or_else(|| tid.clone());
@@ -2311,6 +2315,16 @@ mod tests {
         assert!(v.kev);
         assert_eq!(v.epss, Some(0.97337));
         assert_eq!(v.port, Some(80));
+    }
+
+    /// A merged request is reported as `cluster-<hash>`: the finding gets the template's own name.
+    #[test]
+    fn a_nuclei_cluster_result_is_named_after_its_template() {
+        let job = Job::new("nuclei_jsonl", web_root("http://10.10.10.5:80", "10.10.10.5", 80, None, Reach::Direct));
+        let recs = check(&job, "synthetic-cluster.jsonl");
+        let Fact::Vuln(v) = &of_kind(&recs, FactKind::Vuln)[0].fact else { panic!() };
+        assert_eq!((v.reference.as_str(), v.template.as_deref()), ("CVE-2026-109619", Some("CVE-2026-109619")));
+        assert_eq!(v.cves, BTreeSet::from(["CVE-2026-109619".to_string()]));
     }
 
     /// nuclei 3.11.1 running a Tomcat template against a mock manager on 127.0.0.1 (pair 5 of 10

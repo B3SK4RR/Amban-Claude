@@ -123,6 +123,10 @@ pub static DEFAULT_LOGINS_WEB: &[DefaultLogin] = &[
 /// it with `-t`; upstream ids go through `-id`.
 pub static BUNDLED_TEMPLATES: &[(&str, &str)] = &[("beskar-tomcat-manager-default-login", include_str!("../../lanes/templates/beskar-tomcat-manager-default-login.yaml"))];
 
+/// nuclei templates that can take a target down, each with the one beskar runs instead:
+/// (nuclei's id, beskar's id, its text).
+pub static SAFE_TEMPLATES: &[(&str, &str, &str)] = &[("CVE-2026-109618", "beskar-php2shell-version", include_str!("../../lanes/templates/beskar-php2shell-version.yaml"))];
+
 /// The shipped template text for `id`, if beskar ships it.
 pub fn bundled_template(id: &str) -> Option<&'static str> {
     BUNDLED_TEMPLATES.iter().find(|(i, _)| *i == id).map(|(_, y)| *y)
@@ -1272,6 +1276,15 @@ impl Renderer<'_, '_> {
                 }
                 v
             }
+            MultiPh::SafeTemplates => {
+                let mut v = Vec::new();
+                for (out, id, yaml) in SAFE_TEMPLATES {
+                    let path = self.ctx.lane_dir.join(format!("{}.yaml", id));
+                    v.extend(["-eid".into(), out.to_string(), "-t".into(), path_str(&path, "safe_templates")?]);
+                    self.files.push((path, yaml.to_string()));
+                }
+                v
+            }
         })
     }
 
@@ -2059,6 +2072,22 @@ parser = "vulnx_json"
             let tags = lines.iter().find_map(|l| l.trim().strip_prefix("tags: ")).unwrap_or("");
             assert!(tags.split(',').any(|t| t == "default-login"), "{}: the parser keys on default-login", id);
             assert!(!tags.split(',').any(|t| ["fuzz", "bruteforce", "dos"].contains(&t)), "{}: the lanes' -etags would drop it", id);
+        }
+    }
+
+    /// A stand-in for a template that crashes things makes one plain GET, and is never dropped by the
+    /// lanes' own filters.
+    #[test]
+    fn safe_templates_only_read() {
+        for (out, id, yaml) in SAFE_TEMPLATES {
+            assert!(yaml.starts_with(&format!("id: {}\n", id)) && id != out, "{}", id);
+            assert!(yaml.contains(&format!("cve-id: {}", out)), "{}: the finding keeps its CVE", id);
+            assert!(yaml.contains("method: GET") && yaml.contains("max-request: 1"), "{}", id);
+            for bad in ["raw:", "body:", "payloads:", "flow:", "POST", "repeat("] {
+                assert!(!yaml.contains(bad), "{}: {}", id, bad);
+            }
+            let tags = yaml.lines().find_map(|l| l.trim().strip_prefix("tags: ")).unwrap_or("");
+            assert!(!tags.split(',').any(|t| ["bruteforce", "dos", "default-login", "intrusive"].contains(&t)), "{}: {}", id, tags);
         }
     }
 

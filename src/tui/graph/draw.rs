@@ -144,9 +144,9 @@ impl ChaseGraph {
             format!("{eng}{facts} facts · {} edges", self.edges.len())
         };
         let sub_end = cv.text(end + 2, 0, &sub, tok(Token::TextDim), None, N);
-        let zoom = if self.zoom == Zoom::Full { "zoom 100%" } else { "zoom 50%" };
+        let zoom = format!("zoom {}", self.zoom.percent());
         let long = format!("{zoom} · drag nodes, drag canvas to pan, wheel zooms");
-        for s in [long.as_str(), zoom] {
+        for s in [long.as_str(), zoom.as_str()] {
             let x = g.w - 1 - width(s);
             if x >= sub_end + 2 {
                 cv.text(x, 0, s, tok(Token::TextDim), None, N);
@@ -236,11 +236,10 @@ impl ChaseGraph {
             }
             if dy > 0 {
                 // segment B: the vertical run, then the corner (or a plain end) on y2
-                for s in 1..dy {
-                    let y = y1 + dir * s;
-                    if y >= g.vy - 1 && y <= g.vy + g.vh {
-                        put(cv, run_a + s, mx, y, vt);
-                    }
+                let (top, bottom) = (g.vy - 1, g.vy + g.vh);
+                let (from, to) = if dir > 0 { (top - y1, bottom - y1) } else { (y1 - bottom, y1 - top) };
+                for s in from.max(1)..=to.min(dy - 1) {
+                    put(cv, run_a + s, mx, y1 + dir * s, vt);
                 }
                 let ch = if x2 > mx {
                     if y1 < y2 {
@@ -258,7 +257,7 @@ impl ChaseGraph {
             for x in lo..=hi {
                 put(cv, run_a + dy + (x - mx), x, y2, hz);
             }
-            if g.in_view(x2, y2) {
+            if g.in_view(x2, y2) && !self.zoom.dots() {
                 cv.set(x2, y2, Some('▸'), tok(col), None, Some(N));
             }
             // the lane label at 62 % of the path, on the last horizontal run, full zoom only
@@ -278,7 +277,56 @@ impl ChaseGraph {
         }
     }
 
+    /// The far zooms: hosts, bounties and pending hosts keep their glyph, everything else is a dash a quarter
+    /// row high. Names go on last, the important ones first, and only where the row is still free.
+    fn draw_dots_nodes(&self, cv: &mut Canvas, g: &Geom, ctx: &Ctx) {
+        let sel = self.sel.and_then(|s| self.index.get(&s)).copied();
+        let hov = self.hover.and_then(|s| self.index.get(&s)).copied();
+        let rank = |i: usize| match self.vis(i) {
+            _ if Some(i) == sel => 5,
+            _ if Some(i) == hov => 4,
+            Vis::Ready => 3,
+            Vis::Host => 2,
+            Vis::Pending => 1,
+            _ => 0,
+        };
+        let fy = self.zoom.scale().1;
+        let mut order: Vec<usize> = (0..self.nodes.len()).filter(|&i| { let (x, y) = self.spos(g, i); g.in_view(x, y) }).collect();
+        order.sort_by_key(|&i| (rank(i), i));
+        for &i in &order {
+            let (x, y) = self.spos(g, i);
+            let (_, label_tok, glyph) = kind_style(self.vis(i));
+            let col = if Some(i) == sel { Token::Focus } else { label_tok };
+            if rank(i) > 0 {
+                let ch = if matches!(self.vis(i), Vis::Ready | Vis::Host | Vis::Pending) { glyph } else { '●' };
+                cv.set(x, y, Some(ch), tok(col), None, Some(B));
+            } else {
+                let py = (f64::from(self.pos[i].1) * fy + 0.5 + f64::from(g.vy - self.oy)) * 4.0;
+                for a in 0..4 {
+                    cv.dot(f64::from(x * 2 + a), py, Ink::Tok(col));
+                }
+            }
+        }
+        let mut taken: Vec<(i32, i32, i32)> = Vec::new();
+        for &i in order.iter().rev().take_while(|&&i| rank(i) > 0) {
+            let (x, y) = self.spos(g, i);
+            let n = &self.nodes[i];
+            let label = marquee(&n.label, width(&n.label).min(super::MAX_CONTENT), ctx.t, ctx.calm, rank(i) >= 4, &format!("{}:far", n.fact_id));
+            let (x0, x1) = (x + 3, x + 3 + width(&label));
+            if taken.iter().any(|&(ty, a, b)| ty == y && x0 <= b && x1 >= a) {
+                continue;
+            }
+            taken.push((y, x0, x1));
+            let (_, label_tok, _) = kind_style(self.vis(i));
+            let bg = if Some(i) == sel { tok(Token::VoidSelect) } else { None };
+            cv.text(x0, y, &label, tok(if Some(i) == sel { Token::Focus } else { label_tok }), bg, B);
+        }
+    }
+
     fn draw_nodes(&self, cv: &mut Canvas, g: &Geom, ctx: &Ctx) {
+        if self.zoom.dots() {
+            return self.draw_dots_nodes(cv, g, ctx);
+        }
         let sel = self.sel.and_then(|s| self.index.get(&s)).copied();
         let mut order: Vec<usize> = (0..self.nodes.len()).filter(|&i| Some(i) != sel).collect();
         order.extend(sel);
@@ -291,7 +339,7 @@ impl ChaseGraph {
             }
             match self.zoom {
                 Zoom::Full => self.draw_full_node(cv, i, x, y, w, ctx),
-                Zoom::Compact => self.draw_chip(cv, i, x, y, w, ctx),
+                _ => self.draw_chip(cv, i, x, y, w, ctx),
             }
         }
     }
@@ -470,10 +518,12 @@ impl ChaseGraph {
             let start = cx;
             cx = cv.text(cx, h - 1, k, tok(Token::SignalHi), None, B) + 1;
             cx = cv.text(cx, h - 1, l, tok(Token::TextDim), None, N);
-            if code != KeyCode::Null {
-                // `+ -` toggles: the hint zooms in when out and out when in
-                let key = if code == KeyCode::Char('+') && self.zoom == Zoom::Full { KeyCode::Char('-') } else { code };
-                self.hints.push(HintBox { x0: start, x1: cx, y: h - 1, key });
+            if code == KeyCode::Char('+') {
+                // `+ -`: the plus zooms in, the rest zooms out
+                self.hints.push(HintBox { x0: start, x1: start + 2, y: h - 1, key: code });
+                self.hints.push(HintBox { x0: start + 2, x1: cx, y: h - 1, key: KeyCode::Char('-') });
+            } else if code != KeyCode::Null {
+                self.hints.push(HintBox { x0: start, x1: cx, y: h - 1, key: code });
             }
             cx += 3;
         }

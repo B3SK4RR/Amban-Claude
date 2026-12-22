@@ -1110,6 +1110,7 @@ pub fn multi_name(m: MultiPh) -> &'static str {
         MultiPh::RootPin => "{root_pin}",
         MultiPh::RedisRead => "{redis_read}",
         MultiPh::DefaultLogins => "{default_logins}",
+        MultiPh::SafeTemplates => "{safe_templates}",
     }
 }
 
@@ -1131,6 +1132,7 @@ fn multi(name: &str) -> Option<MultiPh> {
         "root_pin" => MultiPh::RootPin,
         "redis_read" => MultiPh::RedisRead,
         "default_logins" => MultiPh::DefaultLogins,
+        "safe_templates" => MultiPh::SafeTemplates,
         _ => return None,
     })
 }

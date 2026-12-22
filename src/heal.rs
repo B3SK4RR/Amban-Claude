@@ -9,7 +9,7 @@ use crate::install_coord::{self as ic, Fix, InstallCoord, InstallError, InstallP
 use crate::out::{Ask, AskKind, Kind, Out};
 use crate::tools::{self, Route, ToolDef};
 use crate::update::{self, UpdateError, UpdateInfo};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -184,7 +184,7 @@ impl RealExecutor<'_> {
 // failure chain: diagnose, retry, fallback, skip; one tool and one command at a time
 // ---------------------------------------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StepResult {
     /// worked on the first try
     SucceededDirect,
@@ -192,8 +192,8 @@ pub enum StepResult {
     SucceededAfterRetry,
     /// everything above failed, fell through to the last-resort route, that worked
     SucceededViaFallback,
-    /// every route failed - keep whatever was already there (or stay absent) and move on
-    Skipped,
+    /// nothing worked, and why the first try didn't: keep whatever was there (or stay absent) and move on
+    Skipped(String),
 }
 
 /// One attempt of the full chain for a single command: run it; on failure diagnose (stderr only)
@@ -219,7 +219,6 @@ pub fn run_chain<E: Executor>(
         return StepResult::SucceededDirect;
     }
     exec.log(tool, label, &argv.join(" "), primary.code, outcome_str(&primary), &tail(&primary.err));
-    out.log(Kind::Warn, 2, &format!("self-heal: `{}` via {} failed, diagnosing...", tool, label));
 
     // stderr only: stdout is never read
     let stderr = primary.spawn_err.clone().unwrap_or_else(|| primary.err.clone());
@@ -268,10 +267,8 @@ pub fn run_chain<E: Executor>(
                 exec.log(tool, "needs approval", &fix_argv.join(" "), None, NEEDS_APPROVAL, &why);
                 None
             }
-            Fix::Advice(a) => {
-                out.log(Kind::Meh, 2, &format!("self-heal: `{}` — {}", tool, a));
-                None
-            }
+            // written for lanes that talk to a target; the caller shows the error itself
+            Fix::Advice(_) => None,
         },
         Some(Diagnosis::Transient(why)) => {
             out.log(Kind::Meh, 2, &format!("self-heal: `{}` — {}; the next pass tries again", tool, why));
@@ -282,10 +279,7 @@ pub fn run_chain<E: Executor>(
             out.log(Kind::Info, 2, &format!("self-heal: `{}` — {}", tool, why));
             None
         }
-        None => {
-            out.log(Kind::Meh, 2, &format!("self-heal: `{}` failed with no recognized pattern to fix", tool));
-            None
-        }
+        None => None,
     };
     if let Some((retry_argv, shown)) = retry_with {
         let retry = go(exec, &retry_argv, timeout_s, label);
@@ -307,9 +301,8 @@ pub fn run_chain<E: Executor>(
         exec.log(tool, flabel, &fargv.join(" "), fres.code, outcome_str(&fres), &tail(&fres.err));
     }
 
-    out.log(Kind::Skip, 2, &format!("self-heal: `{}` — every route failed, skipped, using old/absent state", tool));
     exec.log(tool, "-", "-", None, "skipped_using_old", "");
-    StepResult::Skipped
+    StepResult::Skipped(if primary.timed_out { format!("no answer in {}s", timeout_s) } else { ic::tail(&stderr, 1) })
 }
 
 fn outcome_str(c: &CmdOutcome) -> &'static str {
@@ -331,13 +324,17 @@ fn tail(s: &str) -> String {
 // ---------------------------------------------------------------------------------------------
 
 /// The catalog route a present tool was installed with, from where its binary lives (canonical
-/// path). `None`: installed some other way (`/opt`, a manual build), which heal leaves alone.
-pub fn installed_route(d: &ToolDef, path: &str) -> Option<Route> {
+/// path). `None`: installed some other way (`/opt`, `/usr/local`, someone else's pipx), which heal leaves
+/// alone. Every route but apt installs under `home`.
+pub fn installed_route(d: &ToolDef, home: &Path, path: &str) -> Option<Route> {
     let routes = tools::routes(d);
     let has = |r: Route| routes.contains(&r);
-    let system = ["/usr/", "/bin/", "/sbin/"].iter().any(|p| path.starts_with(p));
+    let system = ["/usr/", "/bin/", "/sbin/"].iter().any(|p| path.starts_with(p)) && !path.starts_with("/usr/local/");
     if system && has(Route::Apt) {
         return Some(Route::Apt);
+    }
+    if !Path::new(path).starts_with(home) {
+        return None;
     }
     if path.contains("/.pdtm/") && has(Route::Pdtm) {
         return Some(Route::Pdtm);
@@ -370,12 +367,12 @@ pub fn update_argv(d: &ToolDef, route: Route, root: bool, which: &dyn Fn(&str) -
             Some((ic::privileged(root, &["apt-get", "install", "--only-upgrade", "-y", "-qq", d.apt]), format!("apt-get install --only-upgrade {}", d.apt)))
         }
         Route::Pdtm => Some((vec![path("pdtm")?, "-update".into(), d.name.into(), "-disable-update-check".into(), "-no-color".into()], format!("pdtm -update {}", d.name))),
-        Route::Go if !d.go.is_empty() => Some((vec![path("go")?, "install".into(), d.go.into()], format!("go install {} (update check)", d.go))),
+        Route::Go if !d.go.is_empty() => Some((vec![path("go")?, "install".into(), d.go.into()], format!("go install {}", d.go))),
         Route::Pipx if !d.pipx.is_empty() => {
             let venv = if d.pipx.contains(['/', ':', '+']) { d.name } else { d.pipx };
             Some((vec![path("pipx")?, "upgrade".into(), venv.into()], format!("pipx upgrade {}", venv)))
         }
-        Route::Cargo if !d.cargo.is_empty() => Some((vec![path("cargo")?, "install".into(), d.cargo.into()], format!("cargo install {} (update check)", d.cargo))),
+        Route::Cargo if !d.cargo.is_empty() => Some((vec![path("cargo")?, "install".into(), d.cargo.into()], format!("cargo install {}", d.cargo))),
         _ => None,
     }
 }
@@ -391,7 +388,7 @@ pub(crate) fn bring_up_to_date(d: &'static ToolDef, policy: InstallPolicy, out: 
     let root = crate::sys::is_root();
     let canon = std::fs::canonicalize(&path).unwrap_or(path);
     let shown = canon.display().to_string();
-    let Some(route) = installed_route(d, &shown) else {
+    let Some(route) = installed_route(d, &tools::home(), &shown) else {
         tools::log_heal_attempt(d.name, "-", &shown, None, "left_alone", "installed outside the catalog routes");
         return Ok(());
     };
@@ -401,7 +398,7 @@ pub(crate) fn bring_up_to_date(d: &'static ToolDef, policy: InstallPolicy, out: 
     };
     let mut rx = RealExecutor { out };
     match run_chain(&mut rx, d.name, &argv, &label, tools::route_as_user(route), 120, None, out) {
-        StepResult::Skipped => Err(InstallError::Failed(format!("{} failed; the old version stays", label))),
+        StepResult::Skipped(why) => Err(InstallError::Failed(format!("{}: {}", label, why))),
         _ => Ok(()),
     }
 }
@@ -557,12 +554,13 @@ pub fn self_heal_with(coord: &InstallCoord, opts: HealOpts, out: &Out) -> HealRe
 
 /// `beskar doctor --heal`: an attended pass with its own (verbose) coordinator, asking before an
 /// install unless `yes`.
-pub fn self_heal(out: &Out, yes: bool) {
+pub fn self_heal(out: &Out, yes: bool) -> HealReport {
     let coord = InstallCoord::with_installer(Arc::new(ic::RealInstaller::new(out.clone())));
     let rep = self_heal_with(&coord, HealOpts::attended(yes), out);
     if !rep.on_demand.is_empty() {
         out.log(Kind::Meh, 1, &format!("fetched later, when a lane needs them: {}", rep.on_demand.join(", ")));
     }
+    rep
 }
 
 /// What keeps exploit-db and the nuclei templates fresh: tool, log label, commands, run as the user?
@@ -820,7 +818,7 @@ mod tests {
         let argv = vec!["some-tool".to_string()];
         let fb = fallback();
         let r = run_chain(&mut m, "demo", &argv, "demo update", false, 5, Some((fb.0.as_slice(), fb.1.as_str())), &out);
-        assert_eq!(r, StepResult::Skipped);
+        assert!(matches!(r, StepResult::Skipped(_)));
         assert_eq!(m.calls.len(), 2, "advice-only diagnosis must not retry the primary, only fall through to the fallback");
     }
 
@@ -830,7 +828,7 @@ mod tests {
         let out = out_for_tests();
         let argv = vec!["some-tool".to_string()];
         let r = run_chain(&mut m, "demo", &argv, "demo update", false, 5, None, &out);
-        assert_eq!(r, StepResult::Skipped);
+        assert!(matches!(r, StepResult::Skipped(_)));
         assert_eq!(m.calls.len(), 1, "with no fallback configured, there is nothing left to call after the first failure");
     }
 
@@ -861,7 +859,7 @@ mod tests {
         }
         let mut e = StdoutExec(0);
         let r = run_chain(&mut e, "netexec", &["nxc".to_string()], "netexec update", true, 5, None, &out_for_tests());
-        assert_eq!(r, StepResult::Skipped);
+        assert!(matches!(r, StepResult::Skipped(_)));
         assert_eq!(e.0, 1, "no fix, no retry");
     }
 
@@ -870,7 +868,7 @@ mod tests {
         // apt failing with a dpkg lock while updating netexec: transient, no fix, no retry
         let mut m = MockExec::new(vec![Script::Fail("E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 99 (apt)")]);
         let argv: Vec<String> = ["sudo", "-n", "apt-get", "install", "--only-upgrade", "-y", "-qq", "netexec"].iter().map(|s| s.to_string()).collect();
-        assert_eq!(run_chain(&mut m, "netexec", &argv, "apt-get install --only-upgrade netexec", false, 5, None, &out_for_tests()), StepResult::Skipped);
+        assert!(matches!(run_chain(&mut m, "netexec", &argv, "apt-get install --only-upgrade netexec", false, 5, None, &out_for_tests()), StepResult::Skipped(_)));
         assert_eq!(m.calls.len(), 1);
     }
 
@@ -882,15 +880,20 @@ mod tests {
 
     #[test]
     fn installed_route_follows_the_binary() {
-        assert_eq!(installed_route(def("nmap"), "/usr/bin/nmap"), Some(Route::Apt));
-        assert_eq!(installed_route(def("naabu"), "/home/k/.pdtm/go/bin/naabu"), Some(Route::Pdtm));
-        assert_eq!(installed_route(def("httpx"), "/home/k/go/bin/httpx"), Some(Route::Go));
-        assert_eq!(installed_route(def("ssh-audit"), "/home/k/.local/share/pipx/venvs/ssh-audit/bin/ssh-audit"), Some(Route::Pipx));
-        assert_eq!(installed_route(def("ssh-audit"), "/home/k/.local/bin/ssh-audit"), Some(Route::Pipx));
-        assert_eq!(installed_route(def("graftcp"), "/home/k/.local/bin/graftcp"), Some(Route::Release));
-        assert_eq!(installed_route(def("nerva"), "/home/k/.local/bin/nerva"), Some(Route::Release));
-        assert_eq!(installed_route(def("nmap"), "/opt/nmap/bin/nmap"), None, "a manual install is left alone");
-        assert_eq!(installed_route(def("shortscan"), "/usr/bin/shortscan"), None, "shortscan has no apt route");
+        let k = Path::new("/home/k");
+        assert_eq!(installed_route(def("nmap"), k, "/usr/bin/nmap"), Some(Route::Apt));
+        assert_eq!(installed_route(def("naabu"), k, "/home/k/.pdtm/go/bin/naabu"), Some(Route::Pdtm));
+        assert_eq!(installed_route(def("httpx"), k, "/home/k/go/bin/httpx"), Some(Route::Go));
+        assert_eq!(installed_route(def("ssh-audit"), k, "/home/k/.local/share/pipx/venvs/ssh-audit/bin/ssh-audit"), Some(Route::Pipx));
+        assert_eq!(installed_route(def("ssh-audit"), k, "/home/k/.local/bin/ssh-audit"), Some(Route::Pipx));
+        assert_eq!(installed_route(def("graftcp"), k, "/home/k/.local/bin/graftcp"), Some(Route::Release));
+        assert_eq!(installed_route(def("nerva"), k, "/home/k/.local/bin/nerva"), Some(Route::Release));
+        assert_eq!(installed_route(def("nmap"), k, "/opt/nmap/bin/nmap"), None, "a manual install is left alone");
+        assert_eq!(installed_route(def("nuclei"), k, "/usr/local/bin/nuclei"), None, "so is one in /usr/local");
+        for shared in ["/opt/pipx/venvs/netexec/bin/netexec", "/root/.local/share/pipx/venvs/netexec/bin/netexec"] {
+            assert_eq!(installed_route(def("netexec"), k, shared), None, "not ours to upgrade: {shared}");
+        }
+        assert_eq!(installed_route(def("shortscan"), k, "/usr/bin/shortscan"), None, "shortscan has no apt route");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds and installs beskar plus every tool it drives, newest versions.
-# Run it again any time to update the lot.
+# Run it again any time to update the lot. Asks for sudo once, up front.
 set -e
 
 OFFICIAL_REMOTE="https://github.com/B3SK4RR/amban2.git"
@@ -34,6 +34,9 @@ case "${1:-}" in
   --no-tools) TOOLS=0 ;;
   --build-only) MODE=build ;;
   --record-only) MODE=record ;;
+  # the parts of a full run that belong to you, not to root
+  _build) MODE=mybuild ;;
+  _record) MODE=myrecord ;;
   -h|--help) usage; exit 0 ;;
   *) echo "install.sh: unknown option: $1" >&2; usage >&2; exit 2 ;;
 esac
@@ -44,9 +47,36 @@ SCRIPT="$(pwd -P)/$(basename "$0")"
 have() { command -v "$1" >/dev/null 2>&1; }
 die() { echo "error: $*" >&2; exit 1; }
 
-# Started with sudo: hand the run back to the user, so git and cargo never run as root.
-if [ "$(id -u)" = 0 ] && [ "${SUDO_UID:-0}" != 0 ] && [ -z "${BESKAR_INSTALL_AS_ROOT:-}" ] && have sudo; then
-  exec sudo -H -u "#$SUDO_UID" -- sh "$SCRIPT" "$@"
+# A full run gets root here and keeps it, so nothing asks again halfway.
+if [ "$MODE" = full ] && [ "$(id -u)" != 0 ]; then
+  have sudo || die "needs root for packages and $BIN_DIR, and sudo isn't installed"
+  echo "  sudo, once: for packages and $BIN_DIR"
+  set -- sh "$SCRIPT" "$@"
+  # sudo drops these
+  for v in PATH CARGO_HOME RUSTUP_HOME CARGO_TARGET_DIR BESKAR_HOME BESKAR_UPDATE_REMOTE BESKAR_UPDATE_BRANCH \
+    BESKAR_INSTALL_AS_ROOT http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy; do
+    eval "x=\${$v-}"
+    [ -z "$x" ] || set -- "$v=$x" "$@"
+  done
+  exec sudo env "$@"
+fi
+
+# Root packages and installs. Git, cargo and the config belong to the user behind sudo.
+ME=""
+if [ "$(id -u)" = 0 ] && [ "${SUDO_UID:-0}" != 0 ] && [ -z "${BESKAR_INSTALL_AS_ROOT:-}" ]; then
+  ME="$SUDO_UID"
+  MY_NAME="$(getent passwd "$ME" | cut -d: -f1)"
+  MY_HOME="$(getent passwd "$ME" | cut -d: -f6)"
+  { [ -n "$MY_NAME" ] && [ -d "$MY_HOME" ]; } || die "user $ME has no home directory"
+fi
+as_me() {
+  [ -n "$ME" ] || { "$@"; return; }
+  setpriv --reuid "$ME" --regid "${SUDO_GID:-$ME}" --init-groups \
+    env -u SUDO_UID -u SUDO_GID -u SUDO_USER -u SUDO_COMMAND HOME="$MY_HOME" USER="$MY_NAME" LOGNAME="$MY_NAME" "$@"
+}
+if [ -n "$ME" ] && [ "$MODE" != full ]; then
+  as_me sh "$SCRIPT" "$@"
+  exit
 fi
 
 if [ -t 1 ]; then
@@ -111,22 +141,18 @@ ensure_sudo() {
   [ "$(id -u)" != 0 ] && [ -z "$SUDO" ] || return 0
   have sudo || die "needs root for packages and $BIN_DIR, and sudo isn't installed"
   sudo -n true 2>/dev/null || sudo -v || die "no sudo, no install"
-  # keep the ticket alive during a long build
-  ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || true; sleep 5; done ) >/dev/null 2>&1 &
-  trap 'kill '"$!"' 2>/dev/null || true' EXIT
   SUDO="sudo"
 }
 
 # --- packages -----------------------------------------------------------------
 
-# apt_newest LABEL pkg...: install or upgrade the ones this distro has
+# apt_newest LABEL pkg...: install or upgrade the ones this distro has. beskar gets the rest another way.
 apt_newest() {
   label="$1"; shift
-  pkgs=""; none=""
+  pkgs=""
   for p in "$@"; do
-    if apt-cache policy "$p" 2>/dev/null | grep -q 'Candidate: [^(]'; then pkgs="$pkgs $p"; else none="$none $p"; fi
+    if apt-cache policy "$p" 2>/dev/null | grep -q 'Candidate: [^(]'; then pkgs="$pkgs $p"; fi
   done
-  [ -z "$none" ] || echo "  ${DIM}- not in this distro's repos:$none${OFF}"
   # shellcheck disable=SC2086
   try "$label" $SUDO env DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get install -y -q $pkgs
 }
@@ -229,10 +255,13 @@ record() {
 
 tools() {
   if have apt-get; then
+    browser=chromium   # for gowitness
+    for b in chromium chromium-browser google-chrome google-chrome-stable; do if have "$b"; then browser=""; fi; done
     # shellcheck disable=SC2086
-    apt_newest "recon tools (big download the first time)" $TOOLS_APT || echo "  carrying on without the ones that failed"
+    apt_newest "recon tools (big download the first time)" $TOOLS_APT $browser || echo "  carrying on without the ones that failed"
   fi
-  "$BIN" doctor --heal --yes || true
+  # as root it still runs everything but apt as you
+  env HOME="${MY_HOME:-$HOME}" "$BIN" doctor --heal --yes
 }
 
 case "$MODE" in
@@ -245,18 +274,29 @@ case "$MODE" in
     rust
     build
     ;;
-  full)
-    ensure_sudo
-    build_packages
+  mybuild)
     rust
     build
+    ;;
+  myrecord)
+    record rotate
+    ;;
+  full)
+    build_packages
+    as_me sh "$SCRIPT" _build
     KEPT_PREV=0
     if [ -f "$BIN" ]; then KEPT_PREV=1; fi
     step "installing $BIN" install_binary
-    record rotate
-    if [ "$TOOLS" = 1 ]; then tools; fi
+    as_me env KEPT_PREV="$KEPT_PREV" sh "$SCRIPT" _record
+    ok=1
+    if [ "$TOOLS" = 1 ]; then tools || ok=0; fi
     echo
-    echo "  done. try it: beskar <ip>"
+    if [ "$ok" = 1 ]; then
+      echo "  ${GREEN}done.${OFF} try it: beskar <ip>"
+    else
+      echo "  ${RED}beskar works, but not every tool made it${OFF} (list above). lanes that need one are skipped."
+      echo "  try again: beskar doctor --heal      what went wrong: beskar doctor --log"
+    fi
     case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "  $BIN_DIR isn't on your PATH, so add it first" ;; esac
     ;;
 esac

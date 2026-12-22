@@ -340,14 +340,15 @@ fn install_missing(missing: &[&ToolDef], yes: bool) {
 // beskar doctor --heal / --log
 // ---------------------------------------------------------------------------------------------
 
-/// One forced heal pass, then the range refresh, then what heal skipped.
+/// One forced heal pass, then the range refresh, then what is still missing or old. Exit 1 when a tool is missing.
 fn heal_pass(yes: bool) -> i32 {
+    ensure_root("updating every tool", None);
     ui::banner();
     println!("  {}", ui::gold("SELF-HEAL"));
     println!("  {}", ui::dim("every tool: fetch it, update it, or fix it"));
     println!();
     let out = out::Out::plain();
-    heal::self_heal(&out, yes);
+    let rep = heal::self_heal(&out, yes);
     println!();
     println!("  {}", ui::gold("THIRD-PARTY RANGES"));
     // Called outside any async runtime: `refresh` is blocking and may drive its own.
@@ -355,12 +356,48 @@ fn heal_pass(yes: bool) -> i32 {
         Ok(()) => ui::win("CDN, cloud and SaaS ranges are fresh."),
         Err(e) => ui::warn(&format!("range refresh failed ({}); the bundled snapshot stays in use", e)),
     }
+    let log = tools::read_log();
+    let fixes = skipped_fixes(&log);
+    if !fixes.is_empty() {
+        println!();
+        println!("  {}", ui::gold("SKIPPED FIXES"));
+        print_skipped_fixes(&fixes);
+    }
     println!();
-    println!("  {}", ui::gold("SKIPPED FIXES"));
-    print_skipped_fixes(&skipped_fixes(&tools::read_log()));
-    println!();
-    ui::info(&format!("full log: beskar doctor --log  (written to {})", tools::log_path().display()));
-    0
+    println!("  {}", ui::gold("RESULT"));
+    tools::forget();
+    let (missing, old) = shortfall(&rep, &|name| tools::find(name).is_some());
+    for (mark, names) in [(ui::red("missing"), &missing), (ui::orange("not updated"), &old)] {
+        for (name, why) in names {
+            println!("    {} {}  {}", mark, name, ui::dim(&reason(why)));
+        }
+    }
+    if missing.is_empty() && old.is_empty() {
+        println!("    {} every tool is here and up to date", ui::green("✓"));
+        return 0;
+    }
+    println!("    {}", ui::dim("details: beskar doctor --log"));
+    i32::from(!missing.is_empty())
+}
+
+/// Tool errors say why at the end.
+fn reason(e: &str) -> String {
+    const MAX: usize = 130;
+    match e.chars().count().checked_sub(MAX) {
+        Some(cut) if cut > 0 => format!("…{}", e.chars().skip(cut).collect::<String>().trim_start()),
+        _ => e.to_string(),
+    }
+}
+
+type Named = Vec<(&'static str, String)>;
+
+/// What a pass left behind: tools that still aren't here, and tools it couldn't update.
+fn shortfall(rep: &heal::HealReport, present: &dyn Fn(&str) -> bool) -> (Named, Named) {
+    let why = |name: &str| rep.failed.iter().find(|(n, _)| *n == name).map(|(_, e)| e.clone());
+    let wanted = tools::CATALOG.iter().map(|d| d.name).filter(|n| !tools::on_demand(n));
+    let (here, gone): (Vec<_>, Vec<_>) = wanted.partition(|n| present(n));
+    let missing = gone.into_iter().map(|n| (n, why(n).unwrap_or_else(|| if rep.declined.contains(&n) { "you said no" } else { "not tried" }.into()))).collect();
+    (missing, here.into_iter().filter_map(|n| why(n).map(|w| (n, w))).collect())
 }
 
 fn log(path: Option<&str>) -> i32 {
@@ -499,6 +536,17 @@ mod tests {
         assert!(parse(&args(&["--orphans", "--engagement", "x"])).is_err());
         assert!(parse(&args(&["--orphans", "--engagement", "0"])).is_err());
         assert!(parse(&args(&["--orphans", "--engagement", "-3", "--kill"])).is_err());
+    }
+
+    #[test]
+    fn the_result_names_what_is_missing_and_what_is_old() {
+        let rep = heal::HealReport { failed: vec![("gowitness", "no route".into()), ("netexec", "not updated".into())], declined: vec!["ffuf"], ..Default::default() };
+        let (missing, old) = shortfall(&rep, &|n| !["gowitness", "ffuf", "nmap", "wpscan"].contains(&n));
+        assert_eq!(missing, [("nmap", "not tried".to_string()), ("gowitness", "no route".into()), ("ffuf", "you said no".into())], "wpscan comes when a lane needs it");
+        assert_eq!(old, [("netexec", "not updated".to_string())]);
+        let long = format!("go install {}: connect: connection refused", "x/".repeat(100));
+        assert!(reason(&long).starts_with('…') && reason(&long).ends_with("connection refused"));
+        assert_eq!(reason("no route"), "no route");
     }
 
     /// doctor never pre-installs an on-demand tool, not even after the sudo re-exec hands the list

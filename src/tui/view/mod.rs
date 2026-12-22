@@ -90,10 +90,13 @@ pub fn deck_layout(w: u16, h: u16) -> DeckLayout {
     let top = ((total - 1) as f32 * 0.6).round() as i32;
     let bottom = total - 1 - top;
     let (lw, dw, graph) = if wide {
+        // a bigger screen: a third for the lanes until every name fits, the rest for detail and graph
         let extra = w - 160;
+        let lw = 59 + (extra / 3).min(61);
+        let extra = extra - (lw - 59);
         let gw = 47 + extra - extra / 2;
         let dw = 50 + extra / 2;
-        (59, dw, Some(Area::new(w - 1 - gw, 5, gw, total)))
+        (lw, dw, Some(Area::new(w - 1 - gw, 5, gw, total)))
     } else {
         let lw = (w - 3 + 1) / 2;
         (lw, w - 3 - lw, None)

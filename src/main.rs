@@ -9,6 +9,7 @@ fn main() {
     if matches!(args.first().map(String::as_str), None | Some("help" | "--help" | "-h" | "show" | "history" | "engagements" | "diff" | "lessons" | "lanes" | "rules")) {
         beskar::sys::end_on_closed_pipe();
     }
+    commands::use_the_users_home();
     if args.is_empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
         cli::help();
         return;

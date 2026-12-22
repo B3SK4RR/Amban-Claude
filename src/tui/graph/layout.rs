@@ -24,16 +24,15 @@ pub(crate) struct Layout {
     pub tree_depth: Vec<usize>,
     /// nodes in tree order (DFS from the roots); Tab follows it
     pub order: Vec<usize>,
-    /// compact-zoom chip width cap per node: its layer's pitch × 0.62, less a 3-cell gutter for
-    /// the edge (`─╮▸`)
-    pub chip_cap: Vec<i32>,
+    /// cells from its layer to the next, per node
+    pub pitch: Vec<i32>,
 }
 
 /// `keys[i]` orders siblings and roots (smaller first); `widths[i]` is the full-zoom node width;
 /// `edges` are (parent, child) indices.
 pub(crate) fn layout(keys: &[(u8, i64)], widths: &[i32], edges: &[(usize, usize)]) -> Layout {
     let n = keys.len();
-    let mut out = Layout { pos: vec![(X0, Y0); n], layer: vec![0; n], parent: vec![None; n], tree_depth: vec![0; n], order: Vec::with_capacity(n), chip_cap: vec![8; n] };
+    let mut out = Layout { pos: vec![(X0, Y0); n], layer: vec![0; n], parent: vec![None; n], tree_depth: vec![0; n], order: Vec::with_capacity(n), pitch: vec![GAP; n] };
     if n == 0 {
         return out;
     }
@@ -135,8 +134,7 @@ pub(crate) fn layout(keys: &[(u8, i64)], widths: &[i32], edges: &[(usize, usize)
     }
     for i in 0..n {
         out.pos[i].0 = xs[out.layer[i]];
-        let pitch = f64::from(maxw[out.layer[i]] + GAP);
-        out.chip_cap[i] = ((pitch * 0.62).floor() as i32 - 3).max(6);
+        out.pitch[i] = maxw[out.layer[i]] + GAP;
     }
     out
 }
