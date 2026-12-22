@@ -166,9 +166,43 @@ impl ChaseGraph {
         }
     }
 
-    /// Orthogonal edges out of the parent's right side (row y+1) into the child's left side: horizontal to the
-    /// midpoint, vertical, horizontal; `▸` at the child. Quiet edges go under loud ones, and edges touching
-    /// the selection go on top.
+    /// The turning points of an edge out of the parent's right side (row y+1) into the child's left side, and
+    /// its length in cells: horizontal to the midpoint, vertical, horizontal. The way to a later column of a
+    /// folded list crosses over in the free row above the list and comes down left of the column.
+    fn route(&self, g: &Geom, e: &super::Edge) -> (Vec<(i32, i32)>, i32) {
+        let row = i32::from(self.zoom == Zoom::Full);
+        let (pa, pb) = (self.spos(g, e.from), self.spos(g, e.to));
+        let (x1, y1) = (pa.0 + self.node_w(e.from), pa.1 + row);
+        let (x2, y2) = (pb.0 - 1, pb.1 + row);
+        let turn = |x2: i32| (x1 + 1).max(super::jround(f64::from(x1 + x2) / 2.0));
+        let moved = |i: usize| self.pins().contains_key(&self.nodes[i].fact_id);
+        let bus = self.active().0.bus[e.to].filter(|_| !moved(e.from) && !moved(e.to));
+        let pts = if let Some((bx, by)) = bus {
+            let mx = turn(self.on_screen(g, (bx, by)).0 - 1);
+            let over = self.on_screen(g, (bx, by)).1.min(self.on_screen(g, (bx, by + super::layout::PITCH)).1 - 1);
+            vec![(x1, y1), (mx, y1), (mx, over), (x2 - 1, over), (x2 - 1, y2), (x2, y2)]
+        } else {
+            let mx = turn(x2);
+            vec![(x1, y1), (mx, y1), (mx, y2), (x2.max(mx), y2)]
+        };
+        let total = 1 + pts.windows(2).map(|w| (w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs()).sum::<i32>();
+        // straight on where nothing turns
+        let mut out: Vec<(i32, i32)> = Vec::with_capacity(pts.len());
+        for p in pts {
+            if out.last() == Some(&p) {
+                continue;
+            }
+            if let [.., a, b] = out[..] {
+                if (a.0 == b.0 && b.0 == p.0) || (a.1 == b.1 && b.1 == p.1) {
+                    out.pop();
+                }
+            }
+            out.push(p);
+        }
+        (out, total)
+    }
+
+    /// Quiet edges go under loud ones, and edges touching the selection go on top; `▸` at the child.
     fn draw_edges(&self, cv: &mut Canvas, g: &Geom, ctx: &Ctx) {
         let sel = self.sel.and_then(|s| self.index.get(&s)).copied();
         let mut order: Vec<usize> = (0..self.edges.len()).collect();
@@ -180,14 +214,8 @@ impl ChaseGraph {
         let row = i32::from(full);
         for k in order {
             let e = &self.edges[k];
-            let (pa, pb) = (self.spos(g, e.from), self.spos(g, e.to));
-            let (x1, y1) = (pa.0 + self.node_w(e.from), pa.1 + row);
-            let (x2, y2) = (pb.0 - 1, pb.1 + row);
-            let mx = (x1 + 1).max(super::jround(f64::from(x1 + x2) / 2.0));
-            let dy = (y2 - y1).abs();
-            let dir = if y2 > y1 { 1 } else { -1 };
-            let run_a = mx - x1; // index of (mx, y1)
-            let total = run_a + 1 + dy + (x2 - mx).max(0);
+            let (pts, total) = self.route(g, e);
+            let (x2, y2) = (self.spos(g, e.to).0 - 1, self.spos(g, e.to).1 + row);
             let col = edge_color(e.look);
             let dashed = matches!(e.look, Look::Waiting | Look::Empty);
             let touch = Some(e.from) == sel || Some(e.to) == sel;
@@ -220,56 +248,48 @@ impl ChaseGraph {
                 }
                 cv.line(x, y, c, fc, m);
             };
-            // segment A: x1 ..= mx on y1 (the last cell is a corner when the edge turns)
-            let (lo, hi) = (x1.max(g.vx - 1), mx.min(g.vx + g.vw));
-            for x in lo..=hi {
-                let ch = if x == mx && dy > 0 {
-                    if y2 > y1 {
-                        '╮'
-                    } else {
-                        '╯'
-                    }
-                } else {
-                    hz
+            let mut idx = 0;
+            put(cv, 0, pts[0].0, pts[0].1, hz);
+            for (k, w) in pts.windows(2).enumerate() {
+                let ((ax, ay), (bx, by)) = (w[0], w[1]);
+                let (dx, dy) = ((bx - ax).signum(), (by - ay).signum());
+                let len = (bx - ax).abs() + (by - ay).abs();
+                // only the part in view
+                let (from, to) = match (dx, dy) {
+                    (0, 1) => (g.vy - ay, g.vy + g.vh - ay),
+                    (0, _) => (ay - g.vy - g.vh, ay - g.vy),
+                    _ => (g.vx - ax, g.vx + g.vw - ax),
                 };
-                put(cv, x - x1, x, y1, ch);
-            }
-            if dy > 0 {
-                // segment B: the vertical run, then the corner (or a plain end) on y2
-                let (top, bottom) = (g.vy - 1, g.vy + g.vh);
-                let (from, to) = if dir > 0 { (top - y1, bottom - y1) } else { (y1 - bottom, y1 - top) };
-                for s in from.max(1)..=to.min(dy - 1) {
-                    put(cv, run_a + s, mx, y1 + dir * s, vt);
+                for s in from.max(1)..=to.min(len - 1) {
+                    put(cv, idx + s, ax + dx * s, ay + dy * s, if dy == 0 { hz } else { vt });
                 }
-                let ch = if x2 > mx {
-                    if y1 < y2 {
-                        '╰'
-                    } else {
-                        '╭'
-                    }
-                } else {
-                    vt
+                // the last cell is a corner when the edge turns
+                let ch = match (dy, pts.get(k + 2).map(|n| (n.1 - by).signum())) {
+                    (0, Some(1)) => '╮',
+                    (0, Some(-1)) => '╯',
+                    (1, Some(0)) => '╰',
+                    (-1, Some(0)) => '╭',
+                    (0, _) => hz,
+                    _ => vt,
                 };
-                put(cv, run_a + dy, mx, y2, ch);
-            }
-            // segment C: mx+1 ..= x2 on y2
-            let (lo, hi) = ((mx + 1).max(g.vx - 1), x2.min(g.vx + g.vw));
-            for x in lo..=hi {
-                put(cv, run_a + dy + (x - mx), x, y2, hz);
+                put(cv, idx + len, bx, by, ch);
+                idx += len;
             }
             if g.in_view(x2, y2) && !self.zoom.dots() {
                 cv.set(x2, y2, Some('▸'), tok(col), None, Some(N));
             }
             // the lane label at 62 % of the path, on the last horizontal run, full zoom only
             if full && total > 10 {
-                let li = ((f64::from(total) * 0.62).floor() as i32).min(total - 1);
-                let (lx, ly) = if li <= run_a {
-                    (x1 + li, y1)
-                } else if li <= run_a + dy {
-                    (mx, y1 + dir * (li - run_a))
-                } else {
-                    (mx + (li - run_a - dy), y2)
-                };
+                let mut li = ((f64::from(total) * 0.62).floor() as i32).min(total - 1);
+                let (mut lx, mut ly) = pts[0];
+                for w in pts.windows(2) {
+                    let step = li.min((w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs());
+                    (lx, ly) = (w[0].0 + (w[1].0 - w[0].0).signum() * step, w[0].1 + (w[1].1 - w[0].1).signum() * step);
+                    li -= step;
+                    if li == 0 {
+                        break;
+                    }
+                }
                 if let (true, Some(name)) = (ly == y2, self.edge_lane(e)) {
                     cv.text(lx - width(name) / 2, ly - 1, name, tok(Token::TextDim), None, N);
                 }

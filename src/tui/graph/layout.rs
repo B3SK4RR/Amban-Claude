@@ -26,13 +26,18 @@ pub(crate) struct Layout {
     pub order: Vec<usize>,
     /// cells from its layer to the next, per node
     pub pitch: Vec<i32>,
+    /// for a node in a later column of a [`fold`]ed list: the x of the first column and the y of the free
+    /// row above the list, where its edge crosses over
+    pub bus: Vec<Option<(i32, i32)>>,
+    /// width in cells and height in leaf slots
+    pub size: (i32, i32),
 }
 
 /// `keys[i]` orders siblings and roots (smaller first); `widths[i]` is the full-zoom node width;
 /// `edges` are (parent, child) indices.
 pub(crate) fn layout(keys: &[(u8, i64)], widths: &[i32], edges: &[(usize, usize)]) -> Layout {
     let n = keys.len();
-    let mut out = Layout { pos: vec![(X0, Y0); n], layer: vec![0; n], parent: vec![None; n], tree_depth: vec![0; n], order: Vec::with_capacity(n), pitch: vec![GAP; n] };
+    let mut out = Layout { pos: vec![(X0, Y0); n], layer: vec![0; n], parent: vec![None; n], tree_depth: vec![0; n], order: Vec::with_capacity(n), pitch: vec![GAP; n], bus: vec![None; n], size: (0, 0) };
     if n == 0 {
         return out;
     }
@@ -136,5 +141,82 @@ pub(crate) fn layout(keys: &[(u8, i64)], widths: &[i32], edges: &[(usize, usize)
         out.pos[i].0 = xs[out.layer[i]];
         out.pitch[i] = maxw[out.layer[i]] + GAP;
     }
+    out.size = (xs[layers - 1] + maxw[layers - 1] - X0, slot);
+    out
+}
+
+/// The same tree with every list of siblings taller than `rows` slots folded into columns, filled top to
+/// bottom and left to right. A subtree stays in one piece, and the children of one column line up.
+pub(crate) fn fold(tree: &Layout, widths: &[i32], rows: i32) -> Layout {
+    let n = tree.parent.len();
+    let mut out = tree.clone();
+    // node n stands above the roots
+    let up = |v: usize| tree.parent[v].unwrap_or(n);
+    let mut kids: Vec<Vec<usize>> = vec![Vec::new(); n + 1];
+    for &v in &tree.order {
+        kids[up(v)].push(v);
+    }
+
+    // 1. bottom up: the height of every subtree, and each child's column and first slot in it
+    let (mut high, mut col, mut top) = (vec![1; n + 1], vec![0usize; n], vec![0; n]);
+    let mut col_w: Vec<Vec<i32>> = vec![Vec::new(); n + 1];
+    for v in tree.order.iter().rev().copied().chain([n]) {
+        let folds = kids[v].len() > 1 && kids[v].iter().map(|&c| high[c]).sum::<i32>() > rows;
+        // a folded list keeps one row free above it for the edges to its later columns
+        let head = i32::from(folds && v != n);
+        let (mut k, mut y, mut tallest) = (0, head, head);
+        for &c in &kids[v] {
+            if folds && y > head && y + high[c] > rows {
+                (k, y) = (k + 1, head);
+            }
+            (col[c], top[c]) = (k, y);
+            y += high[c];
+            tallest = tallest.max(y);
+            if col_w[v].len() <= k {
+                col_w[v].push(0);
+            }
+            col_w[v][k] = col_w[v][k].max(widths[c]);
+        }
+        if !kids[v].is_empty() {
+            high[v] = tallest;
+        }
+    }
+
+    // 2. bottom up: how far every subtree reaches to the right, and where the columns of its list start
+    let mut reach = vec![0; n + 1];
+    let mut col_x: Vec<Vec<i32>> = vec![Vec::new(); n + 1];
+    for v in tree.order.iter().rev().copied().chain([n]) {
+        let mut wide = vec![0; col_w[v].len()];
+        for &c in &kids[v] {
+            wide[col[c]] = wide[col[c]].max(reach[c]);
+        }
+        if v < n {
+            out.pitch[v] = col_w[up(v)][col[v]] + GAP;
+            reach[v] = out.pitch[v];
+        }
+        let from = reach[v];
+        for w in wide {
+            col_x[v].push(reach[v] - from);
+            reach[v] += w;
+        }
+    }
+
+    // 3. top down: a list starts right of its parent
+    let mut at = vec![0; n + 1];
+    for &v in &tree.order {
+        let p = up(v);
+        at[v] = at[p] + top[v];
+        let x = if p == n { X0 } else { out.pos[p].0 + out.pitch[p] };
+        out.pos[v].0 = x + col_x[p][col[v]];
+        out.pos[v].1 = Y0 + at[v] * PITCH;
+        out.bus[v] = (p != n && col[v] > 0).then(|| (x, Y0 + at[p] * PITCH));
+    }
+    // 4. bottom up: a parent sits halfway down its list
+    for &v in tree.order.iter().rev() {
+        if let (Some(&a), Some(&b)) = (kids[v].first(), kids[v].last()) {
+            out.pos[v].1 = if col[b] > 0 { Y0 + at[v] * PITCH + high[v] * PITCH / 2 } else { (out.pos[a].1 + out.pos[b].1) / 2 };
+        }
+    }
+    out.size = (reach[n], if n == 0 { 0 } else { high[n] });
     out
 }

@@ -328,6 +328,130 @@ fn zooming_out_ends_with_the_whole_graph_in_view() {
     }
 }
 
+/// Every node in view, clear of the minimap, and none on top of another. Returns the part of the view's width
+/// and height the graph takes.
+fn all_apart(g: &ChaseGraph, a: Rect) -> (f64, f64) {
+    let geom = Geom::of(a);
+    let mut boxes: Vec<(i32, i32, i32)> = (0..g.nodes.len()).map(|i| { let (x, y) = g.spos(&geom, i); (y, x, x + g.node_w(i)) }).collect();
+    for &(y, x0, x1) in &boxes {
+        assert!(geom.in_view(x0, y) && geom.in_view(x1 - 1, y) && !geom.in_map(x0, y) && !geom.in_map(x1 - 1, y), "{x0}..{x1} on row {y} of {a:?} at {:?}", g.zoom);
+    }
+    boxes.sort();
+    if !g.zoom.dots() {
+        assert!(boxes.windows(2).all(|w| w[0].0 != w[1].0 || w[0].2 < w[1].1), "chips overlap on {a:?} at {:?}", g.zoom);
+    }
+    let (x0, y0, x1, y1) = g.bbox().unwrap();
+    (f64::from(x1 - x0) / f64::from(geom.vw), f64::from(y1 - y0) / f64::from(geom.vh))
+}
+
+#[test]
+fn zoomed_out_ports_fill_the_screen_in_columns() {
+    for (n, a, zoom) in [(260, area(274, 114), Zoom::Compact), (260, area(238, 57), Zoom::Far(1)), (100, area(120, 36), Zoom::Far(2)), (3000, area(274, 114), Zoom::Far(3))] {
+        let mut g = big_graph(n);
+        draw(&mut g, a, &true_theme(), 0, false);
+        assert_eq!(g.zoom, Zoom::Full);
+        assert_eq!(g.pos[1].0, g.pos[n as usize].0, "one column at 100%");
+        g.on_key(key(KeyCode::Char('f')));
+        assert_eq!(g.zoom, zoom, "{n} ports on {a:?}");
+        let (w, h) = all_apart(&g, a);
+        assert!(w > 0.5 && h > 0.5, "{n} ports take {w:.2} x {h:.2} of {a:?}");
+        if !zoom.dots() {
+            let text = text_of(&draw(&mut g, a, &true_theme(), 0, false));
+            assert!((0..n).all(|i| text.contains(&format!("{}/tcp", 1000 + i))), "every port shows its name");
+        }
+    }
+}
+
+/// Hosts under a host: a long chain is wide already, so nothing folds and the names stay whole.
+#[test]
+fn a_deep_graph_keeps_one_column_and_whole_names() {
+    let mut g = big_graph(12);
+    let mut nodes = g.nodes.clone();
+    let mut edges: Vec<GraphEdge> = (0..12).map(|i| edge(1, 100 + i, 1, EdgeState::Done)).collect();
+    for hop in 0..6 {
+        let host = if hop == 0 { 103 } else { 200 + hop * 100 };
+        for i in 0..8 {
+            nodes.push(node(300 + hop * 100 + i, "vhost", &format!("vhost {hop}-{i}.forge.lab"), "", NodeState::Normal));
+            edges.push(edge(host, 300 + hop * 100 + i, 1, EdgeState::Done));
+        }
+    }
+    g.sync(&nodes, &edges);
+    let a = area(274, 114);
+    draw(&mut g, a, &true_theme(), 0, false);
+    g.on_key(key(KeyCode::Char('f')));
+    all_apart(&g, a);
+    assert!(g.folded.as_ref().is_some_and(|f| f.bus.iter().all(Option::is_none)));
+    let text = text_of(&draw(&mut g, a, &true_theme(), 0, false));
+    assert!((0..6).all(|hop| (0..8).all(|i| text.contains(&format!("vhost {hop}-{i}.forge.lab")))), "{text}");
+}
+
+#[test]
+fn the_whole_graph_stays_in_view_when_the_window_or_the_hunt_grows() {
+    let mut g = big_graph(260);
+    draw(&mut g, area(120, 36), &true_theme(), 0, false);
+    g.on_key(key(KeyCode::Char('f')));
+    for a in [area(274, 114), area(133, 107), area(80, 24), area(238, 57)] {
+        draw(&mut g, a, &true_theme(), 0, false);
+        all_apart(&g, a);
+    }
+    let more = big_graph(900);
+    let edges: Vec<GraphEdge> = (0..900).map(|i| edge(1, 100 + i, 1, EdgeState::Done)).collect();
+    g.sync(&more.nodes, &edges);
+    all_apart(&g, area(238, 57));
+    // the operator's own view is left alone
+    g.on_key(key(KeyCode::Left));
+    let at = (g.zoom, g.ox, g.oy);
+    draw(&mut g, area(274, 114), &true_theme(), 0, false);
+    assert_eq!((g.zoom, g.ox, g.oy), at);
+}
+
+#[test]
+fn zooming_between_columns_and_full_keeps_the_port_under_the_cursor() {
+    let a = area(274, 114);
+    let mut g = big_graph(260);
+    draw(&mut g, a, &true_theme(), 0, false);
+    g.on_key(key(KeyCode::Char('f')));
+    let (x, y) = screen_of(&g, a, 280);
+    g.on_mouse_at(mouse(MouseEventKind::ScrollUp, x as u16 + 1, y as u16), a, 0);
+    assert_eq!((g.zoom, screen_of(&g, a, 280)), (Zoom::Full, (x, y)));
+    g.on_mouse_at(mouse(MouseEventKind::ScrollDown, x as u16 + 1, y as u16), a, 0);
+    assert_eq!(g.zoom, Zoom::Compact);
+    all_apart(&g, a);
+}
+
+#[test]
+fn a_port_dragged_in_the_columns_keeps_its_place_there_only() {
+    let a = area(274, 114);
+    let mut g = big_graph(260);
+    draw(&mut g, a, &true_theme(), 0, false);
+    let full = g.pos.clone();
+    g.on_key(key(KeyCode::Char('f')));
+    let (x, y) = screen_of(&g, a, 280);
+    g.on_mouse_at(mouse(MouseEventKind::Down(MouseButton::Left), x as u16 + 1, y as u16), a, 0);
+    g.on_mouse_at(mouse(MouseEventKind::Drag(MouseButton::Left), x as u16 + 9, y as u16 + 2), a, 5);
+    g.on_mouse_at(mouse(MouseEventKind::Up(MouseButton::Left), 0, 0), a, 6);
+    let there = g.pos[g.index[&280]];
+    let (nx, ny) = screen_of(&g, a, 280);
+    assert!((nx - x - 8).abs() <= 1 && (ny - y - 2).abs() <= 1);
+    let json = serde_json::to_string(&g.saved_layout()).unwrap();
+    let mut h = big_graph(260);
+    h.restore_layout(serde_json::from_str(&json).unwrap());
+    draw(&mut h, a, &true_theme(), 0, false);
+    assert_eq!(h.pos[h.index[&280]], there);
+    h.zoom_to(Zoom::Full, None);
+    assert_eq!(h.pos, full);
+}
+
+/// 0.1.1 saved the pan of the one tall column: in the columns it can point at nothing.
+#[test]
+fn a_saved_view_of_nothing_opens_on_the_whole_graph() {
+    let a = area(274, 114);
+    let mut g = big_graph(260);
+    g.restore_layout(serde_json::from_str(r#"{"pinned":{},"compact":true,"pan":[-120,900],"far":3}"#).unwrap());
+    draw(&mut g, a, &true_theme(), 0, false);
+    all_apart(&g, a);
+}
+
 #[test]
 fn a_layout_saved_before_the_far_zooms_still_loads() {
     let old: SavedLayout = serde_json::from_str(r#"{"pinned":{},"compact":true,"pan":[1,2]}"#).unwrap();

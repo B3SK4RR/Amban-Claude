@@ -95,6 +95,12 @@ pub struct SavedLayout {
     /// steps zoomed out beyond the chips
     #[serde(default)]
     pub far: u8,
+    /// like `pinned`, for the nodes dragged in the zoomed-out columns
+    #[serde(default)]
+    pub pinned_out: BTreeMap<i64, (i32, i32)>,
+    /// the whole graph was in view
+    #[serde(default)]
+    pub whole: bool,
 }
 
 /// World coordinates and pan are clamped to this range, so no drag or key sequence can push the
@@ -121,7 +127,7 @@ enum Zoom {
 /// twice as many with every step.
 const FAR: [(f64, f64, &str); 7] = [
     (0.5, 2.0 / 7.0, "30%"),
-    (0.4, 1.0 / 7.0, "15%"),
+    (0.5, 1.0 / 7.0, "15%"),
     (0.36, 1.0 / 14.0, "7%"),
     (0.32, 1.0 / 28.0, "4%"),
     (0.28, 1.0 / 56.0, "2%"),
@@ -251,6 +257,10 @@ impl Geom {
     fn in_view(&self, x: i32, y: i32) -> bool {
         x >= self.vx && x < self.vx + self.vw && y >= self.vy && y < self.vy + self.vh
     }
+    /// The width left of the minimap.
+    fn free_w(&self) -> i32 {
+        self.map.map_or(self.vw, |(mx, ..)| mx - 1 - self.vx)
+    }
     fn in_map(&self, x: i32, y: i32) -> bool {
         self.map.is_some_and(|(mx, my, mw, mh)| x >= mx && x < mx + mw && y >= my && y < my + mh)
     }
@@ -266,12 +276,23 @@ pub struct ChaseGraph {
     lane_names: HashMap<i64, String>,
     lay: layout::Layout,
     lay_sig: u64,
+    /// the zoomed-out layout: long lists folded into columns. `None` while one column each will do
+    folded: Option<layout::Layout>,
+    /// what `folded` was made for: `lay_sig` and the view
+    folded_for: (u64, (u16, u16)),
     /// per node: the edge from its spanning-tree parent (else any incoming edge)
     in_edges: Vec<Option<usize>>,
     /// effective world positions: the auto-layout, overridden by pinned (dragged) nodes
     pos: Vec<(i32, i32)>,
     pinned: BTreeMap<i64, (i32, i32)>,
+    pinned_out: BTreeMap<i64, (i32, i32)>,
+    /// the area of the last frame of the canvas view
+    view: (u16, u16),
     zoom: Zoom,
+    /// zoomed out to the whole graph: it stays in view when the graph grows or the window changes
+    whole: bool,
+    /// a restored pan may point at nothing in this window: look at the next frame
+    restored: bool,
     ox: i32,
     oy: i32,
     sel: Option<i64>,
@@ -396,12 +417,14 @@ impl ChaseGraph {
     /// The dragged positions, zoom and pan of the current engagement (for persisting).
     pub fn saved_layout(&self) -> SavedLayout {
         let far = if let Zoom::Far(n) = self.zoom { n } else { 0 };
-        SavedLayout { pinned: self.pinned.clone(), compact: self.zoom != Zoom::Full, pan: (self.ox, self.oy), far }
+        SavedLayout { pinned: self.pinned.clone(), compact: self.zoom != Zoom::Full, pan: (self.ox, self.oy), far, pinned_out: self.pinned_out.clone(), whole: self.whole }
     }
 
     /// Put back a [`SavedLayout`] (from the store, or the in-memory stash).
     pub fn restore_layout(&mut self, saved: SavedLayout) {
-        self.pinned = saved.pinned.into_iter().map(|(k, (x, y))| (k, (x.clamp(0, WORLD_MAX), y.clamp(0, WORLD_MAX)))).collect();
+        let inside = |pins: BTreeMap<i64, (i32, i32)>| pins.into_iter().map(|(k, (x, y))| (k, (x.clamp(0, WORLD_MAX), y.clamp(0, WORLD_MAX)))).collect();
+        self.pinned = inside(saved.pinned);
+        self.pinned_out = inside(saved.pinned_out);
         self.zoom = match (saved.compact, saved.far) {
             (false, _) => Zoom::Full,
             (true, 0) => Zoom::Compact,
@@ -409,6 +432,8 @@ impl ChaseGraph {
         };
         self.ox = saved.pan.0.clamp(-WORLD_MAX, 2 * WORLD_MAX);
         self.oy = saved.pan.1.clamp(-WORLD_MAX, 2 * WORLD_MAX);
+        self.whole = saved.whole && self.zoom != Zoom::Full;
+        self.restored = true;
         self.lay_sig = 0;
         self.relayout();
     }
@@ -433,6 +458,9 @@ impl ChaseGraph {
     pub fn render(&mut self, area: Rect, buf: &mut Buffer, theme: &Theme, t_ms: u64, compact: bool) {
         let area = area.intersection(buf.area);
         self.last_compact = compact;
+        if !compact {
+            self.set_view(area);
+        }
         let mut cv = std::mem::take(&mut self.canvas);
         if compact {
             self.draw_tree(&mut cv, area, theme, t_ms);
@@ -533,8 +561,13 @@ impl ChaseGraph {
                     let (fx, fy) = self.zoom.scale();
                     let nx = (x0 + jround(f64::from(cx - sx) / fx)).clamp(0, WORLD_MAX);
                     let ny = (y0 + jround(f64::from(cy - sy) / fy)).clamp(0, WORLD_MAX);
-                    if (nx, ny) != (x0, y0) || self.pinned.contains_key(&fact_id) {
-                        self.pinned.insert(fact_id, (nx, ny));
+                    if (nx, ny) != (x0, y0) || self.pins().contains_key(&fact_id) {
+                        if self.active().1 {
+                            self.pinned_out.insert(fact_id, (nx, ny));
+                        } else {
+                            self.pinned.insert(fact_id, (nx, ny));
+                        }
+                        self.whole = false;
                         if let Some(&i) = self.index.get(&fact_id) {
                             self.pos[i] = (nx, ny);
                         }
@@ -544,6 +577,7 @@ impl ChaseGraph {
                 Some(Drag::Pan { sx, sy, ox0, oy0 }) => {
                     self.ox = (ox0 - (cx - sx)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
                     self.oy = (oy0 - (cy - sy)).clamp(-WORLD_MAX, 2 * WORLD_MAX);
+                    self.whole = false;
                 }
                 Some(Drag::Map) => self.minimap_jump(&g, cx, cy),
                 None => {}
@@ -614,7 +648,7 @@ impl ChaseGraph {
 
     fn chip_w(&self, i: usize) -> i32 {
         // the layer's pitch at this zoom, less a 3-cell gutter for the edge (`─╮▸`)
-        let cap = (f64::from(self.lay.pitch.get(i).copied().unwrap_or(24)) * self.zoom.scale().0).floor() as i32 - 3;
+        let cap = (f64::from(self.active().0.pitch.get(i).copied().unwrap_or(24)) * self.zoom.scale().0).floor() as i32 - 3;
         (canvas::width(&self.nodes[i].label).max(1) + 4).min(cap.max(6))
     }
 
@@ -635,8 +669,11 @@ impl ChaseGraph {
 
     /// Screen position (area-local) of node `i`.
     fn spos(&self, g: &Geom, i: usize) -> (i32, i32) {
+        self.on_screen(g, self.pos[i])
+    }
+
+    fn on_screen(&self, g: &Geom, (x, y): (i32, i32)) -> (i32, i32) {
         let (fx, fy) = self.zoom.scale();
-        let (x, y) = self.pos[i];
         (g.vx + jround(f64::from(x) * fx) - self.ox, g.vy + jround(f64::from(y) * fy) - self.oy)
     }
 
@@ -696,30 +733,144 @@ impl ChaseGraph {
             }
         }
         self.in_edges = in_edges.into_iter().map(|s| s.map(|(k, _)| k)).collect();
-        self.pos = (0..n)
-            .map(|i| {
-                let (x, y) = self.lay.pos[i];
-                self.pinned.get(&self.nodes[i].fact_id).copied().unwrap_or((x.min(WORLD_MAX), y.min(WORLD_MAX)))
-            })
-            .collect();
+        self.refold();
+        self.place();
+        if self.whole && self.view != (0, 0) {
+            self.show_all(Zoom::Compact);
+        }
+    }
+
+    /// The layout on screen, and whether it is the folded one: 100% never is, every step out is once a list
+    /// is too long for one column.
+    fn active(&self) -> (&layout::Layout, bool) {
+        match &self.folded {
+            Some(f) if self.zoom != Zoom::Full => (f, true),
+            _ => (&self.lay, false),
+        }
+    }
+
+    /// The dragged nodes of the layout on screen.
+    fn pins(&self) -> &BTreeMap<i64, (i32, i32)> {
+        if self.active().1 {
+            &self.pinned_out
+        } else {
+            &self.pinned
+        }
+    }
+
+    fn place(&mut self) {
+        let (lay, pins) = (self.active().0, self.pins());
+        let at = |(i, n): (usize, &GraphNode)| {
+            let (x, y) = lay.pos[i];
+            pins.get(&n.fact_id).copied().unwrap_or((x.min(WORLD_MAX), y.min(WORLD_MAX)))
+        };
+        self.pos = self.nodes.iter().enumerate().map(at).collect();
+    }
+
+    fn refold(&mut self) {
+        if self.folded_for != (self.lay_sig, self.view) {
+            self.folded = self.fold();
+            self.folded_for = (self.lay_sig, self.view);
+        }
+    }
+
+    /// Lay the graph out for this view: the closest zoom at which everything fits, with whole names if they
+    /// fit too. A graph that would be a thin column there is folded to fill the width as much as the height.
+    /// `None` when the plain layout is closer, or takes less than half the height at 50%, or when a node has
+    /// several parents: only a tree folds.
+    fn fold(&self) -> Option<layout::Layout> {
+        let g = self.last_geom();
+        let (vw, vh) = (f64::from(g.free_w()), f64::from(g.vh));
+        let slots = self.lay.size.1;
+        let tree = self.lay.parent.iter().flatten().count() == self.edges.len();
+        if !tree || f64::from(slots * layout::PITCH) * Zoom::Compact.scale().1 <= vh / 2.0 {
+            return None;
+        }
+        // twice the chip, for the names to fit at 50, 30 and 15%
+        let widths = |most: i32| -> Vec<i32> { (0..self.nodes.len()).map(|i| 2 * (canvas::width(&self.nodes[i].label).clamp(1, most) + 7) - layout::GAP).collect() };
+        let names = [MAX_CONTENT, MAX_CONTENT / 2].map(widths);
+        let mut zoom = Zoom::Compact;
+        loop {
+            let (fx, fy) = zoom.scale();
+            let used = |l: &layout::Layout| ((f64::from(l.size.0) * fx + 1.0) / vw, (f64::from((l.size.1 - 1) * layout::PITCH) * fy + 2.0) / vh);
+            let tightest = |l: &layout::Layout| used(l).0.max(used(l).1);
+            let most = ((vh - 2.0) / (f64::from(layout::PITCH) * fy)) as i32 + 1;
+            for widths in &names {
+                let fold = |rows: i32| layout::fold(&self.lay, widths, rows);
+                let tall = fold(most.max(2));
+                if tightest(&tall) > 1.0 {
+                    continue;
+                }
+                if most >= slots && used(&tall).0 * 2.0 >= used(&tall).1 {
+                    return Some(tall);
+                }
+                let (mut lo, mut hi) = (2, most.min(slots).max(2));
+                while lo < hi {
+                    let mid = (lo + hi) / 2;
+                    let (w, h) = used(&fold(mid));
+                    if w <= h {
+                        hi = mid;
+                    } else {
+                        lo = mid + 1;
+                    }
+                }
+                let (a, b) = (fold(lo), fold((lo - 1).max(2)));
+                return [a, b, tall].into_iter().min_by(|a, b| tightest(a).total_cmp(&tightest(b)));
+            }
+            if tightest(&self.lay) <= 1.0 || zoom.farther() == zoom {
+                return None;
+            }
+            zoom = zoom.farther();
+        }
+    }
+
+    /// Before a frame: a changed window gets its own columns, and the whole graph stays in view if it was.
+    fn set_view(&mut self, area: Rect) {
+        if self.view != (area.width, area.height) {
+            self.view = (area.width, area.height);
+            self.refold();
+            self.place();
+            if self.whole {
+                self.show_all(Zoom::Compact);
+            }
+        }
+        if std::mem::take(&mut self.restored) && self.zoom != Zoom::Full {
+            let g = self.last_geom();
+            if !(0..self.nodes.len()).any(|i| { let (x, y) = self.spos(&g, i); g.in_view(x, y) }) {
+                self.show_all(Zoom::Compact);
+            }
+        }
     }
 
     // ------------------------------------------------------------------------------------------
     // viewport
 
     fn pan_by(&mut self, dx: i32, dy: i32) {
+        self.whole &= (dx, dy) == (0, 0);
         self.ox = (self.ox + dx).clamp(-WORLD_MAX, 2 * WORLD_MAX);
         self.oy = (self.oy + dy).clamp(-WORLD_MAX, 2 * WORLD_MAX);
     }
 
     /// Switch zoom level, keeping the world point under `anchor` (area-local; default the
-    /// viewport centre) where it is.
+    /// viewport centre) where it is. Between the folded and the plain layout it is the nearest node that stays.
     fn zoom_to(&mut self, z: Zoom, anchor: Option<(i32, i32)>) {
         if z == self.zoom {
             return;
         }
         let g = self.last_geom();
+        self.whole = false;
         let (ax, ay) = anchor.unwrap_or((g.vx + g.vw / 2, g.vy + g.vh / 2));
+        if self.folded.is_some() && (z == Zoom::Full) != (self.zoom == Zoom::Full) {
+            let far = |&i: &usize| { let (x, y) = self.spos(&g, i); let x = ax.clamp(x, x + self.node_w(i) - 1); (i64::from(ax - x).pow(2) + 4 * i64::from(ay - y).pow(2), i) };
+            let near = (0..self.nodes.len()).min_by_key(far).map(|i| (i, self.spos(&g, i)));
+            self.zoom = z;
+            self.place();
+            if let Some((i, (x0, y0))) = near {
+                let (x, y) = self.spos(&g, i);
+                self.pan_by(x - x0, y - y0);
+            }
+            return;
+        }
         let (fx0, fy0) = self.zoom.scale();
         let (fx1, fy1) = z.scale();
         let wx = f64::from(ax - g.vx + self.ox) / fx0;
@@ -734,21 +885,23 @@ impl ChaseGraph {
         if self.zoom == Zoom::Full || !self.fits() {
             self.zoom_to(self.zoom.farther(), anchor);
         }
-        if self.zoom != Zoom::Full && self.zoom != Zoom::Compact && self.fits() {
+        if self.zoom != Zoom::Full && (self.zoom != Zoom::Compact || self.folded.is_some()) && self.fits() {
             self.centre();
+            self.whole = true;
         }
     }
 
     /// Is there room for the whole graph at this zoom?
     fn fits(&self) -> bool {
         let g = self.last_geom();
-        self.bbox().is_none_or(|(x0, y0, x1, y1)| x1 - x0 <= g.vw && y1 - y0 <= g.vh)
+        let vw = if self.active().1 { g.free_w() } else { g.vw };
+        self.bbox().is_none_or(|(x0, y0, x1, y1)| x1 - x0 <= vw && y1 - y0 <= g.vh)
     }
 
     fn last_geom(&self) -> Geom {
         // 120x40 until the first frame
-        let side = |n: i32, d: u16| u16::try_from(n).ok().filter(|&n| n > 0).unwrap_or(d);
-        Geom::of(Rect::new(0, 0, side(self.canvas.w, 120), side(self.canvas.h, 40)))
+        let side = |n: u16, d: u16| if n > 0 { n } else { d };
+        Geom::of(Rect::new(0, 0, side(self.view.0, 120), side(self.view.1, 40)))
     }
 
     /// Bounding box of all nodes at the current zoom, in pan-free screen cells.
@@ -770,11 +923,19 @@ impl ChaseGraph {
 
     /// `f`: the closest zoom that shows the whole graph, centred.
     fn fit(&mut self) {
-        self.zoom = Zoom::Full;
+        self.show_all(Zoom::Full);
+    }
+
+    /// The closest zoom from `from` on out that shows the whole graph, centred.
+    fn show_all(&mut self, from: Zoom) {
+        self.zoom = from;
+        self.place();
         while !self.fits() && self.zoom.farther() != self.zoom {
             self.zoom = self.zoom.farther();
+            self.place();
         }
         self.centre();
+        self.whole = self.zoom != Zoom::Full;
     }
 
     /// Centre the graph (or show its top-left corner when it is larger than the viewport).
@@ -782,7 +943,9 @@ impl ChaseGraph {
         let g = self.last_geom();
         if let Some((x0, y0, x1, y1)) = self.bbox() {
             let (bw, bh) = (x1 - x0, y1 - y0);
-            self.ox = if bw <= g.vw { x0 - (g.vw - bw) / 2 } else { x0 - 1 };
+            // columns stay clear of the minimap
+            let free = if self.active().1 { g.free_w() } else { g.vw };
+            self.ox = if bw <= free { x0 - ((g.vw - bw) / 2).min(free - bw) } else { x0 - 1 };
             self.oy = if bh <= g.vh { y0 - (g.vh - bh) / 2 } else { y0 - 1 };
         } else {
             self.ox = 0;
@@ -863,6 +1026,7 @@ impl ChaseGraph {
     fn minimap_jump(&mut self, g: &Geom, cx: i32, cy: i32) {
         let Some((mx, my, mw, mh)) = g.map else { return };
         let Some(m) = self.minimap_frame(g) else { return };
+        self.whole = false;
         let px = f64::from((cx - (mx + 1)).clamp(0, mw - 3) * 2 + 1);
         let py = f64::from((cy - (my + 1)).clamp(0, mh - 3) * 4 + 2);
         let wx = m.minx + px / m.kx;
