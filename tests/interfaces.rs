@@ -90,6 +90,7 @@ fn one_of_each() -> Vec<Fact> {
             hostname: Some("box.htb".into()),
             status: Some(200),
             title: Some("box".into()),
+            page: None,
             redirect_target: None,
             reach: Reach::HostsBlock,
         }),
@@ -357,6 +358,7 @@ fn sample_lane() -> Lane {
         class: ConcurrencyClass::Probe,
         proto: Proto::Tcp,
         pane: false,
+        once: None,
         tool: "smbclient".into(),
         cmd: vec![
             Token::Lit("smbclient".into()),
@@ -447,7 +449,8 @@ fn lane_shapes() {
     let _ = RenderError::Skip("proxy_unsupported".into());
 }
 
-const PARSER_IDS: [&str; 45] = [
+const PARSER_IDS: [&str; 46] = [
+    "rustscan_grep",
     "naabu_jsonl",
     "nmap_xml",
     "nerva_json",

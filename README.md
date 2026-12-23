@@ -14,9 +14,9 @@ cd amban2
 ./install.sh
 ```
 
-Asks for sudo once, then it's hands off: builds `beskar` and grabs nmap, nuclei, netexec, ffuf and the rest of the crew at their newest versions. Made for Kali, happy on Parrot. First run is a big download, so go touch grass.
+Asks for sudo once, then it's hands off: builds `beskar` and grabs rustscan, nuclei, netexec, ffuf and the rest of the crew at their newest versions. Made for Kali, happy on Parrot. First run is a big download, so go touch grass.
 
-Update everything later with `beskar update` and `beskar doctor --heal`. Tool acting weird? `beskar doctor`.
+Update everything later with `beskar update`, tools included. Tool acting weird? `beskar doctor`.
 
 ## Use it
 

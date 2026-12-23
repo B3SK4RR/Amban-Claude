@@ -903,7 +903,7 @@ mod tests {
             Some(h) => format!("http://{}:80", h),
             None => format!("http://{}:80", X),
         };
-        Fact::WebRoot(WebRoot { base_url: base, ip: ip(X), port: 80, hostname: hostname.map(str::to_string), status: Some(302), title: None, redirect_target: Some(to.into()), reach: Reach::Direct })
+        Fact::WebRoot(WebRoot { base_url: base, ip: ip(X), port: 80, hostname: hostname.map(str::to_string), status: Some(302), title: None, page: None, redirect_target: Some(to.into()), reach: Reach::Direct })
     }
 
     #[test]
@@ -1118,7 +1118,7 @@ parser = "dnsx_jsonl"
         w.add(host(ip_x), ScopeStatus::InScope);
         let svc = w.add(service(ip_x, 443, "https"), ScopeStatus::InScope);
         let root = w.add(
-            Fact::WebRoot(WebRoot { base_url: format!("https://{}:443", ip_x), ip: ip(ip_x), port: 443, hostname: None, status: Some(200), title: None, redirect_target: None, reach: Reach::Direct }),
+            Fact::WebRoot(WebRoot { base_url: format!("https://{}:443", ip_x), ip: ip(ip_x), port: 443, hostname: None, status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct }),
             ScopeStatus::InScope,
         );
         let sans: Vec<String> = (0..80).map(|i| format!("site{}.customer{}.com", i, i)).collect();
@@ -1196,7 +1196,7 @@ parser = "dnsx_jsonl"
         let mut w = World::default();
         let run = Some(41);
         w.add_run(
-            Fact::WebRoot(WebRoot { base_url: "http://www.forge.lab:80".into(), ip: ip("172.30.77.10"), port: 80, hostname: Some("www.forge.lab".into()), status: Some(200), title: None, redirect_target: None, reach: Reach::HostsBlock }),
+            Fact::WebRoot(WebRoot { base_url: "http://www.forge.lab:80".into(), ip: ip("172.30.77.10"), port: 80, hostname: Some("www.forge.lab".into()), status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::HostsBlock }),
             ScopeStatus::InScope,
             run,
         );
@@ -1251,7 +1251,7 @@ parser = "dnsx_jsonl"
         }
         let named_root = Some(50);
         w.add_run(
-            Fact::WebRoot(WebRoot { base_url: "http://www.forge.lab:80".into(), ip: ip(seed), port: 80, hostname: Some("www.forge.lab".into()), status: Some(200), title: None, redirect_target: None, reach: Reach::HostsBlock }),
+            Fact::WebRoot(WebRoot { base_url: "http://www.forge.lab:80".into(), ip: ip(seed), port: 80, hostname: Some("www.forge.lab".into()), status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::HostsBlock }),
             ScopeStatus::InScope,
             named_root,
         );
@@ -1266,7 +1266,7 @@ parser = "dnsx_jsonl"
         let other = "10.129.100.177";
         w.add(host(other), ScopeStatus::InScope);
         w.add_run(
-            Fact::WebRoot(WebRoot { base_url: format!("http://{}:80", other), ip: ip(other), port: 80, hostname: None, status: Some(200), title: None, redirect_target: None, reach: Reach::Direct }),
+            Fact::WebRoot(WebRoot { base_url: format!("http://{}:80", other), ip: ip(other), port: 80, hostname: None, status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct }),
             ScopeStatus::InScope,
             ip_root,
         );

@@ -116,7 +116,7 @@ pub fn seed_facts(seed: &Seed, now: i64) -> Result<Vec<FactRecord>, String> {
             hostname: seed.name.clone(),
             status: None,
             title: None,
-            redirect_target: None,
+            page: None, redirect_target: None,
             reach: Default::default(),
         })));
         if let Some(p) = path {
@@ -520,6 +520,9 @@ async fn hunt_async(o: HuntOpts, tty: bool, tui: bool) -> Result<i32, String> {
         };
         po.ascii = o.ascii;
         po.theme = (look.theme != ThemeName::default()).then(|| <&'static str>::from(look.theme).to_string());
+        if mode == Mode::Loud {
+            po.close_after = LOUD_CLOSE_AFTER; // the next tool wants the room
+        }
         panes.set_opts(po);
     }
 
@@ -696,6 +699,8 @@ const QUIT_GRACE: Duration = Duration::from_secs(2);
 const CANCEL_GRACE: Duration = Duration::from_secs(4);
 /// How often the graph and map are rebuilt from the store while facts change.
 const GRAPH_EVERY: Duration = Duration::from_millis(1000);
+/// How long a finished lane pane stays in loud.
+const LOUD_CLOSE_AFTER: Duration = Duration::from_secs(8);
 
 /// Where the hunt's events go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

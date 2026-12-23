@@ -207,6 +207,8 @@ struct RawLane {
     #[serde(default)]
     pane: bool,
     #[serde(default)]
+    once: Option<String>,
+    #[serde(default)]
     tool: String,
     #[serde(default)]
     cmd: Vec<String>,
@@ -403,7 +405,17 @@ fn build(r: RawLane) -> Result<Lane, String> {
         "scanner" => ConcurrencyClass::Scanner,
         "fetch" => ConcurrencyClass::Fetch,
         "osint" => ConcurrencyClass::Osint,
-        o => return Err(format!("class must be probe | nmap | scanner | fetch | osint, not `{}`", o)),
+        "sweep" => ConcurrencyClass::Sweep,
+        "flood" => ConcurrencyClass::Flood,
+        o => return Err(format!("class must be probe | nmap | scanner | fetch | osint | sweep | flood, not `{}`", o)),
+    };
+    let once = match r.once.as_deref() {
+        None => None,
+        Some("page") => Some(Once::Page),
+        Some("host_page") => Some(Once::HostPage),
+        Some("site") => Some(Once::Site),
+        Some("port") => Some(Once::Port),
+        Some(o) => return Err(format!("once must be page | host_page | site | port, not `{}`", o)),
     };
     let proto = match &r.proto {
         None => Proto::Tcp,
@@ -462,6 +474,7 @@ fn build(r: RawLane) -> Result<Lane, String> {
         class,
         proto,
         pane: r.pane,
+        once,
         tool: r.tool.clone(),
         cmd,
         cmd_stealth,
@@ -478,6 +491,9 @@ fn build(r: RawLane) -> Result<Lane, String> {
 
 /// The rules that need the whole lane.
 pub fn validate_lane(l: &Lane) -> Result<(), String> {
+    if l.once.is_some() && (l.when.fact != FactKind::WebRoot || l.batch.is_some()) {
+        return Err("once needs a web_root trigger and no batch".into());
+    }
     // stealth form only for stealth lanes
     if l.cmd_stealth.is_some() && !l.modes.stealth {
         return Err("cmd_stealth is set but modes does not include stealth".into());
@@ -881,11 +897,21 @@ fn check_redis_cli(toks: &[Token]) -> Result<(), String> {
 
 /// The pinned form, checked by shape: no `{base_url}`; the URL built from `{scheme}://{host_url}:{port}`;
 /// one element exactly `Host: {hostname}` right after a header flag; `-sni {hostname}`; and `{hostname}`
-/// nowhere else.
+/// nowhere else. nmap's own form: the target is a bare `{host}`, and `{hostname}` appears once, as
+/// `http.host={hostname}` right after `--script-args`.
 fn pinned_shape(toks: &[Token]) -> Result<(), String> {
     // curl pins `{base_url}` itself through `{root_pin}` (`--resolve` to the root's IP)
     if toks.contains(&Token::Multi(MultiPh::RootPin)) && toks.iter().any(is_base_url_el) {
         return Ok(());
+    }
+    if matches!(toks.first(), Some(Token::Lit(t)) if t == "nmap") {
+        let named: Vec<usize> = toks.iter().enumerate().filter(|(_, t)| matches!(t, Token::Parts(p) if p.contains(&Part::Ph(Placeholder::Hostname)) || p.contains(&Part::Ph(Placeholder::BaseUrl)))).map(|(i, _)| i).collect();
+        let by_ip = matches!(toks.last(), Some(Token::Parts(p)) if matches!(p.as_slice(), [Part::Ph(Placeholder::Host)]));
+        let header = |i: usize| matches!(&toks[i - 1], Token::Lit(f) if f == "--script-args") && matches!(&toks[i], Token::Parts(p) if matches!(p.as_slice(), [Part::Lit(h), Part::Ph(Placeholder::Hostname)] if h == "http.host="));
+        return match named.as_slice() {
+            [i] if by_ip && header(*i) => Ok(()),
+            _ => Err("nmap is pinned as `--script-args http.host={hostname}` with {host} as its last element".into()),
+        };
     }
     let mut host_header = false;
     let mut sni = false;
@@ -1801,6 +1827,12 @@ parser = "nuclei_jsonl"
         assert!(err(&web("w", "", name_url, "")).contains("may appear only"));
         let no_ip_url = r#"["nuclei", "-H", "Host: {hostname}", "-sni", "{hostname}"]"#;
         assert!(err(&web("w", "", no_ip_url, "")).contains("no IP URL"));
+        // nmap's form: the address is the target, the name only a header
+        let nmap = |args: &str| web("w", "", &format!(r#"["nmap", "-p", "{{port}}", "--script", "+http-git", {}]"#, args), "").replace("tool = \"nuclei\"", "tool = \"nmap\"").replace("nuclei_jsonl", "nmap_xml");
+        ok(&nmap(r#""--script-args", "http.host={hostname}", "{host}""#));
+        for bad in [r#""{hostname}""#, r#""--script-args", "http.host={hostname}", "{hostname}""#, r#""--script-args", "x={hostname}", "{host}""#, r#""http.host={hostname}", "{host}""#, r#""--script-args", "http.host={hostname}""#, r#""{host}""#] {
+            assert!(err(&nmap(bad)).contains("http.host="), "{}", bad);
+        }
         // vhost-probe: a vhost trigger always carries a name, and the pinned form is legal
         let vp = r#"
 [[lane]]

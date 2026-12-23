@@ -14,7 +14,7 @@ use std::time::SystemTime;
 /// Tools whose `-h` lists every option they take. Any other tool is found out when a run fails on one
 /// ([`reject`]).
 const LISTS_ITS_OPTIONS: &[&str] =
-    &["naabu", "nerva", "httpx", "tlsx", "katana", "feroxbuster", "ffuf", "nuclei", "dnsx", "subfinder", "enum4linux-ng", "ssh-audit"];
+    &["rustscan", "naabu", "nerva", "httpx", "tlsx", "katana", "feroxbuster", "ffuf", "nuclei", "dnsx", "subfinder", "enum4linux-ng", "ssh-audit"];
 
 /// Options a lane can do without: no update check, no colour.
 const OPTIONAL: &[&str] = &["-duc", "-disable-update-check", "--disable-update-check", "-nc"];

@@ -8,22 +8,36 @@
 # --- discovery and service ID ---
 
 [[lane]]
-id = "tcp-sweep-loud"
-why = "Full 1-65535 TCP sweep (SYN with root, CONNECT without), verified"
+id = "tcp-sweep-quick"
+why = "TCP ports 1-10000 first, so the work starts while the full sweep waits on a firewall"
 tags = ["discovery", "ports"]
 when = { fact = "host" }
 modes = ["loud"]
 risk = "noisy"
 target = "host"
-needs_root = true
-class = "nmap"
+class = "sweep"
 pane = true
-tool = "naabu"
-cmd = ["naabu", "-host", "{host}", "-p", "-", "{scan_type}", "{rate}", "-Pn", "-verify", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
-timeout = 1800
-artifact = "file:{out}"
-parser = "naabu_jsonl"
-emits = ["port", "host", "hostname"]
+tool = "rustscan"
+cmd = ["rustscan", "--no-config", "--no-banner", "-a", "{host}", "-r", "1-10000", "{rate}", "-g", "--scripts", "none"]
+timeout = 900
+parser = "rustscan_grep"
+emits = ["port"]
+
+[[lane]]
+id = "tcp-sweep-loud"
+why = "Full 1-65535 TCP CONNECT sweep"
+tags = ["discovery", "ports"]
+when = { fact = "host" }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "sweep"
+pane = true
+tool = "rustscan"
+cmd = ["rustscan", "--no-config", "--no-banner", "-a", "{host}", "-r", "1-65535", "{rate}", "-g", "--scripts", "none"]
+timeout = 900
+parser = "rustscan_grep"
+emits = ["port"]
 
 [[lane]]
 id = "tcp-sweep-stealth"
@@ -43,10 +57,31 @@ emits = ["port", "host", "hostname"]
 
 [[lane]]
 id = "tcp-sweep-fallback"
-why = "nmap CONNECT sweep of every TCP port when the loud naabu sweep failed or is missing"
+why = "naabu's sweep of every TCP port when rustscan failed, found nothing, is missing, or a proxy is set (it has no proxy option)"
 tags = ["discovery", "ports"]
 when = { fact = "host" }
-fallback_for = { lane = "tcp-sweep-loud", on = ["failed", "failed_transient", "tool_unavailable"] }
+# rustscan ends well when every connection failed too, so no open port at all gets a second look
+absent = [{ fact = "port", same_subject = true, attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }] }]
+fallback_for = { lane = "tcp-sweep-loud", on = ["done", "failed", "failed_transient", "tool_unavailable"] }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+needs_root = true
+class = "sweep"
+pane = true
+tool = "naabu"
+cmd = ["naabu", "-host", "{host}", "-p", "-", "{scan_type}", "{rate}", "-Pn", "-verify", "{proxy}", "-j", "-o", "{out}", "-silent", "-duc", "-nc"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "naabu_jsonl"
+emits = ["port", "host", "hostname"]
+
+[[lane]]
+id = "tcp-sweep-last-resort"
+why = "nmap CONNECT sweep of every TCP port when rustscan and naabu both failed or are missing"
+tags = ["discovery", "ports"]
+when = { fact = "host" }
+fallback_for = { lane = "tcp-sweep-fallback", on = ["failed", "failed_transient", "tool_unavailable"] }
 modes = ["loud"]
 risk = "noisy"
 target = "host"
@@ -86,6 +121,7 @@ target = "host"
 needs_root = true
 proto = "udp"
 class = "nmap"
+pane = true
 tool = "nmap"
 cmd = ["nmap", "-Pn", "-n", "-sU", "{ip_family}", "{timing}", "--top-ports", "100", "-oX", "{out}", "{host}"]
 timeout = 1800
@@ -117,15 +153,47 @@ tags = ["discovery", "service"]
 # not on 53: nerva's DNS check asks for a zone transfer. svc-id-dns covers it.
 when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }, { attr = "port", ne = 53 }] }
 absent = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", ne = "unknown" }] }]
-modes = ["loud", "stealth"]
+modes = ["stealth"]
 target = "host"
 tool = "nerva"
-cmd = ["nerva", "-t", "{host_url}:{port}", "--json", "--misconfigs", "{proxy}"]
-cmd_stealth = ["nerva", "-t", "{host_url}:{port}", "--json", "--fast", "{rate}", "{proxy}"]
+cmd = ["nerva", "-t", "{host_url}:{port}", "--json", "--fast", "{rate}", "{proxy}"]
 timeout = 120
 parser = "nerva_json"
 emits = ["service", "access", "misconfig"]
 
+[[lane]]
+id = "svc-id-loud"
+why = "Names the services on a host's open TCP ports in seconds: nerva asks each port what its number suggests"
+tags = ["discovery", "service"]
+# not on 53: nerva's DNS check asks for a zone transfer. svc-id-dns covers it.
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }, { attr = "port", ne = 53 }] }
+batch = { max = 128, window_ms = 200, group_by = "host" }
+modes = ["loud"]
+target = "host"
+pane = true
+tool = "nerva"
+cmd = ["nerva", "-l", "{list}", "--json", "--misconfigs", "--fast", "{proxy}"]
+timeout = 300
+parser = "nerva_json"
+emits = ["service", "access", "misconfig"]
+
+[[lane]]
+id = "svc-id-deep"
+why = "Every protocol nerva knows, on the ports whose number told it nothing"
+tags = ["discovery", "service"]
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }, { attr = "port", ne = 53 }] }
+absent = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", ne = "unknown" }] }]
+fallback_for = { lane = "svc-id-loud", on = ["done", "failed", "failed_transient", "tool_unavailable"] }
+batch = { max = 128, window_ms = 200, group_by = "host" }
+modes = ["loud"]
+target = "host"
+pane = true
+tool = "nerva"
+# a port that never answers takes 45 s, and all of them wait together
+cmd = ["nerva", "-l", "{list}", "--json", "--misconfigs", "-w", "500", "{proxy}"]
+timeout = 600
+parser = "nerva_json"
+emits = ["service", "access", "misconfig"]
 
 [[lane]]
 id = "svc-id-dns"
@@ -143,18 +211,57 @@ parser = "nerva_json"
 emits = ["service", "access", "misconfig"]
 [[lane]]
 id = "svc-version"
-why = "nmap version detection plus safe default/discovery scripts on a host's open TCP ports"
+why = "nmap version detection on a host's open TCP ports"
 tags = ["discovery", "service"]
 when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }] }
 batch = { max = 128, window_ms = 3000, group_by = "host" }
-modes = ["loud", "stealth"]
+modes = ["stealth"]
 risk = "noisy"
 target = "host"
 class = "nmap"
 pane = true
 tool = "nmap"
-cmd = ["nmap", "-Pn", "-n", "-sV", "{ip_family}", "--script", "(default or discovery or safe) and not (brute or dos or exploit or intrusive or external or broadcast or url-snarf)", "{ua}", "{timing}", "{ports}", "-oX", "{out}", "{host}"]
-cmd_stealth = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "{jitter}", "{ports}", "-oX", "{out}", "{host}"]
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "{jitter}", "{ports}", "-oX", "{out}", "{host}"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "svc-version-loud"
+why = "nmap version detection, only for the ports whose product nerva could not name"
+tags = ["discovery", "service"]
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }] }
+absent = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", ne = "unknown" }, { attr = "product", exists = true }] }]
+fallback_for = { lane = "svc-id-loud", on = ["done", "failed", "failed_transient", "tool_unavailable"] }
+batch = { max = 128, window_ms = 200, group_by = "host" }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "nmap"
+pane = true
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sV", "{ip_family}", "--script", "default and safe and not (brute or dos or exploit or intrusive or external or broadcast)", "{ua}", "{timing}", "{ports}", "-oX", "{out}", "{host}"]
+timeout = 1800
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "svc-version-dns"
+why = "nmap version detection of a 53/tcp whose product nerva could not name"
+tags = ["discovery", "service"]
+when = { fact = "port", attrs = [{ attr = "proto", eq = "tcp" }, { attr = "state", eq = "open" }] }
+absent = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon", ne = "unknown" }, { attr = "product", exists = true }] }]
+fallback_for = { lane = "svc-id-dns", on = ["done", "failed", "failed_transient", "tool_unavailable"] }
+batch = { max = 128, window_ms = 200, group_by = "host" }
+modes = ["loud"]
+risk = "noisy"
+target = "host"
+class = "nmap"
+pane = true
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sV", "{ip_family}", "--script", "default and safe and not (brute or dos or exploit or intrusive or external or broadcast)", "{ua}", "{timing}", "{ports}", "-oX", "{out}", "{host}"]
 timeout = 1800
 artifact = "file:{out}"
 parser = "nmap_xml"
@@ -256,8 +363,8 @@ when = { fact = "service", attrs = [{ attr = "canon", in = ["http", "https"] }] 
 modes = ["loud", "stealth"]
 target = "host"
 tool = "httpx"
-cmd = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-j", "-irh", "-td", "-tls-grab", "-efqdn", "-favicon", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
-cmd_stealth = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-j", "-irh", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-j", "-irh", "-hash", "md5", "-td", "-tls-grab", "-efqdn", "-favicon", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd_stealth = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-j", "-irh", "-hash", "md5", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
 timeout = 120
 parser = "httpx_jsonl"
 emits = ["web_root", "tech", "hostname", "cert"]
@@ -271,8 +378,8 @@ requires = [{ fact = "service", same_identity = true, attrs = [{ attr = "canon",
 modes = ["loud", "stealth"]
 target = "web_root"
 tool = "httpx"
-cmd = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-j", "-irh", "-td", "-tls-grab", "-efqdn", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
-cmd_stealth = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-j", "-irh", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-j", "-irh", "-hash", "md5", "-td", "-tls-grab", "-efqdn", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd_stealth = ["httpx", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-j", "-irh", "-hash", "md5", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
 timeout = 120
 parser = "httpx_jsonl"
 emits = ["web_root", "tech", "hostname", "cert"]
@@ -287,8 +394,8 @@ modes = ["loud", "stealth"]
 target = "name"
 needs_name_resolution = true
 tool = "httpx"
-cmd = ["httpx", "-l", "{list}", "-p", "80,443,8000,8080,8443", "-j", "-irh", "-td", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
-cmd_stealth = ["httpx", "-l", "{list}", "-p", "80,443,8000,8080,8443", "-j", "-irh", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd = ["httpx", "-l", "{list}", "-p", "80,443,8000,8080,8443", "-j", "-irh", "-hash", "md5", "-td", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
+cmd_stealth = ["httpx", "-l", "{list}", "-p", "80,443,8000,8080,8443", "-j", "-irh", "-hash", "md5", "-td", "{rate}", "{jitter}", "{ua}", "{proxy}", "-duc", "-silent", "-nc"]
 timeout = 900
 parser = "httpx_jsonl"
 emits = ["web_root", "tech", "hostname", "cert"]
@@ -316,8 +423,10 @@ modes = ["loud"]
 risk = "noisy"
 target = "web_root"
 class = "scanner"
+once = "port"
+pane = true
 tool = "testssl.sh"
-cmd = ["testssl", "--quiet", "--color", "0", "--warnings", "off", "--nodns", "none", "{ua}", "-oJ", "{out}", "{base_url}"]
+cmd = ["testssl", "--fast", "-p", "-s", "-f", "-S", "-h", "-U", "--quiet", "--color", "0", "--warnings", "off", "--nodns", "none", "{ua}", "-oJ", "{out}", "{base_url}"]
 ok_exit = [0, 1]
 timeout = 1200
 artifact = "file:{out}"
@@ -334,8 +443,10 @@ risk = "noisy"
 target = "web_root"
 needs_name_resolution = true
 class = "scanner"
+once = "port"
+pane = true
 tool = "testssl.sh"
-cmd = ["testssl", "--quiet", "--color", "0", "--warnings", "off", "--nodns", "min", "{ua}", "-oJ", "{out}", "{base_url}"]
+cmd = ["testssl", "--fast", "-p", "-s", "-f", "-S", "-h", "-U", "--quiet", "--color", "0", "--warnings", "off", "--nodns", "min", "{ua}", "-oJ", "{out}", "{base_url}"]
 ok_exit = [0, 1]
 timeout = 1200
 artifact = "file:{out}"
@@ -352,7 +463,7 @@ modes = ["loud", "stealth"]
 target = "web_root"
 class = "scanner"
 tool = "gowitness"
-cmd = ["gowitness", "scan", "file", "-f", "{list}", "--write-jsonl", "--write-jsonl-file", "{out}", "-s", "{loot_dir}", "--skip-html", "--skip-network-logs", "{ua}", "{rate}", "{proxy}"]
+cmd = ["gowitness", "scan", "file", "-f", "{list}", "--driver", "gorod", "--write-jsonl", "--write-jsonl-file", "{out}", "-s", "{loot_dir}", "--skip-html", "--skip-network-logs", "{ua}", "{rate}", "{proxy}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "gowitness_jsonl"
@@ -369,7 +480,7 @@ target = "web_root"
 needs_name_resolution = true
 class = "scanner"
 tool = "gowitness"
-cmd = ["gowitness", "scan", "file", "-f", "{list}", "--write-jsonl", "--write-jsonl-file", "{out}", "-s", "{loot_dir}", "--skip-html", "--skip-network-logs", "{ua}", "{rate}", "{proxy}"]
+cmd = ["gowitness", "scan", "file", "-f", "{list}", "--driver", "gorod", "--write-jsonl", "--write-jsonl-file", "{out}", "-s", "{loot_dir}", "--skip-html", "--skip-network-logs", "{ua}", "{rate}", "{proxy}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "gowitness_jsonl"
@@ -384,9 +495,10 @@ modes = ["loud"]
 risk = "noisy"
 target = "web_root"
 class = "scanner"
+once = "host_page"
 pane = true
 tool = "katana"
-cmd = ["katana", "-u", "{base_url}", "-d", "3", "-jc", "-kf", "all", "-fx", "-fs", "fqdn", "-do", "-ct", "10m", "-or", "-ob", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+cmd = ["katana", "-u", "{base_url}", "-d", "3", "-c", "20", "-p", "20", "-rl", "500", "-jc", "-kf", "all", "-fx", "-fs", "fqdn", "-do", "-ct", "10m", "-or", "-ob", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
 timeout = 900
 artifact = "file:{out}"
 parser = "katana_jsonl"
@@ -402,9 +514,10 @@ risk = "noisy"
 target = "web_root"
 needs_name_resolution = true
 class = "scanner"
+once = "host_page"
 pane = true
 tool = "katana"
-cmd = ["katana", "-u", "{base_url}", "-d", "3", "-jc", "-kf", "all", "-fx", "-fs", "fqdn", "-do", "-ct", "10m", "-or", "-ob", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+cmd = ["katana", "-u", "{base_url}", "-d", "3", "-c", "20", "-p", "20", "-rl", "500", "-jc", "-kf", "all", "-fx", "-fs", "fqdn", "-do", "-ct", "10m", "-or", "-ob", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
 timeout = 900
 artifact = "file:{out}"
 parser = "katana_jsonl"
@@ -412,16 +525,19 @@ emits = ["url", "hostname", "misconfig", "auth_surface"]
 
 [[lane]]
 id = "web-content-loud"
-why = "Recursive content discovery on an IP web root (raft-medium directories, 10 minute cap)"
+why = "Recursive content discovery on an IP web root (raft-medium directories)"
 tags = ["web", "content"]
 when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "redirect_target", absent = true }] }
+# 120 connections and one folder at a time: past about 250 a server drops requests, and `--smart` then slows
+# down to a crawl. Apache with PHP serves 150 at once.
 modes = ["loud"]
 risk = "noisy"
 target = "web_root"
-class = "scanner"
+class = "flood"
+once = "site"
 pane = true
 tool = "feroxbuster"
-cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-k", "-d", "2", "--time-limit", "10m", "--no-state", "--quiet", "{ua}", "{proxy}", "--json", "-o", "{out}"]
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-t", "120", "-L", "1", "-k", "-d", "2", "--no-state", "--quiet", "{ua}", "{proxy}", "-v", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "ferox_json"
@@ -436,10 +552,11 @@ modes = ["loud"]
 risk = "noisy"
 target = "web_root"
 needs_name_resolution = true
-class = "scanner"
+class = "flood"
+once = "site"
 pane = true
 tool = "feroxbuster"
-cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-k", "-d", "2", "--time-limit", "10m", "--no-state", "--quiet", "{ua}", "{proxy}", "--json", "-o", "{out}"]
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-t", "120", "-L", "1", "-k", "-d", "2", "--no-state", "--quiet", "{ua}", "{proxy}", "-v", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "ferox_json"
@@ -485,10 +602,10 @@ requires = [{ fact = "domain", bind = "domain", for_each = true, max_bindings = 
 modes = ["loud"]
 risk = "noisy"
 target = "web_root"
-class = "scanner"
+class = "flood"
 pane = true
 tool = "ffuf"
-cmd = ["ffuf", "-u", "{scheme}://{host_url}:{port}/", "-H", "Host: FUZZ.{req.domain.name}", "-w", "{wl:vhosts}", "-ac", "{ua}", "{proxy}", "-noninteractive", "-s", "-maxtime", "840", "-of", "json", "-o", "{out}"]
+cmd = ["ffuf", "-u", "{scheme}://{host_url}:{port}/", "-H", "Host: FUZZ.{req.domain.name}", "-w", "{wl:vhosts}", "-ac", "-t", "120", "{ua}", "{proxy}", "-noninteractive", "-s", "-maxtime", "840", "-of", "json", "-o", "{out}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "ffuf_vhost_json"
@@ -506,9 +623,10 @@ modes = ["loud"]
 risk = "noisy"
 target = "web_root"
 class = "scanner"
+once = "page"
 pane = true
 tool = "nuclei"
-cmd = ["nuclei", "-fhr", "-u", "{base_url}", "-as", "-ni", "-itags", "fuzz", "-etags", "bruteforce,dos,default-login", "-eid", "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{safe_templates}", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+cmd = ["nuclei", "-fhr", "-u", "{base_url}", "-as", "-ni", "{rate}", "-itags", "fuzz", "-etags", "bruteforce,dos,default-login", "-eid", "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{safe_templates}", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
 timeout = 1800
 artifact = "file:{out}"
 parser = "nuclei_jsonl"
@@ -523,9 +641,10 @@ modes = ["loud"]
 risk = "noisy"
 target = "web_root"
 class = "scanner"
+once = "page"
 pane = true
 tool = "nuclei"
-cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-as", "-ni", "-itags", "fuzz", "-etags", "bruteforce,dos,default-login", "-eid", "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{safe_templates}", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
+cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "-as", "-ni", "{rate}", "-itags", "fuzz", "-etags", "bruteforce,dos,default-login", "-eid", "wordpress-xmlrpc-brute-force,CVE-2012-2122", "{safe_templates}", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
 timeout = 1800
 artifact = "file:{out}"
 parser = "nuclei_jsonl"
@@ -545,6 +664,7 @@ modes = ["loud"]
 risk = "noisy"
 target = "bound:root"
 class = "scanner"
+pane = true
 tool = "nuclei"
 cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "{default_logins}", "-c", "1", "-rl", "2", "-etags", "fuzz,bruteforce,dos", "-ni", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
 timeout = 600
@@ -564,6 +684,7 @@ modes = ["loud"]
 risk = "noisy"
 target = "bound:root"
 class = "scanner"
+pane = true
 tool = "nuclei"
 cmd = ["nuclei", "-fhr", "-u", "{scheme}://{host_url}:{port}", "-H", "Host: {hostname}", "-sni", "{hostname}", "{default_logins}", "-c", "1", "-rl", "2", "-etags", "fuzz,bruteforce,dos", "-ni", "{ua}", "{proxy}", "-j", "-o", "{out}", "-silent", "-nc", "-duc"]
 timeout = 600
@@ -600,8 +721,10 @@ modes = ["loud", "stealth"]
 risk = "noisy"
 target = "web_root"
 class = "scanner"
+once = "host_page"
+pane = true
 tool = "wpscan"
-cmd = ["wpscan", "--url", "{base_url}", "-e", "vp,vt,u", "--no-update", "--no-banner", "--disable-tls-checks", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
+cmd = ["wpscan", "--url", "{base_url}", "-e", "vp,vt,u", "-t", "20", "--no-update", "--no-banner", "--disable-tls-checks", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
 cmd_stealth = ["wpscan", "--url", "{base_url}", "--stealthy", "--no-update", "--no-banner", "--disable-tls-checks", "{rate}", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
 ok_exit = [0, 5]
 timeout = 1800
@@ -620,8 +743,10 @@ risk = "noisy"
 target = "web_root"
 needs_name_resolution = true
 class = "scanner"
+once = "host_page"
+pane = true
 tool = "wpscan"
-cmd = ["wpscan", "--url", "{base_url}", "-e", "vp,vt,u", "--no-update", "--no-banner", "--disable-tls-checks", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
+cmd = ["wpscan", "--url", "{base_url}", "-e", "vp,vt,u", "-t", "20", "--no-update", "--no-banner", "--disable-tls-checks", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
 cmd_stealth = ["wpscan", "--url", "{base_url}", "--stealthy", "--no-update", "--no-banner", "--disable-tls-checks", "{rate}", "{ua}", "{proxy}", "-f", "json", "-o", "{out}"]
 ok_exit = [0, 5]
 timeout = 1800
@@ -656,6 +781,8 @@ modes = ["loud"]
 risk = "noisy"
 target = "web_root"
 class = "scanner"
+once = "page"
+pane = true
 tool = "shortscan"
 cmd = ["shortscan", "-o", "json", "{ua}", "{base_url}"]
 timeout = 900
@@ -673,11 +800,42 @@ risk = "noisy"
 target = "web_root"
 needs_name_resolution = true
 class = "scanner"
+once = "page"
+pane = true
 tool = "shortscan"
 cmd = ["shortscan", "-o", "json", "{ua}", "{base_url}"]
 timeout = 900
 parser = "shortscan_json"
 emits = ["url"]
+
+[[lane]]
+id = "web-git-ntlm"
+why = "Is .git exposed, and does NTLM give away the domain? Two small requests to an IP web root"
+tags = ["web", "loot"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+modes = ["loud"]
+target = "web_root"
+tool = "nmap"
+# the + runs a script on any port, without a version scan first
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-p", "{port}", "--script", "+http-git,+http-ntlm-info", "{ua}", "-oX", "{out}", "{host}"]
+timeout = 120
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
+
+[[lane]]
+id = "web-git-ntlm-name"
+why = "Is .git exposed, and does NTLM give away the domain? Two small requests to a name web root"
+tags = ["web", "loot"]
+when = { fact = "web_root", attrs = [{ attr = "hostname", exists = true }] }
+modes = ["loud"]
+target = "web_root"
+tool = "nmap"
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-p", "{port}", "--script", "+http-git,+http-ntlm-info", "--script-args", "http.host={hostname}", "-oX", "{out}", "{host}"]
+timeout = 120
+artifact = "file:{out}"
+parser = "nmap_xml"
+emits = ["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"]
 
 [[lane]]
 id = "git-dumper"
@@ -688,6 +846,7 @@ requires = [{ fact = "misconfig", same_subject = true, attrs = [{ attr = "kind",
 modes = ["loud", "stealth"]
 target = "web_root"
 class = "fetch"
+pane = true
 tool = "git-dumper"
 cmd = ["git-dumper", "{ua}", "{rate}", "{proxy}", "{base_url}/.git/", "{loot_dir}"]
 ok_exit = [0, 1]
@@ -706,6 +865,7 @@ modes = ["loud", "stealth"]
 target = "web_root"
 needs_name_resolution = true
 class = "fetch"
+pane = true
 tool = "git-dumper"
 cmd = ["git-dumper", "{ua}", "{rate}", "{proxy}", "{base_url}/.git/", "{loot_dir}"]
 ok_exit = [0, 1]
@@ -757,8 +917,10 @@ when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
 modes = ["loud"]
 target = "web_root"
 class = "nmap"
+once = "page"
+pane = true
 tool = "nmap"
-cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "-p", "{port}", "--script", "http-webdav-scan", "{ua}", "-oX", "{out}", "{host}"]
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p", "{port}", "--script", "+http-webdav-scan", "{ua}", "-oX", "{out}", "{host}"]
 timeout = 300
 artifact = "file:{out}"
 parser = "nmap_xml"
@@ -773,8 +935,10 @@ modes = ["loud"]
 target = "web_root"
 needs_name_resolution = true
 class = "nmap"
+once = "page"
+pane = true
 tool = "nmap"
-cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "-sV", "--version-light", "{timing}", "-p", "{port}", "--script", "http-webdav-scan", "{ua}", "-oX", "{out}", "{hostname}"]
+cmd = ["nmap", "-Pn", "-n", "-sT", "{ip_family}", "{timing}", "-p", "{port}", "--script", "+http-webdav-scan", "{ua}", "-oX", "{out}", "{hostname}"]
 timeout = 300
 artifact = "file:{out}"
 parser = "nmap_xml"
@@ -959,6 +1123,7 @@ target = "none"
 egress = "target_osint"
 needs_network = true
 class = "osint"
+pane = true
 tool = "subfinder"
 cmd = ["subfinder", "-d", "{domain}", "-all", "-max-time", "10", "-oJ", "-o", "{out}", "-silent", "-duc", "-nc"]
 timeout = 900
@@ -1171,6 +1336,7 @@ dedup_on = "host"
 modes = ["loud"]
 risk = "noisy"
 target = "host"
+pane = true
 tool = "netexec"
 cmd = ["nxc", "smb", "{host}", "--port", "{port}", "-u", "", "-p", "", "--users", "--groups", "--pass-pol", "--rid-brute", "--generate-hosts-file", "{loot_dir}/hosts", "--generate-krb5-file", "{loot_dir}/krb5.conf"]
 timeout = 900
@@ -1186,6 +1352,7 @@ dedup_on = "host"
 modes = ["loud"]
 risk = "noisy"
 target = "host"
+pane = true
 tool = "enum4linux-ng"
 cmd = ["enum4linux-ng", "-A", "-oJ", "{out}", "{host}"]
 ok_exit = [0, 1]

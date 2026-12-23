@@ -562,7 +562,7 @@ parser = "nerva_json"
 
     #[test]
     fn web_kinds_share_their_origin() {
-        let root = |b: &str, h: Option<&str>| Fact::WebRoot(WebRoot { base_url: b.into(), ip: ip("172.30.77.10"), port: 0, hostname: h.map(str::to_string), status: None, title: None, redirect_target: None, reach: Reach::Direct });
+        let root = |b: &str, h: Option<&str>| Fact::WebRoot(WebRoot { base_url: b.into(), ip: ip("172.30.77.10"), port: 0, hostname: h.map(str::to_string), status: None, title: None, page: None, redirect_target: None, reach: Reach::Direct });
         let url = Fact::Url(Url { url: "http://www.forge.lab:80/backup/notes.txt".into(), status: Some(200), kind: UrlKind::File });
         // the port-80 URL binds the port-80 root, never the 41337 one of the same name
         assert!(same_identity(&url, &root("http://www.forge.lab:80", Some("www.forge.lab"))));
@@ -590,7 +590,7 @@ parser = "nuclei_jsonl"
 "#;
 
     fn root(base: &str, addr: &str, p: u16, host: Option<&str>) -> Fact {
-        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(addr), port: p, hostname: host.map(str::to_string), status: Some(200), title: None, redirect_target: None, reach: Reach::HostsBlock })
+        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(addr), port: p, hostname: host.map(str::to_string), status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::HostsBlock })
     }
 
     fn dc(addr: &str) -> Fact {

@@ -73,6 +73,10 @@ fn testssl_finding(ctx: &ParseCtx, root: Option<&Root>, e: &mut Emit, f: &Value)
         return;
     }
     let id = line(id_raw, 64);
+    // a note on servers that choke on a long greeting; a busy server gets it too
+    if id == "pre_128cipher" {
+        return;
+    }
     let sev_word = get_str(f, "severity").unwrap_or("").trim().to_ascii_uppercase();
     let sev = match sev_word.as_str() {
         "CRITICAL" => Severity::Critical,
@@ -139,7 +143,7 @@ impl Parser for GowitnessJsonl {
                     // an IP root needs nothing the hosts actor owns; a name root does
                     let Some(addr) = url_ip(&u) else { return };
                     let Some(port) = u.port_or_known_default() else { return };
-                    WebRoot { base_url: base.clone(), ip: addr, port, hostname: None, status: None, title: Some(title.clone()), redirect_target: None, reach: crate::fact::model::Reach::Direct }
+                    WebRoot { base_url: base.clone(), ip: addr, port, hostname: None, status: None, title: Some(title.clone()), page: None, redirect_target: None, reach: crate::fact::model::Reach::Direct }
                 }
             };
             e.push(Fact::WebRoot(root), Confidence::Observed, &format!("gowitness {} \"{}\" screenshot {}", base, title, shot));

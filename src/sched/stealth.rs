@@ -3,7 +3,7 @@
 //! `{wl:quickhits}` becomes the small [`QUICK_LIST`] with at most [`CONTENT_MAX`] per lane. The full list
 //! once held the only slot on a name root for up to 55 minutes while `dns-axfr` waited.
 use crate::fact::model::WebRoot;
-use crate::lane::model::{ConcurrencyClass, Lane, TargetKind};
+use crate::lane::model::{ConcurrencyClass, Lane, Once, TargetKind};
 use std::time::Duration;
 
 /// The order stealth admits lanes in (lower first).
@@ -231,12 +231,63 @@ pub fn content_key(tool: &str, root: &WebRoot) -> String {
     format!("{}|{}|{}", tool, who, port)
 }
 
+/// Loud's key of a `once` lane: the lane (its IP and name forms count as one), the port, and for
+/// [`Once::Page`] the page. [`Once::HostPage`] keeps the bare IP apart from the names. [`Once::Site`] is the page too, with 80 and 443 counted as one port. `None` when
+/// the page isn't known: then the lane just runs.
+pub fn once_key(lane: &Lane, root: &WebRoot) -> Option<String> {
+    let id = lane.id.strip_suffix("-name").unwrap_or(&lane.id);
+    let once = lane.once?;
+    let page = match once {
+        Once::Port => "",
+        Once::Page | Once::HostPage | Once::Site => root.page.as_deref()?,
+    };
+    let port = if once == Once::Site && root.port == 443 { 80 } else { root.port };
+    let bare = if once == Once::HostPage && root.hostname.is_none() { "|ip" } else { "" };
+    Some(format!("{}|{}|{}|{}{}", id, root.ip.to_canonical(), port, page, bare))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::fact::model::Reach;
     use crate::lane::loader::load_str;
     use std::collections::HashSet;
+
+    /// Loud scans a page once, whatever the name; another page, port or lane is its own pass, and a page
+    /// nobody has seen is always scanned.
+    #[test]
+    fn one_loud_pass_per_page_and_one_tls_audit_per_port() {
+        let set = load_str(crate::lane::loader::BUILTIN).expect("the default catalogue loads");
+        let lane = |id: &str| set.lanes.iter().find(|l| l.id == id).unwrap_or_else(|| panic!("{} is not in the catalogue", id));
+        let root = |host: Option<&str>, port: u16, page: Option<&str>| WebRoot {
+            base_url: format!("https://{}:{}", host.unwrap_or("10.0.0.5"), port),
+            ip: "10.0.0.5".parse().unwrap(),
+            port,
+            hostname: host.map(Into::into),
+            status: Some(200),
+            title: None,
+            redirect_target: None,
+            page: page.map(Into::into),
+            reach: Reach::Direct,
+        };
+        let key = |id: &str, r: &WebRoot| once_key(lane(id), r);
+        let (ip, www, shop) = (root(None, 443, Some("aa")), root(Some("www.box.htb"), 443, Some("aa")), root(Some("shop.box.htb"), 443, Some("bb")));
+        assert!(key("web-nuclei", &ip).is_some());
+        assert_eq!(key("web-nuclei", &ip), key("web-nuclei-name", &www), "the same page under a name is the same site");
+        assert_ne!(key("web-nuclei-name", &www), key("web-nuclei-name", &shop), "another page is another site");
+        assert_ne!(key("web-nuclei-name", &www), key("web-content-loud-name", &www));
+        assert_ne!(key("web-nuclei", &ip), key("web-nuclei", &root(None, 8443, Some("aa"))));
+        assert_eq!(key("web-nuclei-name", &root(Some("new.box.htb"), 443, None)), None);
+        assert_eq!(key("web-tls-deep-name", &shop), key("web-tls-deep", &ip), "TLS settings belong to the port");
+        assert_eq!(key("web-probe", &ip), None);
+        assert_ne!(key("web-crawl", &ip), key("web-crawl-name", &www), "a crawl of the IP doesn't follow links to the name");
+        assert_eq!(key("web-crawl-name", &www), key("web-crawl-name", &root(Some("box.htb"), 443, Some("aa"))));
+        // 90,000 requests are not repeated because the same page is on http too
+        let plain = root(Some("www.box.htb"), 80, Some("aa"));
+        assert_eq!(key("web-content-loud-name", &plain), key("web-content-loud", &ip));
+        assert_ne!(key("web-content-loud-name", &plain), key("web-content-loud-name", &root(Some("www.box.htb"), 8080, Some("aa"))));
+        assert_ne!(key("web-nuclei-name", &plain), key("web-nuclei", &ip), "nuclei checks http and https apart");
+    }
 
     #[test]
     fn the_catalogue_sorts_into_the_four_tiers() {
@@ -301,7 +352,7 @@ mod tests {
             hostname: host.map(str::to_string),
             status: Some(200),
             title: None,
-            redirect_target: None,
+            page: None, redirect_target: None,
             reach: Reach::Direct,
         };
         assert_eq!(content_key("ffuf", &root(Some("www.x.lab"), 80)), content_key("ffuf", &root(Some("WWW.X.LAB."), 443)));

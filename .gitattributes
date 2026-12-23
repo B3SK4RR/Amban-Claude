@@ -1,2 +1,4 @@
 # Scripts run in bash on Linux and in Git Bash, so they keep LF on Windows too.
 *.sh text eol=lf
+# Lane templates are compared byte for byte.
+*.yaml text eol=lf

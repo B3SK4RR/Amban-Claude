@@ -23,7 +23,7 @@ expression: "matrix(view, size)"
  ┃  ▇ web-content-loud ironclad.htb║              ▀▀▀▀▀▀▀▀█ ▀▀▀▀▀▀▀▀▄ ▀▀▀▀▀▀▀▀█ ▀▀█  ▀▀▄  ▀▀█   ▀▀█ ▀▀█   ▀▀▄               ║100.177:22/tcp ssh OpenSSH 9.6p1 │
  ┃  ✓ smb-anon-null    IRONCLAD    ║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║                                 │
  ┃  ✓ smb-fingerprint  10.129.100.1║                                                                                        ║.100.177:139/tcp netbios-ssn Sam │
- ┃  ✓ mb-list-fallback IRONCLAD    ║                         beskar 0.1.4 · the amban2 recon engine                         ║                                 │
+ ┃  ✓ mb-list-fallback IRONCLAD    ║                         beskar 0.2.0 · the amban2 recon engine                         ║                                 │
  ┃  ✓ svc-version      4 ports     ║               pre-auth recon; anything that needs a credential is wbird's              ║45/tcp microsoft-ds Samba smbd 4 │
  ┃  ✓ tcp-sweep-loud   10.129.100.1║                                                                                        ║                                 │
  ┃  ∅ dns-axfr         ironclad.htb║                                  ███ █ █      █  ███                                   ║80/tcp http Apache Tomcat 9.0.65 │
@@ -94,7 +94,7 @@ expression: "matrix(view, size)"
  ┃  ▇ web-content-loud ironclad.htb║              █▀▀▀▀▀▀▀█ █▀▀▀▀▀▀█▄ █▀▀▀▀▀▀▀█ ███  ▀▀▄  ███   ███ ███   ██▄               ║100.177:22/tcp ssh OpenSSH 9.6p1 │
  ┃  ✓ smb-anon-null    IRONCLAD    ║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║                                 │
  ┃  ✓ smb-fingerprint  10.129.100.1║                                                                                        ║.100.177:139/tcp netbios-ssn Sam │
- ┃  ✓ mb-list-fallback IRONCLAD    ║                         beskar 0.1.4 · the amban2 recon engine                         ║                                 │
+ ┃  ✓ mb-list-fallback IRONCLAD    ║                         beskar 0.2.0 · the amban2 recon engine                         ║                                 │
  ┃  ✓ svc-version      4 ports     ║               pre-auth recon; anything that needs a credential is wbird's              ║45/tcp microsoft-ds Samba smbd 4 │
  ┃  ✓ tcp-sweep-loud   10.129.100.1║                                                                                        ║                                 │
  ┃  ∅ dns-axfr         ironclad.htb║                                  ███ █ █      █  ███                                   ║80/tcp http Apache Tomcat 9.0.65 │
@@ -164,7 +164,7 @@ expression: "matrix(view, size)"
  ┃  ▸ web-content-loud ironclad.htb║              █████████ ████████▄ █████████ ███  ▀█▄  ███   ███ ███   ██▄               ║.100.177:22/tcp ssh OpenSSH 9.6… │
  ┃  ✓ smb-anon-null    IRONCLAD    ║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║                                 │
  ┃  ✓ smb-fingerprint  10.129.100.1║                                                                                        ║.100.177:139/tcp netbios-ssn Sa… │
- ┃  ✓ smb-list-fallba… IRONCLAD    ║                         beskar 0.1.4 · the amban2 recon engine                         ║                                 │
+ ┃  ✓ smb-list-fallba… IRONCLAD    ║                         beskar 0.2.0 · the amban2 recon engine                         ║                                 │
  ┃  ✓ svc-version      4 ports     ║               pre-auth recon; anything that needs a credential is wbird's              ║.100.177:445/tcp microsoft-ds S… │
  ┃  ✓ tcp-sweep-loud   10.129.100.1║                                                                                        ║                                 │
  ┃  ∅ dns-axfr         ironclad.htb║                                  ███ █ █      █  ███                                   ║.100.177:8080/tcp http Apache T… │
@@ -238,7 +238,7 @@ expression: "matrix(view, size)"
  ┃  ▸ web-content-loud ironclad.htb║              ▀▀▀▀▀▀▀▀█ ▀▀▀▀▀▀▀▀▄ ▀▀▀▀▀▀▀▀█ ▀▀█  ▀▀▄  ▀▀█   ▀▀█ ▀▀█   ▀▀▄               ║.100.177:22/tcp ssh OpenSSH 9.6… │
  ┃  ✓ smb-anon-null    IRONCLAD    ║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║                                 │
  ┃  ✓ smb-fingerprint  10.129.100.1║                                                                                        ║.100.177:139/tcp netbios-ssn Sa… │
- ┃  ✓ smb-list-fallba… IRONCLAD    ║                         beskar 0.1.4 · the amban2 recon engine                         ║                                 │
+ ┃  ✓ smb-list-fallba… IRONCLAD    ║                         beskar 0.2.0 · the amban2 recon engine                         ║                                 │
  ┃  ✓ svc-version      4 ports     ║               pre-auth recon; anything that needs a credential is wbird's              ║.100.177:445/tcp microsoft-ds S… │
  ┃  ✓ tcp-sweep-loud   10.129.100.1║                                                                                        ║                                 │
  ┃  ∅ dns-axfr         ironclad.htb║                                  ███ █ █      █  ███                                   ║.100.177:8080/tcp http Apache T… │

@@ -62,7 +62,10 @@ pub fn run(args: &[String]) -> i32 {
     }
     match mode {
         Mode::Check => check(&up),
-        Mode::Update => do_update(&up),
+        Mode::Update => match do_update(&up) {
+            0 => update_tools(&up),
+            code => code,
+        },
         Mode::Rollback => do_rollback(&up),
     }
 }
@@ -134,6 +137,16 @@ fn do_update(up: &Updater) -> i32 {
         }
         Err(e) => report(&e, Some(up)),
     }
+}
+
+/// The new build brings its tools along: it may call one the last build didn't.
+fn update_tools(up: &Updater) -> i32 {
+    match std::process::Command::new(up.bin()).args(["doctor", "--heal"]).status() {
+        Ok(s) if s.success() => {}
+        Ok(_) => ui::warn("not every tool could be updated; a hunt works around the ones that are missing"),
+        Err(e) => ui::warn(&format!("could not start {} to update the tools: {}", up.bin().display(), e)),
+    }
+    0
 }
 
 fn do_rollback(up: &Updater) -> i32 {

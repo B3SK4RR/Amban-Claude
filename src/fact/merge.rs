@@ -484,7 +484,7 @@ mod tests {
     #[test]
     fn web_root_reach_belongs_to_the_scheduler() {
         let root = |reach: Reach, title: Option<&str>| {
-            Fact::WebRoot(WebRoot { base_url: "http://box.htb:80".into(), ip: ip(), port: 80, hostname: Some("box.htb".into()), status: Some(200), title: title.map(Into::into), redirect_target: None, reach })
+            Fact::WebRoot(WebRoot { base_url: "http://box.htb:80".into(), ip: ip(), port: 80, hostname: Some("box.htb".into()), status: Some(200), title: title.map(Into::into), page: None, redirect_target: None, reach })
                 .to_attrs()
         };
         assert_eq!(Reach::default(), Reach::Direct);
@@ -499,6 +499,11 @@ mod tests {
         let m = run(FactKind::WebRoot, &parsed, only_reach.clone(), Confidence::Observed, SCHED_PARSER);
         assert_eq!((m["reach"].as_str(), m["title"].as_str(), m["status"].as_u64()), (Some("hosts_block"), Some("Box"), Some(200)));
         assert_eq!(changed_fields(FactKind::WebRoot, &parsed, &m), vec!["reach"]);
+        // the page's hash outlives a tool that doesn't report one: names that share it are scanned once
+        let mut hashed = root(Reach::Direct, Some("Box"));
+        hashed["page"] = json!("e114f0fd183590ca6ee1af1be5ec0b24");
+        let hashed = stored(hashed, Confidence::Observed, "httpx_jsonl");
+        assert_eq!(run(FactKind::WebRoot, &hashed, root(Reach::Direct, Some("Box")), Confidence::Observed, "gowitness_jsonl")["page"], "e114f0fd183590ca6ee1af1be5ec0b24");
         // a later probe (same or higher rank, higher confidence even) brings the default back: ignored
         for (conf, parser) in [(Confidence::Observed, "httpx_jsonl"), (Confidence::Observed, "nmap_xml"), (Confidence::Observed, DERIVED_PARSER)] {
             let again = run(FactKind::WebRoot, &m, root(Reach::Direct, Some("Box v2")), conf, parser);

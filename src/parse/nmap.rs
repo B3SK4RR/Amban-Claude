@@ -848,10 +848,9 @@ impl Parser for NervaJson {
             let tunnel = if get_bool(v, "tls") { "ssl".to_string() } else { String::new() };
             let c = canon(&protocol, &tunnel);
             let meta = v.get("metadata");
-            let (product, version) = nerva_product_version(get_str(v, "version").unwrap_or(""), meta);
             // nerva's HTTP fingerprinters add version-less CPEs of products they merely
             // suspect (firewalls, gateways); only a CPE that names a version is kept
-            let (borrowed, cpe): (BTreeSet<String>, BTreeSet<String>) = meta
+            let (borrowed, mut cpe): (BTreeSet<String>, BTreeSet<String>) = meta
                 .map(|m| get_strs(m, "cpes"))
                 .unwrap_or_default()
                 .into_iter()
@@ -860,11 +859,13 @@ impl Parser for NervaJson {
                 .partition(|c| borrows_version(get_str(v, "version").unwrap_or(""), c));
             // a finding is named after the product it is about: `flowise:0.9.3-anon-access`
             let about_borrowed = |id: &str| id.split_once(':').is_some_and(|(n, _)| borrowed.iter().any(|c| letters(n).contains(&letters(cpe_fields(c).get(2).unwrap_or(&"")))));
+            let Named { product, version, extra, cpe: known } = nerva_names(&c, get_str(v, "version").unwrap_or(""), meta, &cpe);
+            cpe.extend(known);
             let fp = fingerprint(&c, &product, &version, &tunnel);
             let pstr: &str = proto.into();
             let ev = format!("nerva {}:{}/{} {} {}", addr, port, pstr, protocol, version);
             e.push(
-                Fact::Service(Service { ip: addr, port, proto, canon: c, name: protocol, product, version, extra: String::new(), tunnel, cpe, scripts: BTreeMap::new(), fingerprint: fp }),
+                Fact::Service(Service { ip: addr, port, proto, canon: c, name: protocol, product, version, extra, tunnel, cpe, scripts: BTreeMap::new(), fingerprint: fp }),
                 Confidence::Observed,
                 &ev,
             );
@@ -897,23 +898,72 @@ impl Parser for NervaJson {
 
 /// nerva's `version` is sometimes a server header (`nginx/1.30.9`); its HTTP fingerprints name
 /// the product with the version they detected.
-fn nerva_product_version(raw_version: &str, meta: Option<&serde_json::Value>) -> (String, String) {
+/// What nerva says a service is, in nmap's words.
+struct Named {
+    product: String,
+    version: String,
+    extra: String,
+    /// a CPE nerva leaves out
+    cpe: Option<String>,
+}
+
+/// The exploit search works on names: "Apache httpd 2.4.49" finds the path traversal, "Apache 2.4.49 Unix"
+/// finds four wrong ones, and a service without a product isn't searched at all. So nerva's answer is read
+/// into the words nmap uses.
+fn nerva_names(canon: &str, raw_version: &str, meta: Option<&serde_json::Value>, cpes: &BTreeSet<String>) -> Named {
     let v = line(raw_version, 64);
-    let mut product = meta.and_then(|m| get_str(m, "product")).map(|p| line(p, 128)).unwrap_or_default();
-    if product.is_empty() {
-        if let Some(serde_json::Value::Object(fps)) = meta.and_then(|m| m.get("fingerprint_metadata")) {
-            product = fps.values().find(|f| get_str(f, "version").is_some_and(|x| !x.trim().is_empty())).and_then(|f| get_str(f, "product")).map(|p| line(p, 128)).unwrap_or_default();
-        }
-    }
-    match v.split_once('/') {
-        Some((p, ver)) if !ver.is_empty() => {
-            if product.is_empty() {
-                product = p.to_string();
+    let mut n = Named { product: meta.and_then(|m| get_str(m, "product")).map(|p| line(p, 128)).unwrap_or_default(), version: v.clone(), extra: String::new(), cpe: None };
+    match canon {
+        // the number in the NTLM answer: Windows' build, or 6.1.0 from any Samba
+        "smb" => (n.version, n.extra) = (String::new(), if v.is_empty() { v } else { format!("NTLM version {}", v) }),
+        // the protocol's version and its hashes, not the server's
+        "rsync" => (n.version, n.extra) = (String::new(), v.split(['.', ' ']).next().filter(|p| !p.is_empty()).map(|p| format!("protocol version {}", p)).unwrap_or_default()),
+        "dns" => {
+            if let Some((product, version)) = super::dns_text::dns_product(&v) {
+                n.cpe = super::dns_text::dns_cpe(&product, &version);
+                (n.product, n.version) = (product, version);
             }
-            (product, ver.to_string())
         }
-        _ => (product, v),
+        // `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5`
+        "ssh" => {
+            let banner = meta.and_then(|m| get_str(m, "banner")).map(|b| line(b, 128)).unwrap_or_default();
+            let software = banner.strip_prefix("SSH-").and_then(|b| b.split_once('-')).map(|(_, s)| s).unwrap_or("");
+            let (name, comment) = software.split_once(' ').unwrap_or((software, ""));
+            if let Some((name, ver)) = name.split_once('_').filter(|(_, ver)| ver.starts_with(|c: char| c.is_ascii_digit())) {
+                n.cpe = (name == "OpenSSH").then(|| format!("cpe:/a:openbsd:openssh:{}", ver)).and_then(|c| validate::cpe(&c).ok());
+                n.product = if name.eq_ignore_ascii_case("dropbear") { "Dropbear sshd".into() } else { name.to_string() };
+                n.version = line(&format!("{} {}", ver, comment.replacen('-', " ", 1)), 64).trim().to_string();
+            }
+        }
+        _ => {
+            if n.product.is_empty() {
+                if let Some(serde_json::Value::Object(fps)) = meta.and_then(|m| m.get("fingerprint_metadata")) {
+                    n.product = fps.values().find(|f| get_str(f, "version").is_some_and(|x| !x.trim().is_empty())).and_then(|f| get_str(f, "product")).map(|p| line(p, 128)).unwrap_or_default();
+                }
+            }
+            // a Server header: `Apache/2.4.49 (Unix)`
+            if let Some((p, rest)) = v.split_once('/').filter(|(_, rest)| !rest.is_empty()) {
+                let (ver, extra) = rest.split_once(' ').unwrap_or((rest, ""));
+                (n.version, n.extra) = (ver.to_string(), extra.trim().to_string());
+                if n.product.is_empty() {
+                    n.product = p.to_string();
+                }
+            }
+        }
     }
+    // only the CPE knows the name: vsftpd, MySQL, PostgreSQL, SQL Server
+    if n.product.is_empty() && !n.version.is_empty() {
+        let mut named: Vec<(&str, &str)> = cpes.iter().map(|c| cpe_fields(c)).filter(|f| f.get(3).is_some_and(|ver| n.version.starts_with(*ver))).map(|f| (f[1], f[2])).collect();
+        named.dedup();
+        if let [(vendor, product)] = named[..] {
+            n.product = if vendor == "microsoft" { format!("Microsoft {}", product.replace('_', " ")) } else { product.replace('_', " ") };
+        }
+    }
+    let nmap_says = [("apache", "Apache httpd"), ("http server", "Apache httpd"), ("nginx", "nginx"), ("microsoft-iis", "Microsoft IIS")];
+    if let Some((_, name)) = nmap_says.iter().find(|(theirs, _)| n.product.eq_ignore_ascii_case(theirs)) {
+        n.product = name.to_string();
+    }
+    n
 }
 
 /// Findings nerva gets wrong on any Samba. It takes every answer to its SMB1 greeting for SMBv1
@@ -1247,7 +1297,7 @@ mod tests {
         let recs = check(&job, "lab.jsonl");
         assert_eq!(of_kind(&recs, FactKind::Service).len(), 5);
         let https = svc(&recs, 443);
-        assert_eq!((https.canon.as_str(), https.product.as_str(), https.version.as_str(), https.tunnel.as_str()), ("https", "Nginx", "1.30.9", "ssl"));
+        assert_eq!((https.canon.as_str(), https.product.as_str(), https.version.as_str(), https.tunnel.as_str()), ("https", "nginx", "1.30.9", "ssl"));
         assert_eq!(https.cpe, BTreeSet::from(["cpe:2.3:a:f5:nginx:1.30.9:*:*:*:*:*:*:*".to_string()]), "nerva's version-less guesses (zyxel, checkpoint) are dropped");
         assert_eq!(svc(&recs, 445).canon, "smb");
         assert_eq!(svc(&recs, 21).cpe, BTreeSet::from(["cpe:2.3:a:vsftpd:vsftpd:2.3.4:*:*:*:*:*:*:*".to_string()]));
@@ -1266,6 +1316,33 @@ mod tests {
             .collect();
         assert_eq!(access, BTreeSet::from([(addr("172.30.77.30"), Some(21)), (addr("172.30.77.50"), Some(6379))]));
         store_roundtrip(&recs);
+    }
+
+    /// nmap's words for nerva's answers. The exploit search lost vsftpd 2.3.4 and Apache 2.4.49 without them.
+    #[test]
+    fn nerva_names_services_the_way_nmap_does() {
+        let job = Job::new("nerva_json", Fact::Port(Port { ip: addr(SEED), port: 80, proto: Proto::Tcp, state: PortState::Open }));
+        let cpe = |c: &str| format!("cpe:2.3:a:{}:*:*:*:*:*:*:*", c);
+        for (protocol, version, meta, want) in [
+            ("http", "Apache/2.4.49 (Unix)", serde_json::json!({}), ("Apache httpd", "2.4.49", "(Unix)", None)),
+            ("http", "nginx/1.30.9", serde_json::json!({}), ("nginx", "1.30.9", "", None)),
+            ("http", "Microsoft-IIS/7.5", serde_json::json!({}), ("Microsoft IIS", "7.5", "", None)),
+            ("http", "Werkzeug/2.0.1 Python/3.8.10", serde_json::json!({}), ("Werkzeug", "2.0.1", "Python/3.8.10", None)),
+            ("ftp", "2.3.4", serde_json::json!({"cpes": [cpe("vsftpd:vsftpd:2.3.4")]}), ("vsftpd", "2.3.4", "", Some(cpe("vsftpd:vsftpd:2.3.4")))),
+            ("mysql", "10.6.12-MariaDB-log", serde_json::json!({"cpes": [cpe("mariadb:mariadb:10.6.12")]}), ("mariadb", "10.6.12-MariaDB-log", "", Some(cpe("mariadb:mariadb:10.6.12")))),
+            ("mssql", "15.0.2000", serde_json::json!({"cpes": [cpe("microsoft:sql_server:15.0.2000")]}), ("Microsoft sql server", "15.0.2000", "", Some(cpe("microsoft:sql_server:15.0.2000")))),
+            ("ssh", "", serde_json::json!({"banner": "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5"}), ("OpenSSH", "9.6p1 Ubuntu 3ubuntu13.5", "", Some("cpe:/a:openbsd:openssh:9.6p1".into()))),
+            ("ssh", "", serde_json::json!({"banner": "SSH-2.0-dropbear_2019.78"}), ("Dropbear sshd", "2019.78", "", None)),
+            ("ssh", "", serde_json::json!({"banner": "SSH-2.0-Go"}), ("", "", "", None)),
+            ("dns", "9.20.30", serde_json::json!({}), ("ISC BIND", "9.20.30", "", Some(cpe("isc:bind:9.20.30")))),
+            ("smb", "6.1.0", serde_json::json!({}), ("", "", "NTLM version 6.1.0", None)),
+            ("rsync", "33.0 md5 md4", serde_json::json!({}), ("", "", "protocol version 33", None)),
+        ] {
+            let line = serde_json::json!({"ip": SEED, "port": 80, "protocol": protocol, "transport": "tcp", "version": version, "metadata": meta});
+            let recs = job.on(line.to_string().as_bytes());
+            let s = svc(&recs, 80);
+            assert_eq!((s.product.as_str(), s.version.as_str(), s.extra.as_str(), s.cpe.first().cloned()), want, "{} {}", protocol, version);
+        }
     }
 
     /// ForgeTelemetry 0.9.3 became "Flowise 0.9.3" and "MiCollab 0.9.3", and vulnx

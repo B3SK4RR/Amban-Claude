@@ -723,6 +723,24 @@ fn pem_sha256(pem: &str) -> Option<String> {
 /// `-rev-ptr`. Older releases nest the port as `{"Port","Protocol","TLS"}`; both forms are read.
 pub struct NaabuJsonl;
 
+/// `rustscan_grep`: rustscan `-g`, one `10.0.0.5 -> [22,80]` line per host.
+pub struct RustscanGrep;
+
+impl Parser for RustscanGrep {
+    fn parse(&self, ctx: &ParseCtx, out: &Captured) -> Vec<FactRecord> {
+        let mut e = Emit::new(ctx, "rustscan_grep");
+        for_each_line(out, |l| {
+            let Some((host, ports)) = std::str::from_utf8(l).ok().and_then(|l| l.split_once(" -> ")) else { return };
+            let Some(addr) = ip(host.trim()) else { return };
+            let Some(ports) = ports.trim().strip_prefix('[').and_then(|p| p.strip_suffix(']')) else { return };
+            for port in ports.split(',').filter_map(|p| p.trim().parse::<u16>().ok()).filter(|p| *p != 0) {
+                e.push(Fact::Port(Port { ip: addr, port, proto: Proto::Tcp, state: PortState::Open }), Confidence::Observed, &format!("rustscan: {}:{}/tcp open", addr, port));
+            }
+        });
+        e.finish()
+    }
+}
+
 impl Parser for NaabuJsonl {
     fn parse(&self, ctx: &ParseCtx, out: &Captured) -> Vec<FactRecord> {
         let mut e = Emit::new(ctx, "naabu_jsonl");
@@ -825,6 +843,15 @@ fn httpx_line(ctx: &ParseCtx, e: &mut Emit, v: &Value) {
         None
     };
     let reach = reach_for(ctx, &base, name.as_deref());
+    let page = page_key(&PageSeen {
+        status,
+        body_md5: get_str(v.get("hash").unwrap_or(&Value::Null), "body_md5"),
+        length: get_u64(v, "content_length"),
+        file: (header(v, "last_modified"), header(v, "etag")),
+        redirect: redirect_target.as_deref(),
+        host: &host_part,
+        port,
+    });
     let mut ev = format!("httpx {}: {}", base, status.map(|s| s.to_string()).unwrap_or_else(|| "-".into()));
     if let Some(r) = &redirect_target {
         ev.push_str(&format!(" → {}", r));
@@ -836,7 +863,7 @@ fn httpx_line(ctx: &ParseCtx, e: &mut Emit, v: &Value) {
         ev.push_str(&format!(" [{}]", n));
     }
     e.push(
-        Fact::WebRoot(crate::fact::model::WebRoot { base_url: base.clone(), ip: addr, port, hostname: name.clone(), status, title, redirect_target, reach }),
+        Fact::WebRoot(crate::fact::model::WebRoot { base_url: base.clone(), ip: addr, port, hostname: name.clone(), status, title, page, redirect_target, reach }),
         Confidence::Observed,
         &ev,
     );
@@ -864,7 +891,7 @@ fn httpx_line(ctx: &ParseCtx, e: &mut Emit, v: &Value) {
     // names in the body (-efqdn): external references unless D11 binds them
     for raw in get_strs(v, "body_fqdn") {
         if let Ok(n) = hostname(raw) {
-            if Some(&n) != name.as_ref() {
+            if Some(&n) != name.as_ref() && !looks_like_script(&n) {
                 e.push(hostname_fact(n.clone(), HostnameSource::Body), Confidence::Observed, &format!("httpx -efqdn: {} in the body of {}", n, base));
             }
         }
@@ -877,6 +904,60 @@ fn httpx_line(ctx: &ParseCtx, e: &mut Emit, v: &Value) {
             }
             e.push(Fact::Cert(c.cert), Confidence::Observed, &ev);
         }
+    }
+}
+
+/// `n.call`, `js.map`, `document.location.search`: script code that httpx's `-efqdn` reads as names, because
+/// those endings exist as TLDs too. A two-label name with such an ending is code; so is a one-letter
+/// variable before a short ending (`e.id`), but not `x.com` or `t.co`.
+fn looks_like_script(name: &str) -> bool {
+    const PROPERTIES: &[&str] = &["call", "map", "name", "link", "search", "bar", "date", "select", "open", "play", "now", "style", "video", "menu", "zip", "off", "live", "events", "host", "space", "zero", "fail", "cancel", "watch", "author", "page", "data", "download", "report", "support", "prof", "total", "active", "show", "global", "group", "limited", "business"];
+    const SHORT: &[&str] = &["id", "is", "in", "at", "to", "as", "do", "so", "no", "it", "my", "me", "st", "ms", "pm", "am", "pa", "ps", "ai", "sh"];
+    let labels: Vec<&str> = name.trim_end_matches('.').split('.').collect();
+    let Some(last) = labels.last() else { return false };
+    let code = |l: &str| matches!(l, "window" | "document" | "location" | "prototype" | "this" | "self" | "object" | "array" | "math" | "hasownproperty" | "module" | "exports");
+    match labels.as_slice() {
+        [first, _] => PROPERTIES.contains(last) || (first.len() == 1 && SHORT.contains(last)),
+        l => PROPERTIES.contains(last) && l[..l.len() - 1].iter().any(|x| code(x) || x.len() == 1),
+    }
+}
+
+/// One answer on `/`, as far as [`page_key`] reads it.
+struct PageSeen<'a> {
+    status: Option<u16>,
+    body_md5: Option<&'a str>,
+    length: Option<u64>,
+    /// `Last-Modified` and `ETag`
+    file: (Option<&'a str>, Option<&'a str>),
+    redirect: Option<&'a str>,
+    host: &'a str,
+    port: u16,
+}
+
+/// What makes two names on one port the same site: the page they show, or the same redirect away. For a page
+/// that is a file, the file has to be the same one too: two sites with the server's default page have two
+/// folders behind it. A few bytes a program made (`{"status":"ok"}`) say nothing on 80 and 443, where names
+/// share a port. A redirect to the name's own other port counts as the same for every name. `None` for
+/// anything else (errors, empty pages, logins behind a redirect): those are looked at one by one.
+fn page_key(p: &PageSeen) -> Option<String> {
+    let host = p.host;
+    let md5 = p.body_md5.filter(|h| h.len() == 32 && h.bytes().all(|b| b.is_ascii_hexdigit()));
+    match (p.status?, p.redirect) {
+        (s @ 300..=399, Some(to)) => {
+            let to = url::Url::parse(to).ok()?;
+            let own = to.host_str().is_some_and(|h| h.trim_matches(['[', ']']).eq_ignore_ascii_case(host.trim_matches(['[', ']'])));
+            Some(format!("{}:{}://{}:{}{}?{}", s, to.scheme(), if own { "self" } else { to.host_str()? }, to.port_or_known_default()?, to.path(), to.query().unwrap_or("")))
+        }
+        // d41d…: the hash of nothing
+        (200, None) => {
+            let md5 = md5.filter(|h| *h != "d41d8cd98f00b204e9800998ecf8427e")?.to_ascii_lowercase();
+            match p.file {
+                (Some(modified), etag) => Some(format!("{}|{}|{}", md5, modified, etag.unwrap_or(""))),
+                (None, _) if matches!(p.port, 80 | 443) && p.length.is_none_or(|n| n < 512) => None,
+                (None, _) => Some(md5),
+            }
+        }
+        _ => None,
     }
 }
 
@@ -1458,6 +1539,7 @@ pub(super) mod testkit {
             class: ConcurrencyClass::Probe,
             proto: Proto::Tcp,
             pane: false,
+            once: None,
             tool: "tool".into(),
             cmd: vec![],
             cmd_stealth: None,
@@ -1876,7 +1958,7 @@ pub(super) mod testkit {
     }
 
     pub fn web_root(base: &str, a: &str, port: u16, name: Option<&str>, reach: Reach) -> Fact {
-        Fact::WebRoot(WebRoot { base_url: base.into(), ip: addr(a), port, hostname: name.map(str::to_string), status: None, title: None, redirect_target: None, reach })
+        Fact::WebRoot(WebRoot { base_url: base.into(), ip: addr(a), port, hostname: name.map(str::to_string), status: None, title: None, page: None, redirect_target: None, reach })
     }
 
     pub fn name_fact(n: &str) -> Fact {
@@ -1970,6 +2052,17 @@ mod tests {
     }
 
     // --- naabu -----------------------------------------------------------------------------
+
+    #[test]
+    fn rustscan_ports_of_every_line_and_nothing_else() {
+        let recs = Job::new("rustscan_grep", host(SEED)).on(b"10.0.0.5 -> [22,80,41337]\nfe80::5 -> [443]\n10.0.0.6 -> []\nnot an address -> [1]\n10.0.0.7 -> [0,70000,x, 25]\nOpen 10.0.0.8:21\n");
+        assert_clean("rustscan_grep", &recs);
+        let got: Vec<String> = recs.into_iter().map(|r| match r.fact {
+            Fact::Port(p) => format!("{} {} {:?} {:?}", p.ip, p.port, p.proto, p.state),
+            f => panic!("{:?}", f),
+        }).collect();
+        assert_eq!(got, ["10.0.0.5 22 Tcp Open", "10.0.0.5 80 Tcp Open", "10.0.0.5 41337 Tcp Open", "fe80::5 443 Tcp Open", "10.0.0.7 25 Tcp Open"]);
+    }
 
     fn naabu() -> Job {
         Job::new("naabu_jsonl", host(SEED))
@@ -2098,6 +2191,37 @@ mod tests {
             })
             .collect();
         assert!(techs.contains("jenkins") && techs.contains("iis") && techs.contains("aspnet"), "{:?}", techs);
+    }
+
+    #[test]
+    fn script_code_is_not_a_name() {
+        for n in ["n.call", "js.map", "hasownproperty.call", "e.id", "t.is", "window.location.search", "object.prototype.hasownproperty.call"] {
+            assert!(looks_like_script(n), "{}", n);
+        }
+        for n in ["x.com", "t.co", "www.box.htb", "a.box.htb", "intranet.corp.local", "forge.lab", "shop.example.name", "cdn.jsdelivr.net", "example.id", "box.htb"] {
+            assert!(!looks_like_script(n), "{}", n);
+        }
+    }
+
+    #[test]
+    fn the_page_key_tells_one_site_from_another() {
+        let md5 = "672550aaefc210a0db06dc489ecc0921";
+        let seen = |s: u16, m: Option<&'static str>| PageSeen { status: Some(s), body_md5: m, length: Some(4000), file: (None, None), redirect: None, host: "a.htb", port: 443 };
+        let k = |s: u16, m: Option<&'static str>, to: Option<&str>, host: &str| page_key(&PageSeen { redirect: to, host, ..seen(s, m) });
+        assert_eq!(k(200, Some(md5), None, "a.htb").as_deref(), Some(md5));
+        // the same default page in two folders: two sites
+        let file = |modified, etag| page_key(&PageSeen { file: (Some(modified), Some(etag)), length: Some(615), ..seen(200, Some(md5)) });
+        assert_eq!(file("Sat, 19 Dec 2026 21:08:13 GMT", "a-1"), file("Sat, 19 Dec 2026 21:08:13 GMT", "a-1"));
+        assert_ne!(file("Sat, 19 Dec 2026 21:08:13 GMT", "a-1"), file("Sun, 20 Dec 2026 10:00:00 GMT", "b-1"));
+        // `{"status":"ok"}`: two APIs behind one web port, or one program that ignores the name
+        let tiny = |port| page_key(&PageSeen { length: Some(15), port, ..seen(200, Some(md5)) });
+        assert_eq!((tiny(80), tiny(443), tiny(41337).as_deref()), (None, None, Some(md5)));
+        assert_ne!(k(302, None, Some("https://sso.htb:8443/"), "a"), k(302, None, Some("https://sso.htb:9443/"), "a"));
+        assert_eq!(k(301, Some(md5), Some("https://a.htb/"), "a.htb"), k(301, None, Some("https://b.htb/"), "b.htb"), "each name to its own https");
+        assert_ne!(k(301, None, Some("https://a.htb/"), "b.htb"), k(301, None, Some("https://b.htb/"), "b.htb"));
+        // an error page, an empty page, a login behind a redirect or no hash says nothing about the site
+        assert_eq!((k(404, Some(md5), None, "a"), k(302, Some(md5), None, "a"), k(200, None, None, "a")), (None, None, None));
+        assert_eq!((k(200, Some("d41d8cd98f00b204e9800998ecf8427e"), None, "a"), k(200, Some("x|y"), None, "a")), (None, None));
     }
 
     #[test]

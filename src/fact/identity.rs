@@ -409,7 +409,7 @@ mod tests {
             ),
             (Fact::Vhost(Vhost { ip, port: 80, hostname: "WWW.box.htb".into() }), "10.129.100.177|80|www.box.htb"),
             (
-                Fact::WebRoot(WebRoot { base_url: "HTTP://Box.htb/".into(), ip, port: 80, hostname: Some("box.htb".into()), status: None, title: None, redirect_target: None, reach: Reach::HostsBlock }),
+                Fact::WebRoot(WebRoot { base_url: "HTTP://Box.htb/".into(), ip, port: 80, hostname: Some("box.htb".into()), status: None, title: None, page: None, redirect_target: None, reach: Reach::HostsBlock }),
                 "http://box.htb:80",
             ),
             (Fact::Url(Url { url: "HTTP://Box.htb/login?b=2&a=1#top".into(), status: None, kind: UrlKind::Form }), "http://box.htb:80/login?b=2&a=1"),
@@ -485,7 +485,7 @@ mod tests {
         assert_eq!(h("BOX.HTB."), h("box.htb"));
         assert_eq!(h("bücher.example"), h("xn--bcher-kva.example"));
         // httpx gives an origin, a crawler a URL with a trailing slash
-        let w = |s: &str| of(&Fact::WebRoot(WebRoot { base_url: s.into(), ip: v4(), port: 443, hostname: None, status: None, title: None, redirect_target: None, reach: Reach::Direct }));
+        let w = |s: &str| of(&Fact::WebRoot(WebRoot { base_url: s.into(), ip: v4(), port: 443, hostname: None, status: None, title: None, page: None, redirect_target: None, reach: Reach::Direct }));
         assert_eq!(w("https://box.htb"), w("HTTPS://BOX.htb:443/"));
         // whatweb and wappalyzer name the same server differently
         let t = |s: &str| of(&Fact::Tech(Tech { web_root: "http://box.htb".into(), name: s.into(), version: None }));
@@ -517,7 +517,7 @@ mod tests {
         assert_eq!(subject(&Fact::Nameserver(Nameserver { domain: "box.htb".into(), ip, host: None })), Subject::Ip(ip));
         assert_eq!(subject(&Fact::Domain(Domain { name: "box.htb".into(), kind: DomainKind::Internal })), Subject::Domain("box.htb".into()));
         assert_eq!(subject(&Fact::Cert(Cert { sha256: "AB".into(), served_by: BTreeSet::new(), cn: None, sans: set(&[]), org: None, issuer: None, not_after: None, self_signed: false })), Subject::Cert("ab".into()));
-        let root = |h: Option<&str>| subject(&Fact::WebRoot(WebRoot { base_url: "http://x:80".into(), ip, port: 80, hostname: h.map(Into::into), status: None, title: None, redirect_target: None, reach: Reach::Direct }));
+        let root = |h: Option<&str>| subject(&Fact::WebRoot(WebRoot { base_url: "http://x:80".into(), ip, port: 80, hostname: h.map(Into::into), status: None, title: None, page: None, redirect_target: None, reach: Reach::Direct }));
         assert_eq!(root(None), Subject::Ip(ip));
         assert_eq!(root(Some("Box.htb")), Subject::Name("box.htb".into()));
         assert_eq!(subject(&Fact::Url(Url { url: "http://10.129.100.177:8080/x".into(), status: None, kind: UrlKind::Page })), Subject::Ip(ip));

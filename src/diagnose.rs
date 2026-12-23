@@ -982,6 +982,7 @@ mod tests {
             class: ConcurrencyClass::Probe,
             proto: crate::fact::model::Proto::Tcp,
             pane: false,
+            once: None,
             tool: tool.into(),
             cmd: vec![],
             cmd_stealth: None,

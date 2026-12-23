@@ -141,6 +141,16 @@ const PY_ENV: &[(&str, &str)] = &[("PYTHONIOENCODING", "utf-8"), ("PYTHONUTF8", 
 pub const CATALOG: &[ToolDef] = &[
     // --- ports and services ---
     ToolDef {
+        name: "rustscan",
+        bins: &["rustscan"],
+        cat: "port scan",
+        desc: "every TCP port of a host in seconds",
+        apt: "rustscan",
+        cargo: "rustscan",
+        profile: profile::RUSTSCAN,
+        ..BASE
+    },
+    ToolDef {
         name: "naabu",
         bins: &["naabu"],
         cat: "port scan",
@@ -576,6 +586,7 @@ pub const CATALOG: &[ToolDef] = &[
 
 /// Each tool's install routes, in order.
 const ROUTES: &[(&str, &[Route])] = &[
+    ("rustscan", &[Route::Apt, Route::Cargo]),
     ("naabu", &[Route::Apt, Route::Pdtm]),
     ("nmap", &[Route::Apt]),
     ("nerva", &[Route::Release, Route::Go]),
@@ -1582,13 +1593,13 @@ mod catalog_tests {
 
     /// The catalog rows, one per tool (snmpwalk / snmpbulkwalk are one row, two entries).
     const SECTION_3_8: &[&str] = &[
-        "naabu", "nmap", "nerva", "searchsploit", "vulnx", "httpx", "tlsx", "testssl.sh", "gowitness", "katana", "feroxbuster", "ffuf", "nuclei", "wpscan", "shortscan", "git-dumper", "dnsx", "subfinder", "curl", "dig", "whois", "netexec",
+        "rustscan", "naabu", "nmap", "nerva", "searchsploit", "vulnx", "httpx", "tlsx", "testssl.sh", "gowitness", "katana", "feroxbuster", "ffuf", "nuclei", "wpscan", "shortscan", "git-dumper", "dnsx", "subfinder", "curl", "dig", "whois", "netexec",
         "smbclient", "enum4linux-ng", "ldapsearch", "ssh-audit", "snmpwalk", "snmpbulkwalk", "rsync", "wget", "redis-cli", "trufflehog", "exiftool", "graftcp", "seclists", "pdtm",
     ];
 
     /// Tools removed from the catalog, plus every wbird backend binary.
     const REMOVED: &[&str] = &[
-        "rustscan", "gobuster", "hydra", "assetfinder", "whatweb", "nikto", "sslscan", "bloodhound-python", "bloodhound.py", "rusthound", "rusthound-ce", "onesixtyone", "hashcat", "impacket", "secretsdump.py", "ligolo-ng-agent", "ligolo-ng-proxy", "agent", "proxy", "evilginx2", "evilginx",
+        "gobuster", "hydra", "assetfinder", "whatweb", "nikto", "sslscan", "bloodhound-python", "bloodhound.py", "rusthound", "rusthound-ce", "onesixtyone", "hashcat", "impacket", "secretsdump.py", "ligolo-ng-agent", "ligolo-ng-proxy", "agent", "proxy", "evilginx2", "evilginx",
         "scarecrow", "ScareCrow", "phishery", "setoolkit", "set", "metasploit", "msfconsole", "metasploit-framework", "evilclippy", "EvilClippy.exe", "shellforge",
     ];
 
@@ -1631,7 +1642,7 @@ mod catalog_tests {
 
     #[test]
     fn the_retired_engines_tools_are_gone() {
-        for t in ["rustscan", "showmount", "assetfinder", "bloodhound-python", "rusthound"] {
+        for t in ["showmount", "assetfinder", "bloodhound-python", "rusthound"] {
             assert!(def_for(t).is_none(), "{} only served the retired engine", t);
         }
     }
@@ -1737,7 +1748,8 @@ mod catalog_tests {
         const UDP: &[&str] = &["dig", "snmpwalk", "snmpbulkwalk"];
         for d in CATALOG {
             let p = d.profile;
-            if NO_TARGET_TRAFFIC.contains(&d.name) || UDP.contains(&d.name) {
+            // rustscan can't use one, and naabu's sweep takes over (`tcp-sweep-fallback`)
+            if NO_TARGET_TRAFFIC.contains(&d.name) || UDP.contains(&d.name) || d.name == "rustscan" {
                 assert_eq!(p.proxy, ProxyStyle::Unsupported, "{}", d.name);
             } else {
                 assert_ne!(p.proxy, ProxyStyle::Unsupported, "{}: a TCP tool needs a proxy style", d.name);
@@ -1807,7 +1819,7 @@ mod catalog_tests {
             assert_eq!(r.contains(&Route::Apt), !d.apt.is_empty(), "{}: apt", d.name);
             assert_eq!(r.contains(&Route::Go), !d.go.is_empty(), "{}: go", d.name);
             assert_eq!(r.contains(&Route::Pipx), !d.pipx.is_empty(), "{}: pipx", d.name);
-            assert!(!r.contains(&Route::Cargo) && d.cargo.is_empty(), "{}: no v1 tool installs through cargo", d.name);
+            assert_eq!(r.contains(&Route::Cargo), !d.cargo.is_empty(), "{}: cargo", d.name);
             assert_eq!(r.contains(&Route::Release), release_for(d.name).is_some(), "{}: release", d.name);
             assert_eq!(r.contains(&Route::Source), source_for(d.name).is_some(), "{}: source", d.name);
         }
@@ -1847,7 +1859,8 @@ mod catalog_tests {
         let help = |leave_out: &str| {
             let lanes = crate::lane::loader::load_str(crate::lane::loader::BUILTIN).unwrap();
             let mut o: Vec<String> = lanes.lanes.iter().filter(|l| l.tool == "naabu").flat_map(|l| l.cmd.iter().cloned()).filter_map(|t| if let crate::lane::model::Token::Lit(s) = t { Some(s) } else { None }).collect();
-            o.extend(["-rate", "-proxy", "-top-ports"].map(String::from));
+            let p = profile::NAABU;
+            o.extend([p.loud.rate, p.stealth.rate, &["-proxy", "-top-ports"]].concat().iter().filter(|x| x.starts_with('-')).map(|x| x.to_string()));
             o.retain(|x| x != leave_out);
             format!("#!/bin/sh\n/bin/cat <<'E'\n{}\nE\n", o.iter().map(|x| format!("   {x}, -x  what it does")).collect::<Vec<_>>().join("\n"))
         };

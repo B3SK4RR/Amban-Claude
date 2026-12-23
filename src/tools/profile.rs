@@ -74,9 +74,14 @@ const E: Fragments = Fragments::EMPTY;
 
 // --- port scan ------------------------------------------------------------------------------
 
-/// naabu: `-rate` packets/s. SOCKS5 proxy as `ip:port` without a scheme (CONNECT scans only).
+/// rustscan: 4500 connections at a time, 1.5 s for each. A lost SYN is sent again after a second, so that wait
+/// is what finds every port on a slow line. No proxy option: naabu takes over then.
+pub const RUSTSCAN: ToolProfile = loud_stealth(Fragments { rate: &["-b", "4500", "-t", "1500", "--ulimit", "10000"], ..E }, E, ProxyStyle::Unsupported);
+
+/// naabu: `-rate` packets/s. SOCKS5 proxy as `ip:port` without a scheme (CONNECT scans only). Loud sends
+/// every port twice: all 65535 in 29 s instead of 73, with the same ports found.
 pub const NAABU: ToolProfile = loud_stealth(
-    Fragments { rate: &["-rate", "3000"], ..E },
+    Fragments { rate: &["-rate", "6000", "-retries", "2", "-warm-up-time", "1"], ..E },
     Fragments { rate: &["-rate", "10"], ..E },
     ProxyStyle::Flag { flag: "-proxy", scheme: "" },
 );
@@ -126,9 +131,10 @@ pub const TESTSSL: ToolProfile = loud_stealth(
     ProxyStyle::Graftcp,
 );
 
-/// gowitness v3: its default agent is already a Chrome agent.
+/// gowitness v3: its default agent is already a Chrome agent. The lanes pick its `gorod` driver: with the
+/// default one a page's screenshot hangs now and then, takes a minute to give up, and is lost.
 pub const GOWITNESS: ToolProfile = loud_stealth(
-    Fragments { ua: &["--chrome-user-agent", MARKER], ..E },
+    Fragments { rate: &["--threads", "16"], ua: &["--chrome-user-agent", MARKER], ..E },
     Fragments { rate: &["--threads", "1"], ..E },
     ProxyStyle::Flag { flag: "--chrome-proxy", scheme: "socks5://" },
 );
@@ -155,9 +161,9 @@ pub const FFUF: ToolProfile = loud_stealth(
     ProxyStyle::Flag { flag: "-x", scheme: "socks5://" },
 );
 
-/// nuclei: `-rl` req/s.
+/// nuclei: `-rl` req/s, `-c` templates at once.
 pub const NUCLEI: ToolProfile = loud_stealth(
-    Fragments { ua: &["-H", UA_MARKER_HEADER], ..E },
+    Fragments { rate: &["-rl", "500", "-c", "50"], ua: &["-H", UA_MARKER_HEADER], ..E },
     Fragments { rate: &["-rl", "1"], ua: &["-H", UA_BROWSER_HEADER], ..E },
     ProxyStyle::Flag { flag: "-p", scheme: "socks5://" },
 );
@@ -186,7 +192,7 @@ pub const GIT_DUMPER: ToolProfile = loud_stealth(
 // --- DNS and OSINT --------------------------------------------------------------------------
 
 /// dnsx: `-rl` queries/s; with `-proxy` every query goes over the SOCKS5 proxy (TCP).
-pub const DNSX: ToolProfile = loud_stealth(Fragments { rate: &["-rl", "300"], ..E }, Fragments { rate: &["-rl", "5"], ..E }, ProxyStyle::Flag { flag: "-proxy", scheme: "socks5://" });
+pub const DNSX: ToolProfile = loud_stealth(Fragments { rate: &["-rl", "1500"], ..E }, Fragments { rate: &["-rl", "5"], ..E }, ProxyStyle::Flag { flag: "-proxy", scheme: "socks5://" });
 
 /// subfinder: OSINT sources only; refuses a SOCKS-only proxy.
 pub const SUBFINDER: ToolProfile = loud_stealth(E, E, ProxyStyle::HttpOnly { flag: "-proxy" });
@@ -235,7 +241,7 @@ mod tests {
     #[test]
     fn design_example_rows_hold() {
         // example rows
-        assert_eq!(NAABU.loud.rate, &["-rate", "3000"]);
+        assert_eq!(NAABU.loud.rate, &["-rate", "6000", "-retries", "2", "-warm-up-time", "1"]);
         assert_eq!(NAABU.stealth.rate, &["-rate", "10"]);
         assert_eq!(NMAP.loud.timing, &["-T4", "--min-rate", "3000"]);
         assert_eq!(NMAP.stealth.timing, &["-T2", "--max-rate", "25", "--max-retries", "1"]);

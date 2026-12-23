@@ -3,7 +3,7 @@
 //! run is diagnosed from stderr only: an automatic fix is retried once, a `Fix::Run` goes back as a
 //! `Fix` approval. The process runs from this worker task, never from `spawn_blocking`.
 use super::admission::PermitSet;
-use super::{logon, Classification, FixRequest, LaneOutcome, LaneState, ReadyInstance};
+use super::{ferox, logon, Classification, FixRequest, LaneOutcome, LaneState, ReadyInstance};
 use crate::bootstrap;
 use crate::diagnose::{self, Diagnosis};
 use crate::event::OutputRing;
@@ -61,6 +61,9 @@ pub struct TaskEnv {
     /// what tools that pick their own next address connect through
     pub gate: Gate,
 }
+
+/// How the reason of a lane that ran out of time starts.
+pub const TIMEOUT_REASON: &str = "timeout after ";
 
 /// Every start of a lane's tool, reruns included: a tool that needs the scope gate never runs without it.
 async fn start_tool(env: &TaskEnv, job: &LaneJob, mut spec: SpawnSpec) -> Captured {
@@ -437,6 +440,35 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
         }
     }
 
+    // the requests feroxbuster lost on the way. What it has found stands, whatever becomes of these passes.
+    if cap.status == ExitStatusKind::Exited {
+        let until = r.t0 + job.lane.timeout;
+        let files = r.dir.root.join("files");
+        let again = (job.lane.tool == "feroxbuster").then(|| ferox::Again::new(&spec.argv, &files)).flatten();
+        if let Some(mut again) = again {
+            // lazy: each command is made from what the one before it left
+            for argv in again.by_ref() {
+                let left = until.saturating_duration_since(std::time::Instant::now());
+                if left.is_zero() {
+                    break;
+                }
+                let more = start_tool(&env, &job, SpawnSpec { argv, timeout: left, ..spec.clone() }).await;
+                if more.status == ExitStatusKind::Cancelled || job.cancel.is_cancelled() {
+                    r.close(Classification::Failed, "cancelled", more.exit).await;
+                    return r.outcome(LaneState::Cancelled, "cancelled", Vec::new(), None);
+                }
+                if more.status != ExitStatusKind::Exited || more.exit != Some(0) {
+                    tracing::debug!(lane = %job.lane.id, "asking again: {}", diagnose::evidence(&more));
+                    break;
+                }
+            }
+            if let Err(e) = again.finish() {
+                r.close(Classification::Failed, "the results of the passes", cap.exit).await;
+                return r.outcome(LaneState::Failed, format!("the results of the passes: {}", e), Vec::new(), None);
+            }
+        }
+    }
+
     // parse on the blocking pool: parsers stream large files and must not stall the runtime
     let Some(parser) = parse::registry().get(job.lane.parser.as_str()).copied() else {
         r.close(Classification::Failed, "unknown parser", cap.exit).await;
@@ -467,7 +499,7 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
     }
     let evidence = evidence_line(&facts);
     if timed_out {
-        let what = format!("timeout after {}s", job.lane.timeout.as_secs());
+        let what = format!("{}{}s", TIMEOUT_REASON, job.lane.timeout.as_secs());
         r.close(Classification::Timeout, &format!("{}; {}", what, evidence), exit).await;
         return r.outcome(LaneState::Cancelled, what, facts, None);
     }

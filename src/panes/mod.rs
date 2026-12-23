@@ -13,7 +13,7 @@ use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 /// At most this many lane panes are open at once.
-pub const MAX_PANES: usize = 4;
+pub const MAX_PANES: usize = 12;
 /// The hunt's TUI keeps this many columns beside the panes when the window has room.
 pub const MAIN_COLS: u16 = 120;
 /// ...and never fewer than this (the TUI's compact layout).
@@ -280,6 +280,7 @@ pub fn parse_split(out: &str) -> Option<(String, u32)> {
 /// Where the next lane pane goes (pure). `main` is the hunt's pane; `strip` the live lane panes;
 /// `axis` the side the first took. First pane: beside the TUI (it keeps 120 columns, 80 at least),
 /// else under it. Then the strip shares its length: `share = (length - n) / (n + 1)`, each at least 40x12.
+/// When it has no room left, the strip becomes a grid: the biggest pane that still fits two is halved.
 pub fn plan(main: &PaneInfo, strip: &[PaneInfo], axis: Option<Axis>) -> Result<Split, PaneError> {
     let n = strip.len();
     if n >= MAX_PANES {
@@ -300,13 +301,36 @@ pub fn plan(main: &PaneInfo, strip: &[PaneInfo], axis: Option<Axis>) -> Result<S
     };
     let mut order: Vec<&PaneInfo> = strip.iter().collect();
     order.sort_by_key(|p| (p.top, p.left));
+    let line = order.iter().all(|p| match split_axis {
+        Axis::Below => (p.left, p.width) == (order[0].left, order[0].width),
+        Axis::Beside => (p.top, p.height) == (order[0].top, order[0].height),
+    });
+    if !line {
+        return halve(&order);
+    }
     let total: u32 = order.iter().map(|p| len(p) as u32).sum::<u32>() + (n as u32 - 1);
     let share = (total.saturating_sub(n as u32) / (n as u32 + 1)).min(u16::MAX as u32) as u16;
     if share < min {
-        return Err(PaneError::NoRoom(format!("{} lane panes fill the {} cells of the strip", n, total)));
+        return halve(&order);
     }
     let last = order[n - 1];
     Ok(Split { target: last.id.clone(), axis: split_axis, size: share, even: order[..n - 1].iter().map(|p| p.id.clone()).collect() })
+}
+
+/// Halve the biggest lane pane that has room for two, across the side with the most to spare.
+fn halve(strip: &[&PaneInfo]) -> Result<Split, PaneError> {
+    // the new pane's size, once the one-cell border is taken off
+    let half = |len: u16, min: u16| Some(len.saturating_sub(1) / 2).filter(|h| *h >= min);
+    let best = strip.iter().filter_map(|p| {
+        let below = half(p.height, PANE_MIN_ROWS).map(|h| (Axis::Below, h, h as u32 * 100 / PANE_MIN_ROWS as u32));
+        let beside = half(p.width, PANE_MIN_COLS).map(|w| (Axis::Beside, w, w as u32 * 100 / PANE_MIN_COLS as u32));
+        let (axis, size, _) = below.into_iter().chain(beside).max_by_key(|x| x.2)?;
+        Some((p.width as u32 * p.height as u32, p, axis, size))
+    });
+    match best.max_by_key(|b| b.0) {
+        Some((_, p, axis, size)) => Ok(Split { target: p.id.clone(), axis, size, even: Vec::new() }),
+        None => Err(PaneError::NoRoom(format!("{} lane panes fill the window", strip.len()))),
+    }
 }
 
 fn first_split(main: &PaneInfo) -> Result<Split, PaneError> {
@@ -810,9 +834,23 @@ mod tests {
     }
 
     #[test]
-    fn never_more_than_four() {
-        let four = [pi("%4", 121, 0, 79, 20), pi("%5", 121, 21, 79, 20), pi("%6", 121, 42, 79, 20), pi("%7", 121, 63, 79, 20)];
-        assert_eq!(plan(&pi("%3", 0, 0, 120, 83), &four, Some(Axis::Beside)), Err(PaneError::Full));
+    fn a_full_strip_becomes_a_grid_and_never_more_than_the_cap() {
+        let main = pi("%3", 0, 0, 120, 83);
+        // six share an 83-row column; a seventh would leave each under 12 rows, so the biggest is halved
+        let six: Vec<PaneInfo> = (0..6).map(|i| pi(&format!("%{}", i + 4), 121, i * 14, 179, 13)).collect();
+        let s = plan(&main, &six, Some(Axis::Beside)).unwrap();
+        assert_eq!((s.axis, s.size, s.even.len()), (Axis::Beside, 89, 0));
+        // the strip is a grid now: the next split takes the biggest pane that is left
+        let mut grid = six.clone();
+        grid[5].width = 89;
+        grid.push(pi("%10", 211, 70, 89, 13));
+        let s = plan(&main, &grid, Some(Axis::Beside)).unwrap();
+        assert!(s.axis == Axis::Beside && s.size == 89 && !["%9", "%10"].contains(&s.target.as_str()), "{:?}", s);
+        // nothing left that fits two
+        let narrow: Vec<PaneInfo> = (0..6).map(|i| pi(&format!("%{}", i + 4), 121, i * 14, 79, 13)).collect();
+        assert!(matches!(plan(&main, &narrow, Some(Axis::Beside)), Err(PaneError::NoRoom(_))));
+        let many: Vec<PaneInfo> = (0..MAX_PANES as u16).map(|i| pi(&format!("%{}", i + 4), 121, i * 30, 179, 29)).collect();
+        assert_eq!(plan(&pi("%3", 0, 0, 120, 400), &many, Some(Axis::Beside)), Err(PaneError::Full));
     }
 
     // --- the lane dir (adversarial) --------------------------------------------------------
@@ -1037,17 +1075,17 @@ mod tests {
     }
 
     #[test]
-    fn the_cap_is_four_and_closed_panes_free_their_slot() {
+    fn a_full_window_says_so_and_closed_panes_free_their_slot() {
         let r = rig(200, 60);
         for id in 1..=4 {
             r.panes.open(&r.lane(id), id).unwrap();
         }
-        assert_eq!(r.panes.open(&r.lane(5), 5), Err(PaneError::Full));
+        assert!(matches!(r.panes.open(&r.lane(5), 5), Err(PaneError::NoRoom(_))));
         // a pane closed itself 30 s after its lane ended: tmux no longer lists it
         r.fake.close_pane("%11");
         assert_eq!(r.panes.open(&r.lane(5), 5).unwrap().lane_run_id, 5);
         assert_eq!(r.panes.opened().len(), 4);
-        assert_eq!(r.panes.open(&r.lane(6), 6).unwrap_err(), PaneError::Full);
+        assert!(matches!(r.panes.open(&r.lane(6), 6), Err(PaneError::NoRoom(_))));
     }
 
     #[test]

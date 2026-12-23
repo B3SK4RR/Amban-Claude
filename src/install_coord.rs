@@ -643,7 +643,7 @@ mod tests {
     async fn only_catalog_tools_and_allowlisted_deps_install() {
         let (c, fake) = coord(Fake::default());
         assert_eq!(c.install("evil-tool", InstallPlan::Tool).await, Err(InstallError::NoRoute));
-        assert_eq!(c.install("rustscan", InstallPlan::Tool).await, Err(InstallError::NoRoute), "legacy shim entries are not catalog tools");
+        assert_eq!(c.install("gobuster", InstallPlan::Tool).await, Err(InstallError::NoRoute), "legacy shim entries are not catalog tools");
         let bad = InstallPlan::Dep { package: "python3-evil", manager: PkgManager::Apt };
         assert_eq!(c.install("netexec", bad).await, Err(InstallError::NoRoute));
         let wrong_manager = InstallPlan::Dep { package: "python3-impacket", manager: PkgManager::Pip };

@@ -323,7 +323,8 @@ out=""; host=""; ports=""; t=""; prev=""; last=""
 for a in "$@"; do
   case "$prev" in
     -o|-oX) out="$a";;
-    -host) host="$a";;
+    -host|-a) host="$a";;
+    -l) t="$(while read -r l; do echo "$l"; break; done < "$a")";;
     -p) ports="$a";;
     -t) t="$a";;
   esac
@@ -334,6 +335,8 @@ for a in "$@"; do
 done
 body=""
 case "$me" in
+  rustscan)
+    body="$host -> [22,2222]";;
   naabu)
     body="{{\"ip\":\"$host\",\"port\":22,\"protocol\":\"tcp\"}}";;
   nerva)
@@ -467,7 +470,7 @@ exit 0
 
         // the discovery chain ran on the fakes, and nothing else was asked to install or elevate
         let calls = std::fs::read_to_string(&log).unwrap_or_default();
-        for tool in ["naabu ", "nerva ", "nmap ", "searchsploit "] {
+        for tool in ["rustscan ", "nerva ", "nmap ", "searchsploit "] {
             assert!(calls.lines().any(|l| l.starts_with(tool)), "{} never ran:\n{}", tool, calls);
         }
         assert!(!calls.contains("apt-get") && !calls.contains("sudo"), "{}", calls);
@@ -742,8 +745,11 @@ mod tui {
         let eng = engagement(d.path(), "t14b-tui");
         // the same discovery chain as the plain smoke test ran behind the TUI
         let db = rusqlite::Connection::open(d.path().join("data").join("beskar.db")).unwrap();
-        let svc: i64 = db.query_row("SELECT COUNT(*) FROM facts WHERE engagement_id=?1 AND kind='service' AND attrs LIKE '%OpenSSH%'", [eng], |r| r.get(0)).unwrap();
-        assert_eq!(svc, 1, "the ssh service is stored");
+        for (port, by) in [(22, "nerva"), (2222, "nmap")] {
+            let q = format!("SELECT COUNT(*) FROM facts WHERE engagement_id=?1 AND kind='service' AND identity LIKE '192.0.2.10|{}|%' AND attrs LIKE '%OpenSSH%'", port);
+            let svc: i64 = db.query_row(&q, [eng], |r| r.get(0)).unwrap();
+            assert_eq!(svc, 1, "the ssh service {} named on {} is stored once", by, port);
+        }
         let ss: i64 = db.query_row("SELECT COUNT(*) FROM lane_runs WHERE engagement_id=?1 AND lane_id='searchsploit' AND state IN ('done','ready_for_wbird')", [eng], |r| r.get(0)).unwrap();
         assert!(ss >= 1, "searchsploit finished");
         drop(db);

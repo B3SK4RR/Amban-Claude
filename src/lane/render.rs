@@ -503,6 +503,8 @@ pub enum ListKind {
     BaseUrl,
     Ip,
     Port,
+    /// `ip:port`, an IPv6 address in brackets
+    HostPort,
     /// a loot path inside a lane dir (beskar-generated, still checked)
     LootPath,
 }
@@ -517,6 +519,7 @@ pub fn list_kind(lane: &Lane) -> ListKind {
         FactKind::Domain | FactKind::DomainInfo | FactKind::Nameserver => ListKind::Domain,
         FactKind::WebRoot | FactKind::Tech => ListKind::BaseUrl,
         FactKind::Loot => ListKind::LootPath,
+        FactKind::Port => ListKind::HostPort,
         _ => ListKind::Ip,
     }
 }
@@ -532,6 +535,7 @@ pub fn check_list_value(lane: &Lane, kind: ListKind, value: &str) -> Result<Stri
         ListKind::BaseUrl => validate::check(Validator::BaseUrl, value),
         ListKind::Ip => validate::check(Validator::Ip, value),
         ListKind::Port => validate::check(Validator::Port, value),
+        ListKind::HostPort => return value.parse::<std::net::SocketAddr>().map(|a| a.to_string()).map_err(|_| format!("`{}` is not ip:port", value)),
         ListKind::LootPath => return loot_path(value).map(|_| value.to_string()),
     }
     .map_err(|e| e.to_string())?;
@@ -552,6 +556,7 @@ pub fn list_value(lane: &Lane, trigger: &StoredFact) -> Result<String, RenderErr
         ListKind::BaseUrl => base_url_of(f),
         ListKind::Ip => ip_of(f).map(|a| a.to_string()),
         ListKind::Port => f.port().map(|p| p.to_string()),
+        ListKind::HostPort => ip_of(f).zip(f.port()).map(|(ip, p)| std::net::SocketAddr::new(ip, p).to_string()),
         ListKind::LootPath => match f {
             Fact::Loot(l) => Some(l.path.clone()),
             _ => None,
@@ -1422,7 +1427,7 @@ mod tests {
     }
 
     fn web_root(base: &str, addr: &str, port: u16, hostname: Option<&str>, reach: Reach) -> Fact {
-        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(addr), port, hostname: hostname.map(str::to_string), status: Some(200), title: None, redirect_target: None, reach })
+        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(addr), port, hostname: hostname.map(str::to_string), status: Some(200), title: None, page: None, redirect_target: None, reach })
     }
 
     fn one(src: &str) -> Lane {
@@ -1812,7 +1817,7 @@ parser = "naabu_jsonl"
 "#,
         );
         let mut fx = Fx::new(lane, Fact::Host(Host { ip: ip("10.0.0.5"), provider: None, cdn: false }), profile::NAABU);
-        assert_eq!(&fx.argv()[5..9], &["-s", "c", "-rate", "3000"]);
+        assert_eq!(&fx.argv()[5..9], &["-s", "c", "-rate", "6000"]);
         fx.root = true;
         assert_eq!(&fx.argv()[5..7], &["-s", "s"]);
     }

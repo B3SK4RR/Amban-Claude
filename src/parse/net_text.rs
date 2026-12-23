@@ -1078,6 +1078,7 @@ pub(crate) mod testkit {
             class: ConcurrencyClass::Probe,
             proto: Proto::Tcp,
             pane: false,
+            once: None,
             tool: tool.into(),
             cmd,
             cmd_stealth: None,

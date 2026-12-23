@@ -1353,7 +1353,7 @@ pub(crate) mod fixtures {
 
     #[allow(clippy::too_many_arguments)]
     pub fn webroot(url: &str, a: &str, p: u16, hostname: Option<&str>, status: u16, title: Option<&str>, redirect: Option<&str>, reach: Reach) -> Fact {
-        Fact::WebRoot(WebRoot { base_url: url.into(), ip: ip(a), port: p, hostname: hostname.map(Into::into), status: Some(status), title: title.map(Into::into), redirect_target: redirect.map(Into::into), reach })
+        Fact::WebRoot(WebRoot { base_url: url.into(), ip: ip(a), port: p, hostname: hostname.map(Into::into), status: Some(status), title: title.map(Into::into), page: None, redirect_target: redirect.map(Into::into), reach })
     }
 
     use Classification::{Failed, Finding, Info, Negative};
@@ -2060,7 +2060,7 @@ mod tests {
                     hostname: None,
                     status: Some(200),
                     title: Some(evil.to_string()),
-                    redirect_target: Some(evil.to_string()),
+                    page: None, redirect_target: Some(evil.to_string()),
                     reach: Reach::Direct,
                 }),
                 0,

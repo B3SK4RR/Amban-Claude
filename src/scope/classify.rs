@@ -1688,7 +1688,7 @@ mod scenarios {
         Fact::Dc(Dc { ip: ip(a), domain: d.into(), roles: BTreeSet::from(["ldap".to_string()]), srv_evidence: BTreeSet::from([format!("_ldap._tcp.{}", d)]) })
     }
     fn webroot(base: &str, a: &str, hostname: Option<&str>) -> Fact {
-        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(a), port: 80, hostname: hostname.map(str::to_string), status: Some(200), title: None, redirect_target: None, reach: Reach::Direct })
+        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(a), port: 80, hostname: hostname.map(str::to_string), status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct })
     }
 
     /// A small fixture range set (the real snapshot is tested in `ranges`).

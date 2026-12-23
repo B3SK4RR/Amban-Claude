@@ -153,7 +153,7 @@ emits = ["url"]
 "#;
 
 fn root(base: &str, port: u16) -> Fact {
-    Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(BOX), port, hostname: None, status: Some(200), title: None, redirect_target: None, reach: Reach::Direct })
+    Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(BOX), port, hostname: None, status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct })
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -255,7 +255,7 @@ fn inst(id: i64, lane: &str) -> ReadyInstance {
 /// Loud: no pacing, and the ready queue stays first come, first served (lessons aside): a content
 /// lane queued before a sweep stays before it. Stealth puts the sweep first.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn loud_keeps_fifo_order_and_no_pacing() {
+async fn both_modes_map_first_and_only_stealth_is_paced() {
     for mode in [Mode::Loud, Mode::Stealth] {
         let mut s = Setup::new(PACED, paced_script(&[22], 10, 10));
         s.mode = mode;
@@ -266,11 +266,7 @@ async fn loud_keeps_fifo_order_and_no_pacing() {
         sup.enqueue(inst(3, "tcp-sweep"));
         sup.enqueue(inst(4, "content"));
         let order: Vec<i64> = sup.ready.iter().map(|r| r.lane_run_id).collect();
-        if mode == Mode::Loud {
-            assert_eq!(order, [1, 2, 3, 4], "loud: FIFO");
-        } else {
-            assert_eq!(order, [2, 3, 1, 4], "stealth: map tier first, FIFO within a tier");
-        }
+        assert_eq!(order, [2, 3, 1, 4], "map tier first, FIFO within a tier");
     }
 }
 
@@ -281,7 +277,7 @@ async fn loud_admits_in_queue_order_without_jitter_and_several_per_host() {
     let hosts = ["10.129.100.177", "10.129.100.178", "10.129.100.179", "10.129.100.180", "10.129.100.181"];
     let mut s = Setup::new(PACED, paced_script(&[22], 30, 10));
     s.scope = net24();
-    s.permits = Some(profile::Permits { global: 1, per_host: 3, nmap_per_host: 1, scanner: 2, probe: 8, fetch: 2, osint: 2 });
+    s.permits = Some(profile::Permits { global: 1, per_host: 3, nmap_per_host: 1, scanner: 2, probe: 8, fetch: 2, osint: 2, sweep: 1, flood_per_host: 1 });
     let (sup, t) = build(s, |o| {
         o.seeds = hosts.iter().map(|h| rec(host(h), 0)).collect();
         // stealth-sized timers that loud must ignore

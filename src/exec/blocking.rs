@@ -93,6 +93,12 @@ pub fn run_command(mut cmd: Command, timeout_s: u64, label: &str, out: &crate::o
         Ok(c) => c,
         Err(e) => return ExecRes { status: ExecStatus::SpawnFail(e.to_string()), code: None, out: String::new(), err: String::new(), secs: 0.0 },
     };
+    // installs and updates run beside a hunt: they step back when both want the CPU
+    #[cfg(unix)]
+    // SAFETY: setpriority takes plain integers; the group is the child's own, made above
+    unsafe {
+        nix::libc::setpriority(nix::libc::PRIO_PGRP, child.id(), 10);
+    }
     let so = Capture::start(child.stdout.take(), 16 * 1024 * 1024);
     let se = Capture::start(child.stderr.take(), 4 * 1024 * 1024);
     out.run_start(label);

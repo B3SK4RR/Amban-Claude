@@ -37,7 +37,7 @@ beskar scope add|exclude|reload|show   edit scope, also mid-hunt
 beskar hosts [--clean]      its /etc/hosts entries
 beskar doctor [--yes]       check the tools, fetch what's missing
 beskar doctor --heal        update every tool. --log shows what happened
-beskar update               newest beskar. --check looks, --rollback undoes",
+beskar update               newest beskar and its tools. --check looks, --rollback undoes",
     ),
     (
         "HUNT",

@@ -323,7 +323,7 @@ pub fn fields(kind: FactKind) -> &'static [&'static str] {
         FactKind::Domain => &["name", "kind"],
         FactKind::DomainInfo => &["dns_name", "netbios", "sid", "functional_level", "forest", "base_dn"],
         FactKind::Vhost => &["ip", "port", "hostname"],
-        FactKind::WebRoot => &["base_url", "ip", "port", "hostname", "status", "title", "redirect_target", "reach"],
+        FactKind::WebRoot => &["base_url", "ip", "port", "hostname", "status", "title", "redirect_target", "page", "reach"],
         FactKind::Url => &["url", "status", "kind"],
         FactKind::Tech => &["web_root", "name", "version"],
         FactKind::Cert => &["sha256", "served_by", "cn", "sans", "org", "issuer", "not_after", "self_signed"],
@@ -737,6 +737,9 @@ pub struct WebRoot {
     pub title: Option<String>,
     /// set when the root only redirects
     pub redirect_target: Option<String>,
+    /// hash of the page a plain `200` showed: two names with the same one are the same site
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<String>,
     /// Direct | HostsBlock | Pinned
     pub reach: Reach,
 }
@@ -964,6 +967,7 @@ pub(crate) fn one_of_each() -> Vec<Fact> {
             hostname: Some("box.htb".into()),
             status: Some(200),
             title: Some("box".into()),
+            page: Some("e114f0fd183590ca6ee1af1be5ec0b24".into()),
             redirect_target: None,
             reach: Reach::HostsBlock,
         }),
@@ -1071,7 +1075,7 @@ mod tests {
             hostname: Some("Box.HTB.".into()),
             status: None,
             title: Some("Keep Case".into()),
-            redirect_target: None,
+            page: None, redirect_target: None,
             reach: Reach::Direct,
         });
         let before = f.identity();

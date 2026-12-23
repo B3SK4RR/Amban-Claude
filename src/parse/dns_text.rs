@@ -82,7 +82,9 @@ impl Parser for DigText {
                         Fact::Service(s) => s.proto,
                         _ => Proto::Udp,
                     };
-                    em.push(Fact::Service(service_refine(ip, port, proto, "dns", &product, &version, "")), Confidence::Observed, &ev);
+                    let mut svc = service_refine(ip, port, proto, "dns", &product, &version, "");
+                    svc.cpe.extend(dns_cpe(&product, &version));
+                    em.push(Fact::Service(svc), Confidence::Observed, &ev);
                 }
             }
             return em.finish();
@@ -101,7 +103,7 @@ impl Parser for DigText {
 
 /// `9.20.30` → ISC BIND; `dnsmasq-2.90` → dnsmasq; `unbound 1.19.0` → Unbound; `PowerDNS
 /// Recursor 5.0` → PowerDNS. Anything else (a custom string) refines nothing.
-fn dns_product(v: &str) -> Option<(String, String)> {
+pub(super) fn dns_product(v: &str) -> Option<(String, String)> {
     let low = v.to_ascii_lowercase();
     let ver = |s: &str| validate::word(s.trim()).ok();
     if v.chars().next().is_some_and(|c| c.is_ascii_digit()) {
@@ -118,6 +120,19 @@ fn dns_product(v: &str) -> Option<(String, String)> {
         return Some(("PowerDNS".into(), v.split_whitespace().last().and_then(ver).unwrap_or_default()));
     }
     None
+}
+
+/// The CPE of a [`dns_product`], for the CVE lookup. A distribution's suffix (`9.18.39-0ubuntu0.24.04.2`) is
+/// not part of the version. PowerDNS is two products, and the banner doesn't always say which.
+pub(super) fn dns_cpe(product: &str, version: &str) -> Option<String> {
+    let id = match product {
+        "ISC BIND" => "isc:bind",
+        "dnsmasq" => "thekelleys:dnsmasq",
+        "Unbound" => "nlnetlabs:unbound",
+        _ => return None,
+    };
+    let version = version.split('-').next().filter(|v| !v.is_empty())?;
+    validate::cpe(&format!("cpe:2.3:a:{}:{}:*:*:*:*:*:*:*", id, version)).ok()
 }
 
 // =============================================================================================

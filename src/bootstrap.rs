@@ -226,7 +226,7 @@ mod tests {
     async fn non_catalog_or_unfindable_tools_are_unavailable() {
         let fake = Arc::new(Fake { broken: true, ..Fake::default() });
         let coord = InstallCoord::with_installer(fake.clone());
-        assert_eq!(ensure_tool(&coord, "rustscan").await.err(), Some(InstallError::NoRoute));
+        assert_eq!(ensure_tool(&coord, "gobuster").await.err(), Some(InstallError::NoRoute));
         assert_eq!(fake.installs.load(Ordering::SeqCst), 0);
         assert!(matches!(ensure_tool(&coord, "ffuf").await.err(), Some(InstallError::Failed(_))));
     }

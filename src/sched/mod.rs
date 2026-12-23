@@ -6,6 +6,7 @@ pub mod admission;
 pub mod batches;
 pub mod budgets;
 pub mod control;
+pub mod ferox;
 pub mod finisher;
 pub mod lane_task;
 pub mod logon;
@@ -284,6 +285,29 @@ struct Running {
     host: Option<String>,
     /// stealth: the content pass this run holds (`stealth::content_key`)
     content_key: Option<String>,
+}
+
+/// What one admission pass needs to know about a ready instance.
+#[derive(Clone, Debug)]
+struct ReadyKey {
+    tier: stealth::Tier,
+    /// the endpoint key of the per-host limits
+    host: Option<String>,
+    class: ConcurrencyClass,
+    /// it connects to the target
+    traffic: bool,
+    /// a long lane (stealth)
+    long: bool,
+    /// the site it has one pass for
+    site: Option<String>,
+}
+
+/// Whom scope evidence is about: the whole domain, or the address.
+fn evidence_key(s: &Subject) -> String {
+    match s {
+        Subject::Name(n) | Subject::Domain(n) => crate::scope::org::registrable_domain(n).unwrap_or_else(|| n.clone()),
+        other => subject_str(other),
+    }
 }
 
 /// What a pending approval that is not a parked lane decides.
@@ -633,6 +657,7 @@ impl Supervisor {
                 return End::Budget;
             }
             if self.idle() {
+                self.ask_waiting().await;
                 let pending = self.pending_approvals().await;
                 if pending == 0 {
                     return if self.op_cancelled { End::Cancelled } else { End::Complete };
@@ -1149,6 +1174,7 @@ impl Supervisor {
         for id in to_eval {
             self.evaluate_fact(id).await;
         }
+        self.ask_waiting().await;
         out
     }
 
@@ -1191,8 +1217,7 @@ impl Supervisor {
         if !changes.is_empty() {
             self.resolve_stale_scope().await;
         }
-        ask.extend(std::mem::take(&mut self.scope_waiting));
-        self.ask_scope(ask).await;
+        self.scope_waiting.extend(ask);
         if full {
             self.push_hosts_policy().await;
         }
@@ -1342,13 +1367,38 @@ impl Supervisor {
         out
     }
 
-    /// Open the scope approvals these non-InScope facts need, one per subject, while there is room.
+    /// Ask what waits for room, or waited for the lookups that could answer it.
+    async fn ask_waiting(&mut self) {
+        if !self.scope_waiting.is_empty() && !self.closing {
+            let ids = std::mem::take(&mut self.scope_waiting);
+            self.ask_scope(ids.into_iter().collect()).await;
+        }
+    }
+
+    /// The domains and addresses a queued or running lane is still collecting scope evidence about.
+    fn evidence_due(&self) -> HashSet<String> {
+        let lanes: HashSet<&str> = self.lanes.lanes.iter().filter(|l| l.evidence).map(|l| l.id.as_str()).collect();
+        let runs = self.running.values().flat_map(|r| &r.members);
+        self.ready
+            .iter()
+            .chain(self.batches.instances())
+            .chain(runs)
+            .filter(|i| lanes.contains(i.lane_id.as_str()))
+            .filter_map(|i| self.index.get(i.trigger_fact_id))
+            .map(|f| evidence_key(&f.rec.fact.subject()))
+            .collect()
+    }
+
+    /// Open the scope approvals these non-InScope facts need, one per subject, while there is room. A
+    /// question a running lookup may still answer waits for it.
     async fn ask_scope(&mut self, facts: Vec<i64>) {
         if facts.is_empty() {
             return;
         }
+        let mut hold: Vec<i64> = Vec::new();
         let questions: Vec<Question> = {
             let ctx = self.scope.ctx(&self.index);
+            let due = self.evidence_due();
             let mut seen: HashSet<(ApprovalKind, Subject)> = HashSet::new();
             let mut out = Vec::new();
             for f in facts.into_iter().filter_map(|id| self.index.get(id)).filter(|f| f.rec.scope != ScopeStatus::InScope) {
@@ -1358,12 +1408,17 @@ impl Supervisor {
                     if self.scope_asked.contains(&key) || seen.contains(&key) {
                         continue;
                     }
+                    if due.contains(&evidence_key(&key.1)) {
+                        hold.push(f.id);
+                        continue;
+                    }
                     out.push(Question { kind, subject: key.1.clone(), reason: d.reason, fact_id: f.id });
                     seen.insert(key);
                 }
             }
             out
         };
+        self.scope_waiting.extend(hold);
         let mut room = MAX_SCOPE_QUESTIONS.saturating_sub(self.asked.values().filter(|a| matches!(a, Asked::Scope { .. })).count());
         for Question { kind: akind, subject, reason, fact_id } in questions {
             if room == 0 {
@@ -1707,7 +1762,10 @@ impl Supervisor {
                 return;
             }
             Err(RenderError::Skip(reason)) => {
-                self.finish_state(&[inst], LaneState::Skipped, &reason, 0.0).await;
+                self.finish_state(std::slice::from_ref(&inst), LaneState::Skipped, &reason, 0.0).await;
+                if reason == crate::lane::render::SKIP_PROXY_UNSUPPORTED {
+                    Box::pin(self.fire_fallbacks(&inst, LaneState::ToolUnavailable)).await;
+                }
                 return;
             }
             Err(RenderError::NotImplemented) => {
@@ -1892,9 +1950,6 @@ impl Supervisor {
 
     /// The stealth tier of an instance's lane; every lane is `Map` in loud.
     fn tier(&self, inst: &ReadyInstance) -> stealth::Tier {
-        if self.mode != Mode::Stealth {
-            return stealth::Tier::Map;
-        }
         match self.adhoc.get(&inst.lane_run_id) {
             Some(l) => stealth::tier(l),
             None => self.tiers.get(&inst.lane_id).copied().unwrap_or(stealth::Tier::Read),
@@ -2152,12 +2207,10 @@ impl Supervisor {
     /// Stealth's content pass for an instance: `Some(key)` for a content lane on a web root
     /// (one pass per tool and site).
     fn content_key(&self, inst: &ReadyInstance, lane: &Lane) -> Option<String> {
-        if self.mode != Mode::Stealth || !stealth::is_content(lane) {
-            return None;
-        }
-        match &self.index.get(inst.trigger_fact_id)?.rec.fact {
-            Fact::WebRoot(r) => Some(stealth::content_key(&lane.tool, r)),
-            _ => None,
+        let Fact::WebRoot(root) = &self.index.get(inst.trigger_fact_id)?.rec.fact else { return None };
+        match self.mode {
+            Mode::Stealth => stealth::is_content(lane).then(|| stealth::content_key(&lane.tool, root)),
+            Mode::Loud => stealth::once_key(lane, root),
         }
     }
 
@@ -2171,26 +2224,24 @@ impl Supervisor {
         let stealth = self.mode == Mode::Stealth;
         let window = self.ready.len().min(SCAN_WINDOW);
         let mut order: Vec<usize> = (0..window).collect();
-        // per window entry: its tier, endpoint key, class, whether it sends target traffic, and
-        // whether it is a long lane (stealth)
-        let mut keys: Vec<(stealth::Tier, Option<String>, ConcurrencyClass, bool, bool)> = Vec::with_capacity(window);
+        let mut keys: Vec<ReadyKey> = Vec::with_capacity(window);
         for idx in 0..window {
             let inst = &self.ready[idx];
-            let (host, class, traffic, long) = match self.lane_for(inst) {
+            let tier = self.tier(inst);
+            keys.push(match self.lane_for(inst) {
                 Some(lane) => {
-                    let (h, c) = self.admit_key(inst, &lane);
-                    (h, c, lane.sends_target_traffic(), stealth && stealth::is_long(&lane))
+                    let (host, class) = self.admit_key(inst, &lane);
+                    ReadyKey { tier, host, class, traffic: lane.sends_target_traffic(), long: stealth && stealth::is_long(&lane), site: self.content_key(inst, &lane) }
                 }
-                None => (None, ConcurrencyClass::Probe, false, false),
-            };
-            keys.push((self.tier(inst), host, class, traffic, long));
+                None => ReadyKey { tier, host: None, class: ConcurrencyClass::Probe, traffic: false, long: false, site: None },
+            });
         }
         if stealth {
             // stealth randomises the start order within each tier
             let mut i = 0;
             while i < order.len() {
                 let mut j = i;
-                while j + 1 < order.len() && keys[order[j + 1]].0 == keys[order[i]].0 {
+                while j + 1 < order.len() && keys[order[j + 1]].tier == keys[order[i]].tier {
                     j += 1;
                 }
                 for k in (i + 1..=j).rev() {
@@ -2205,39 +2256,33 @@ impl Supervisor {
         let mut skip: Vec<(usize, String)> = Vec::new();
         let mut claimed: HashSet<String> = HashSet::new();
         for idx in order {
-            let (tier, host, class, traffic, long) = keys[idx].clone();
+            let ReadyKey { tier, host, class, traffic, long, site } = keys[idx].clone();
             // a long lane leaves one global slot to the short ones
             if long && self.admission.free() <= 1 {
                 continue;
             }
-            if stealth && tier == stealth::Tier::Content {
-                let inst = &self.ready[idx];
-                if let Some(lane) = self.lane_for(inst) {
-                    if let Some(key) = self.content_key(inst, &lane) {
-                        if let Some(first) = self.content_passes.get(&key) {
-                            // one pass per site: wait while the first runs, skip once it ran
-                            if !self.running.contains_key(first) {
-                                skip.push((idx, format!("stealth_one_pass: lane run #{} covered this site", first)));
-                            }
-                            continue;
-                        }
-                        if claimed.contains(&key) {
-                            continue;
-                        }
+            if let Some(key) = &site {
+                if let Some(first) = self.content_passes.get(key) {
+                    // one pass per site: wait while the first runs, skip once it ran
+                    if !self.running.contains_key(first) {
+                        let why = if stealth { "stealth_one_pass" } else { "same_site" };
+                        skip.push((idx, format!("{}: lane run #{} covered this site", why, first)));
                     }
+                    continue;
                 }
-                let lower_waits = keys.iter().enumerate().any(|(i, k)| k.0 < stealth::Tier::Content && k.1 == host && !go.iter().any(|(g, _)| *g == i));
+                if claimed.contains(key) {
+                    continue;
+                }
+            }
+            if stealth && tier == stealth::Tier::Content {
+                let lower_waits = keys.iter().enumerate().any(|(i, k)| k.tier < stealth::Tier::Content && k.host == host && !go.iter().any(|(g, _)| *g == i));
                 if lower_waits || !self.batches.is_empty() {
                     continue;
                 }
             }
             match self.admission.try_admit(host.as_deref(), class, traffic, now) {
                 Admit::Go(p) => {
-                    if stealth && tier == stealth::Tier::Content {
-                        if let Some(key) = self.lane_for(&self.ready[idx]).and_then(|l| self.content_key(&self.ready[idx], &l)) {
-                            claimed.insert(key);
-                        }
-                    }
+                    claimed.extend(site);
                     go.push((idx, p))
                 }
                 Admit::Busy => continue,
@@ -2264,7 +2309,7 @@ impl Supervisor {
         }
         for (i, permits) in go {
             if let Some(inst) = taken.remove(&i) {
-                let host = keys[i].1.clone();
+                let host = keys[i].host.clone();
                 self.start(inst, permits, host).await;
             }
         }
@@ -2537,8 +2582,12 @@ impl Supervisor {
         if let Some(h) = &run.host {
             self.admission.cool(h, Instant::now());
         }
+        // out of time: what it found is kept, and to the lanes behind it that is a failure
+        let timed_out = o.state == LaneState::Cancelled && run.cancel_reason.is_none() && o.reason.starts_with(lane_task::TIMEOUT_REASON);
         if let Some(k) = &run.content_key {
-            if !matches!(o.state, LaneState::Done | LaneState::ReadyForWbird) {
+            // loud: a site too slow for one pass is not started over under its next name
+            let spent = timed_out && self.mode == Mode::Loud;
+            if !spent && !matches!(o.state, LaneState::Done | LaneState::ReadyForWbird) {
                 self.content_passes.remove(k);
             }
         }
@@ -2576,6 +2625,10 @@ impl Supervisor {
         }
         let class = lane_task::class_of_reason(&reason);
         self.finish_state(&run.members, state, &reason, secs).await;
+        // a lookup that found nothing leaves its question open
+        if facts.is_empty() && self.lane_for(&run.leader).is_some_and(|l| l.evidence) {
+            self.ask_waiting().await;
+        }
         if let Some(c) = class {
             for m in &run.members {
                 self.seen.insert(m.lane_run_id, Seen { state, class: Some(c) });
@@ -2587,13 +2640,18 @@ impl Supervisor {
                 self.sink.emit(EngineEvent::Finding { id: run.leader.lane_run_id, severity: lane_task::severity_of(&facts), lines }).await;
             }
         }
-        // fallback lanes (`fallback_for`)
-        if matches!(state, LaneState::Failed | LaneState::ToolUnavailable | LaneState::FailedTransient | LaneState::Cancelled | LaneState::InvalidInput) {
-            let ctx = EvalCtx { eng: self.eng, mode: self.mode, max_depth: self.budgets.max_depth };
-            let claims = trigger::fallbacks(&self.lanes, &ctx, &run.leader.lane_id, state, run.leader.trigger_fact_id, &self.index);
-            for c in claims {
-                self.process_claim(c).await;
-            }
+        let after = if timed_out { LaneState::Failed } else { state };
+        for m in &run.members {
+            self.fire_fallbacks(m, after).await;
+        }
+    }
+
+    /// The lanes that take over from this one (`fallback_for`). After `done` that is what the lane had
+    /// nothing on: the fallback's `absent` drops the rest.
+    async fn fire_fallbacks(&mut self, inst: &ReadyInstance, state: LaneState) {
+        let ctx = EvalCtx { eng: self.eng, mode: self.mode, max_depth: self.budgets.max_depth };
+        for c in trigger::fallbacks(&self.lanes, &ctx, &inst.lane_id, state, inst.trigger_fact_id, &self.index) {
+            self.process_claim(c).await;
         }
     }
 
@@ -4054,7 +4112,7 @@ emits = ["web_root"]
 "#;
 
     fn name_seeds() -> Vec<FactRecord> {
-        let root = Fact::WebRoot(WebRoot { base_url: "http://box.htb:80".into(), ip: ip(BOX), port: 80, hostname: Some("box.htb".into()), status: Some(200), title: None, redirect_target: None, reach: Reach::Direct });
+        let root = Fact::WebRoot(WebRoot { base_url: "http://box.htb:80".into(), ip: ip(BOX), port: 80, hostname: Some("box.htb".into()), status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct });
         vec![
             rec(host(BOX), 0),
             rec(service(BOX, 80, "http", "nginx"), 0),
@@ -4184,7 +4242,7 @@ emits = ["port"]
     async fn gates_park_without_permits_and_unattended_ends_waiting_with_rows_pending() {
         let mut s = Setup::new(GATED, quiet_slow(100));
         // one global permit: a parked instance that held one would block `quiet` forever
-        s.permits = Some(profile::Permits { global: 1, per_host: 1, nmap_per_host: 1, scanner: 1, probe: 1, fetch: 1, osint: 1 });
+        s.permits = Some(profile::Permits { global: 1, per_host: 1, nmap_per_host: 1, scanner: 1, probe: 1, fetch: 1, osint: 1, sweep: 1, flood_per_host: 1 });
         let (sup, t) = build(s, |o| {
             o.seeds = vec![rec(host(BOX), 0)];
             o.confirm_noisy = true;
@@ -4509,6 +4567,149 @@ emits = ["cert"]
         }
     }
 
+    /// The built-in loud chain: rustscan finds the ports, one nerva run names what it can, and nmap gets
+    /// only the port nerva had nothing on. With a proxy naabu does the sweep, rustscan can't.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn nmap_gets_only_the_ports_nerva_could_not_name() {
+        const IDS: &[&str] = &["tcp-sweep-loud", "tcp-sweep-fallback", "svc-id-loud", "svc-id-deep", "svc-version-loud"];
+        let toml = crate::lane::loader::BUILTIN.replace('\r', "");
+        let lanes: String = toml.split("[[lane]]\n").filter(|b| IDS.iter().any(|id| b.starts_with(&format!("id = \"{}\"\n", id)))).map(|b| format!("[[lane]]\n{}", b)).collect();
+        for proxy in [None, Some("socks5://127.0.0.1:1080".to_string())] {
+            let through = proxy.is_some();
+            let script: Script = Arc::new(|bin, argv| match bin {
+                "rustscan" => canned(&format!("{} -> [22,139]\n", arg_after(argv, "-a").unwrap())),
+                "naabu" => naabu(argv, &[22, 139]),
+                "nerva" if argv.iter().any(|a| a == "--fast") => canned(&format!("{{\"ip\":\"{}\",\"port\":22,\"protocol\":\"ssh\",\"transport\":\"tcp\",\"metadata\":{{\"banner\":\"SSH-2.0-OpenSSH_9.6p1\"}}}}\n", BOX)),
+                "nmap" => canned(&nmap_xml(BOX, &[139])),
+                _ => Canned::default(),
+            });
+            let (sup, t) = build(Setup::new(&lanes, script), move |o| {
+                o.proxy = proxy;
+                o.seeds = vec![rec(host(BOX), 0)];
+            })
+            .await;
+            assert_eq!(run(sup).await.status, DoneStatus::Complete);
+            assert_eq!((t.runner.of("rustscan").len(), t.runner.of("naabu").len()), if through { (0, 1) } else { (1, 0) });
+            assert_eq!(t.runner.of("nerva").len(), 2, "one run for all ports, one deeper run for the rest");
+            let nmap = t.runner.of("nmap");
+            assert_eq!(nmap.len(), 1);
+            assert_eq!(arg_after(&nmap[0].argv, "-p").as_deref(), Some("139"), "{:?}", nmap[0].argv);
+        }
+    }
+
+    /// The built-in chain when a tool lets it down: rustscan ends well on a network that dropped everything,
+    /// and nerva runs out of time. The next tool in line takes over in both.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn an_empty_sweep_and_a_timeout_both_hand_over() {
+        const IDS: &[&str] = &["tcp-sweep-loud", "tcp-sweep-fallback", "svc-id-loud", "svc-version-loud"];
+        let toml = crate::lane::loader::BUILTIN.replace('\r', "");
+        let lanes: String = toml.split("[[lane]]\n").filter(|b| IDS.iter().any(|id| b.starts_with(&format!("id = \"{}\"\n", id)))).map(|b| format!("[[lane]]\n{}", b)).collect();
+        let script: Script = Arc::new(|bin, argv| match bin {
+            "naabu" => naabu(argv, &[22]),
+            "nerva" => Canned { timed_out: true, ..Canned::default() },
+            "nmap" => canned(&nmap_xml(BOX, &[22])),
+            _ => Canned::default(),
+        });
+        let (sup, t) = build(Setup::new(&lanes, script), |o| o.seeds = vec![rec(host(BOX), 0)]).await;
+        run(sup).await;
+        let count = |tool: &str| t.runner.of(tool).len();
+        assert_eq!((count("rustscan"), count("naabu"), count("nerva"), count("nmap")), (1, 1, 1, 1));
+    }
+
+    /// Two names, one site, and a directory scan the site is too slow for: it is not started over.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_site_too_slow_for_one_pass_gets_no_second_one() {
+        const LANE: &str = r#"
+[[lane]]
+id = "web-content-loud"
+why = "folders"
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "flood"
+once = "site"
+tool = "feroxbuster"
+cmd = ["feroxbuster", "-u", "{base_url}", "--json", "-o", "{out}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "ferox_json"
+emits = ["url"]
+"#;
+        let root = |port: u16| {
+            let scheme = if port == 443 { "https" } else { "http" };
+            Fact::WebRoot(WebRoot { base_url: format!("{}://{}:{}", scheme, BOX, port), ip: ip(BOX), port, hostname: None, status: Some(200), title: None, page: Some("aa".into()), redirect_target: None, reach: Reach::Direct })
+        };
+        for (timed_out, runs_wanted) in [(true, 1), (false, 1)] {
+            let script: Script = Arc::new(move |_, _| Canned { timed_out, ..Canned::default() });
+            let (sup, t) = build(Setup::new(LANE, script), |o| o.seeds = vec![rec(root(80), 0), rec(root(443), 0)]).await;
+            run(sup).await;
+            assert_eq!(t.runner.of("feroxbuster").len(), runs_wanted, "timed out: {}", timed_out);
+        }
+    }
+
+    /// The first pass loses /admin. It's asked again, searched, and what every pass found is kept.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_directory_scan_asks_again_and_keeps_every_pass() {
+        const LANE: &str = r#"
+[[lane]]
+id = "web-content-loud"
+why = "folders"
+when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }] }
+modes = ["loud"]
+risk = "noisy"
+target = "web_root"
+class = "flood"
+tool = "feroxbuster"
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "/wl.txt", "-t", "120", "-d", "2", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
+timeout = 900
+artifact = "file:{out}"
+parser = "ferox_json"
+emits = ["url"]
+"#;
+        let web = format!("http://{}", BOX);
+        let found = |path: &str, status: u16| {
+            let headers = if status == 301 { serde_json::json!({ "location": format!("{}{}/", web, path) }) } else { serde_json::json!({}) };
+            let v = serde_json::json!({ "type": "response", "url": format!("{}{}", web, path), "path": path, "wildcard": false, "status": status, "method": "GET", "content_length": 10, "line_count": 1, "word_count": 2, "headers": headers });
+            format!("{}\n", v)
+        };
+        let (first, folder, below) = (found("/static", 301), found("/admin", 301), found("/admin/panel", 200));
+        let lost = format!("{}\n", serde_json::json!({ "type": "log", "message": format!("Requester encountered an error: error sending request for url ({}/admin)", web) }));
+        let script: Script = Arc::new(move |_, argv| {
+            let arg = |f: &str| argv.iter().position(|a| a == f).map(|i| argv[i + 1].clone()).unwrap();
+            if arg("-w") != "/wl.txt" {
+                assert_eq!(std::fs::read_to_string(arg("-w")).unwrap(), "admin\n");
+                canned(&folder)
+            } else if arg("-u").ends_with("/admin/") {
+                canned(&below)
+            } else {
+                std::fs::write(arg("--debug-log"), &lost).unwrap();
+                canned(&first)
+            }
+        });
+        let seed = Fact::WebRoot(WebRoot { base_url: format!("{}:80", web), ip: ip(BOX), port: 80, hostname: None, status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct });
+        let (sup, t) = build(Setup::new(LANE, script), |o| o.seeds = vec![rec(seed, 0)]).await;
+        run(sup).await;
+        assert_eq!(t.runner.of("feroxbuster").len(), 3);
+        let urls: Vec<String> = facts(&t, FactKind::Url).await.into_iter().filter_map(|f| if let Fact::Url(u) = f.rec.fact { Some(u.url) } else { None }).collect();
+        for path in ["/static", "/admin", "/admin/panel"] {
+            assert!(urls.iter().any(|u| u.ends_with(path)), "{} in {:?}", path, urls);
+        }
+    }
+
+    /// A question waits while a lookup may still answer it, and is asked when the lookup had nothing.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_scope_question_waits_for_the_lookups_about_it() {
+        let (mut sup, t) = build(Setup::new(EVIDENCE, Arc::new(|_, _| Canned::default())), |_| {}).await;
+        sup.process(vec![rec(hostname("www.sister.example.org", HostnameSource::Redirect), 1)], false).await;
+        assert!(approvals(&t).await.is_empty(), "subfinder is still to run");
+        assert!(!sup.scope_waiting.is_empty());
+        run(sup).await;
+        assert!(!t.runner.of("subfinder").is_empty());
+        let open: Vec<String> = approvals(&t).await.into_iter().filter(|a| a.1 == ApprovalState::Pending).filter_map(|a| a.2).collect();
+        assert_eq!(open, vec!["scope:domain:example.org".to_string()]);
+    }
+
     // --- DoD: budgets and the fresh-CNAME DNS terminate --------------------------------------------
 
     const CNAME: &str = r#"
@@ -4623,7 +4824,7 @@ emits = ["port"]
             _ => Canned::default(),
         });
         let mut s = Setup::new(lanes, script);
-        s.permits = Some(profile::Permits { global: 4, per_host: 3, nmap_per_host: 1, scanner: 2, probe: 8, fetch: 2, osint: 2 });
+        s.permits = Some(profile::Permits { global: 4, per_host: 3, nmap_per_host: 1, scanner: 2, probe: 8, fetch: 2, osint: 2, sweep: 1, flood_per_host: 1 });
         let (sup, t) = build(s, |o| o.seeds = vec![rec(host(BOX), 0)]).await;
         assert_eq!(run(sup).await.status, DoneStatus::Complete);
         let nmap = t.runner.of("nmap");
@@ -4885,7 +5086,7 @@ emits = ["cred"]
     }
 
     fn root(base: &str, port: u16) -> Fact {
-        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(BOX), port, hostname: None, status: Some(200), title: None, redirect_target: None, reach: Reach::Direct })
+        Fact::WebRoot(WebRoot { base_url: base.into(), ip: ip(BOX), port, hostname: None, status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct })
     }
 
     /// Three products on one service would be 1 + 8 + 8 attempts; the hunt stays under 10 per

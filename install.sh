@@ -11,7 +11,7 @@ CONFIG_DIR="$HOME/.config/beskar"
 BUILD_APT="build-essential git curl ca-certificates"
 # Every catalog tool whose first route is apt (a test checks this list), plus what the other routes need.
 TOOLS_APT="golang-go pipx tmux bubblewrap
-  naabu nmap exploitdb gowitness feroxbuster ffuf nuclei dnsx subfinder curl bind9-dnsutils whois netexec
+  rustscan naabu nmap exploitdb gowitness feroxbuster ffuf nuclei dnsx subfinder curl bind9-dnsutils whois netexec
   smbclient enum4linux-ng ldap-utils snmp rsync wget redis-tools trufflehog seclists"
 
 usage() {

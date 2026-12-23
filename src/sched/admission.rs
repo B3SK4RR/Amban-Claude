@@ -1,5 +1,5 @@
 //! Admission: an instance is spawned only when all its permits are free (`try_acquire_owned`); a
-//! blocked instance stays in `ready` and the scan moves on (bounded at 64). Nothing waits on a
+//! blocked instance stays in `ready` and the scan moves on (bounded at [`SCAN_WINDOW`]). Nothing waits on a
 //! semaphore, so there is no head-of-line blocking or deadlock. Stealth pacing timers are exposed
 //! through `next_wake`.
 use super::profile::Permits;
@@ -11,7 +11,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
 
 /// How far down the ready queue one admission pass looks.
-pub const SCAN_WINDOW: usize = 64;
+pub const SCAN_WINDOW: usize = 256;
 
 /// Stealth pacing. Both ranges are random waits, drawn afresh each time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,7 +34,8 @@ pub struct Admission {
     global: Arc<Semaphore>,
     classes: HashMap<ConcurrencyClass, Arc<Semaphore>>,
     hosts: HashMap<String, Arc<Semaphore>>,
-    nmap: HashMap<String, Arc<Semaphore>>,
+    /// the per-host limits of `nmap` and `flood`
+    class_hosts: HashMap<(ConcurrencyClass, String), Arc<Semaphore>>,
 }
 
 /// The permits one lane task holds while it runs; dropping it frees them.
@@ -61,7 +62,7 @@ fn draw((min, max): (Duration, Duration)) -> Duration {
 
 impl Admission {
     pub fn new(permits: Permits) -> Admission {
-        let classes = [ConcurrencyClass::Scanner, ConcurrencyClass::Probe, ConcurrencyClass::Fetch, ConcurrencyClass::Osint]
+        let classes = [ConcurrencyClass::Scanner, ConcurrencyClass::Probe, ConcurrencyClass::Fetch, ConcurrencyClass::Osint, ConcurrencyClass::Sweep]
             .into_iter()
             .filter_map(|c| permits.class_limit(c).map(|n| (c, Arc::new(Semaphore::new(n.max(1))))))
             .collect();
@@ -73,7 +74,7 @@ impl Admission {
             global: Arc::new(Semaphore::new(permits.global.max(1))),
             classes,
             hosts: HashMap::new(),
-            nmap: HashMap::new(),
+            class_hosts: HashMap::new(),
         }
     }
 
@@ -145,13 +146,18 @@ impl Admission {
         let mut sems: Vec<Arc<Semaphore>> = vec![self.global.clone()];
         if let Some(h) = host {
             let per_host = self.permits.per_host.max(1);
-            sems.push(self.hosts.entry(h.to_string()).or_insert_with(|| Arc::new(Semaphore::new(per_host))).clone());
+            let sem = self.hosts.entry(h.to_string()).or_insert_with(|| Arc::new(Semaphore::new(per_host))).clone();
+            // the long scanners leave a quarter of a host to the short lanes, or a port found late waits for them
+            if matches!(class, ConcurrencyClass::Scanner | ConcurrencyClass::Flood) && sem.available_permits() <= per_host / 4 {
+                return Admit::Busy;
+            }
+            sems.push(sem);
         }
         match class {
-            ConcurrencyClass::Nmap => {
-                let n = self.permits.nmap_per_host.max(1);
-                let key = host.unwrap_or("").to_string();
-                sems.push(self.nmap.entry(key).or_insert_with(|| Arc::new(Semaphore::new(n))).clone());
+            ConcurrencyClass::Nmap | ConcurrencyClass::Flood => {
+                let n = if class == ConcurrencyClass::Nmap { self.permits.nmap_per_host } else { self.permits.flood_per_host }.max(1);
+                let key = (class, host.unwrap_or("").to_string());
+                sems.push(self.class_hosts.entry(key).or_insert_with(|| Arc::new(Semaphore::new(n))).clone());
             }
             c => {
                 if let Some(s) = self.classes.get(&c) {
@@ -184,7 +190,7 @@ mod tests {
 
     #[tokio::test]
     async fn all_or_nothing_and_no_head_of_line_blocking() {
-        let mut a = Admission::new(Permits::for_mode(Mode::Loud, Some(4)));
+        let mut a = Admission::new(Permits { nmap_per_host: 1, ..Permits::for_mode(Mode::Loud, Some(4)) });
         let now = Instant::now();
         // two nmap lanes on one host: the second is busy, but an nmap lane on another host is not
         let first = match a.try_admit(Some("10.0.0.1"), ConcurrencyClass::Nmap, true, now) {
@@ -205,7 +211,7 @@ mod tests {
 
     #[tokio::test]
     async fn per_host_and_class_limits() {
-        let mut a = Admission::new(Permits { global: 10, per_host: 2, nmap_per_host: 1, scanner: 1, probe: 8, fetch: 1, osint: 1 });
+        let mut a = Admission::new(Permits { global: 10, per_host: 2, nmap_per_host: 1, scanner: 1, probe: 8, fetch: 1, osint: 1, sweep: 1, flood_per_host: 1 });
         let now = Instant::now();
         let p1 = a.try_admit(Some("h"), ConcurrencyClass::Probe, true, now);
         let p2 = a.try_admit(Some("h"), ConcurrencyClass::Probe, true, now);
@@ -216,6 +222,30 @@ mod tests {
         assert!(matches!(a.try_admit(Some("k"), ConcurrencyClass::Scanner, true, now), Admit::Busy), "one scanner globally");
         // lanes without target traffic take no host permit
         assert!(matches!(a.try_admit(None, ConcurrencyClass::Osint, false, now), Admit::Go(_)));
+    }
+
+    #[tokio::test]
+    async fn one_wordlist_at_a_time_per_host() {
+        let mut a = Admission::new(Permits::for_mode(Mode::Loud, None));
+        let now = Instant::now();
+        let held = a.try_admit(Some("web"), ConcurrencyClass::Flood, true, now);
+        assert!(matches!(held, Admit::Go(_)));
+        assert!(matches!(a.try_admit(Some("web"), ConcurrencyClass::Flood, true, now), Admit::Busy));
+        assert!(matches!(a.try_admit(Some("web"), ConcurrencyClass::Nmap, true, now), Admit::Go(_)), "nmap has its own limit");
+        assert!(matches!(a.try_admit(Some("other"), ConcurrencyClass::Flood, true, now), Admit::Go(_)));
+    }
+
+    #[tokio::test]
+    async fn long_scanners_leave_room_on_a_host() {
+        let mut a = Admission::new(Permits { scanner: 12, per_host: 12, ..Permits::for_mode(Mode::Loud, None) });
+        let now = Instant::now();
+        let mut held: Vec<Admit> = (0..12).map(|_| a.try_admit(Some("web"), ConcurrencyClass::Scanner, true, now)).collect();
+        assert_eq!(held.iter().filter(|p| matches!(p, Admit::Go(_))).count(), 9);
+        held.extend((0..3).map(|_| a.try_admit(Some("web"), ConcurrencyClass::Probe, true, now)));
+        assert!(held[12..].iter().all(|p| matches!(p, Admit::Go(_))), "service detection still gets in");
+        // stealth has one place per host, and a scanner may take it
+        let mut s = Admission::new(Permits::for_mode(Mode::Stealth, None));
+        assert!(matches!(s.try_admit(Some("web"), ConcurrencyClass::Scanner, true, now), Admit::Go(_)));
     }
 
     fn ms(a: u64, b: u64) -> (Duration, Duration) {

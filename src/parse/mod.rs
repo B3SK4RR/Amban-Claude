@@ -63,6 +63,7 @@ pub trait Parser: Send + Sync {
 
 /// Every parser id, in table order, then the parsers added for the Redis and HTTP fetch lanes.
 const ENTRIES: &[(&str, &dyn Parser)] = &[
+    ("rustscan_grep", &pd::RustscanGrep),
     ("naabu_jsonl", &pd::NaabuJsonl),
     ("httpx_jsonl", &pd::HttpxJsonl),
     ("tlsx_jsonl", &pd::TlsxJsonl),

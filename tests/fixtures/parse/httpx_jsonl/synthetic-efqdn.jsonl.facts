@@ -26,5 +26,5 @@ tech http://www.corp.local:80|aspnet conf=Observed depth=2
   {"name":"aspnet","version":null,"web_root":"http://www.corp.local:80"}
   ev: httpx -td http://www.corp.local:80: Microsoft ASP.NET
 web_root http://10.10.10.7:80 conf=Observed depth=2
-  {"base_url":"http://10.10.10.7:80","hostname":null,"ip":"10.10.10.7","port":80,"reach":"direct","redirect_target":"https://10.10.10.7/","status":301,"title":"301 Moved Permanently"}
+  {"base_url":"http://10.10.10.7:80","hostname":null,"ip":"10.10.10.7","page":"301:https://self:443/?","port":80,"reach":"direct","redirect_target":"https://10.10.10.7/","status":301,"title":"301 Moved Permanently"}
   ev: httpx http://10.10.10.7:80: 301 → https://10.10.10.7/ "301 Moved Permanently"

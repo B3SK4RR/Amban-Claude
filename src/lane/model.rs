@@ -58,6 +58,8 @@ pub struct Lane {
     pub class: ConcurrencyClass,
     pub proto: Proto,
     pub pane: bool,
+    /// loud: run once per page or per port, however many names lead there
+    pub once: Option<Once>,
     pub tool: String,
     pub cmd: Vec<Token>,
     pub cmd_stealth: Option<Vec<Token>>,
@@ -230,6 +232,25 @@ pub enum ConcurrencyClass {
     Scanner,
     Fetch,
     Osint,
+    /// a port sweep: many packets, so only a few at a time over all hosts
+    Sweep,
+    /// a wordlist against a web server, one at a time per host. Measured: 90,000 requests take 3 s with none
+    /// lost, two scans at once 20 to 32 s each with hundreds lost, and a lost request is a folder missed.
+    Flood,
+}
+
+/// What a web lane is about when many names lead to the same place (`once`, loud only).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Once {
+    /// names on one port that show the same page are one site
+    Page,
+    /// the same, with the bare IP apart from the names: a crawler stays on the host it starts from, so a
+    /// crawl of the IP stops at the first link to the name
+    HostPage,
+    /// [`Once::Page`], and http on 80 counts with https on 443 (the long directory scan)
+    Site,
+    /// the port itself, whatever the name (TLS protocols and ciphers)
+    Port,
 }
 
 /// stdout | file:{out} | dir:{loot_dir}

@@ -391,7 +391,7 @@ fn lit_in(t: &[Token], s: &str) -> bool {
 
 /// Every lane id in the catalogue, with the `-name` twins and ldap-users-anon.
 const EXPECTED_IDS: &[&str] = &[
-    "tcp-sweep-loud", "tcp-sweep-stealth", "tcp-sweep-fallback", "udp-top", "udp-probe", "svc-id", "svc-version", "banner-grab",
+    "tcp-sweep-loud", "tcp-sweep-quick", "tcp-sweep-stealth", "tcp-sweep-fallback", "tcp-sweep-last-resort", "udp-top", "udp-probe", "svc-id", "svc-version", "svc-id-loud", "svc-id-deep", "svc-version-loud", "svc-version-dns", "banner-grab",
     "searchsploit", "vulnx", "web-probe", "vhost-probe", "subdomain-web-probe", "web-tls", "web-tls-deep", "web-screenshot",
     "web-crawl", "web-content-loud", "web-content-stealth", "web-vhost-fuzz", "web-nuclei", "web-default-creds",
     "net-default-creds", "wpscan", "shortscan", "git-dumper", "webdav-scan", "web-nuclei-name", "web-default-creds-name",
@@ -425,7 +425,7 @@ fn every_lane_loads_and_names_a_catalog_tool_and_a_registered_parser() {
             continue;
         }
         let def = tools::def_for(&l.tool).unwrap_or_else(|| panic!("{}: tool `{}` is not in the catalog", l.id, l.tool));
-        assert!(!["rustscan", "gobuster", "hydra", "onesixtyone", "nikto", "whatweb", "sslscan"].contains(&def.name), "{}: removed tool", l.id);
+        assert!(!["gobuster", "hydra", "onesixtyone", "nikto", "whatweb", "sslscan"].contains(&def.name), "{}: removed tool", l.id);
         assert!(beskar::parse::registry().contains_key(l.parser.as_str()), "{}: parser `{}`", l.id, l.parser);
         assert!(!l.emits.is_empty(), "{}: emits", l.id);
     }
@@ -1081,7 +1081,7 @@ fn every_web_lane_has_an_ip_root_form_and_a_name_twin() {
     }
     // web-default-creds(-name) trigger on an identified `tech` (tested in
     // default_creds_run_only_allowlisted_templates_of_an_identified_product)
-    assert_eq!(pairs, 10, "IP-root / -name pairs");
+    assert_eq!(pairs, 11, "IP-root / -name pairs");
 }
 
 /// The scheduler's admission rule, mirrored here: a resolution-form lane never runs on a
@@ -1125,6 +1125,12 @@ fn pinned_name_roots_get_an_ip_url_and_a_host_header_or_are_skipped() {
                     }
                     Ok((argv, _)) => {
                         pinned_runs += 1;
+                        if lane.tool == "nmap" {
+                            // its own form: the address is the target, the name one header
+                            assert_eq!(argv.last(), Some(&fam.ip().to_string()), "{}", lane.id);
+                            assert_eq!(argv.iter().filter(|a| a.contains(NAME)).collect::<Vec<_>>(), [&format!("http.host={}", NAME)], "{}", lane.id);
+                            continue;
+                        }
                         assert!(argv.iter().any(|a| a.starts_with(&format!("https://{}:443", host)) || a.starts_with(&format!("http://{}:80", host))), "{}: no IP-form URL in {:?}", lane.id, argv);
                         assert!(argv.contains(&format!("Host: {}", NAME)), "{}: no Host header in {:?}", lane.id, argv);
                         for (i, a) in argv.iter().enumerate() {
@@ -1138,9 +1144,9 @@ fn pinned_name_roots_get_an_ip_url_and_a_host_header_or_are_skipped() {
             }
         }
     }
-    // the pinned forms: vhost-probe, web-nuclei-name (both families/modes); web-default-creds-name
-    // is tech-triggered and checked in its own test
-    assert_eq!(pinned_runs, 2 * 2 + 2);
+    // the pinned forms: vhost-probe, web-nuclei-name and web-git-ntlm-name (both families/modes);
+    // web-default-creds-name is tech-triggered and checked in its own test
+    assert_eq!(pinned_runs, 2 * 2 + 2 + 2);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1150,6 +1156,7 @@ fn pinned_name_roots_get_an_ip_url_and_a_host_header_or_are_skipped() {
 /// The fact kinds each parser can emit (from its code), which a lane's `emits` must cover.
 fn parser_kinds(parser: &str) -> &'static [&'static str] {
     match parser {
+        "rustscan_grep" => &["port"],
         "naabu_jsonl" => &["port", "host", "hostname"],
         "nmap_xml" => &["port", "service", "hostname", "misconfig", "auth_surface", "ntlm_info", "clock_skew", "access", "cred", "vuln", "domain_info"],
         "nerva_json" => &["service", "access", "misconfig"],
@@ -1222,7 +1229,14 @@ fn shape_requests_8_27_29_30_31_37() {
         assert!(lane.cmd_for(Mode::Stealth).contains(&Token::Multi(MultiPh::Ua)), "{}: {{ua}}", lane.id);
     }
     let svc = set.get("svc-id").unwrap();
-    assert!(lit_in(svc.cmd_for(Mode::Stealth), "--fast") && !lit_in(svc.cmd_for(Mode::Loud), "--fast"));
+    assert!(lit_in(svc.cmd_for(Mode::Stealth), "--fast") && !svc.modes.loud);
+    // loud: rustscan finds the ports, nerva names them, and nmap gets only what nerva could not name
+    let loud = |id: &str| set.get(id).unwrap();
+    assert_eq!((loud("tcp-sweep-loud").tool.as_str(), loud("tcp-sweep-quick").tool.as_str()), ("rustscan", "rustscan"));
+    for id in ["svc-version-loud", "svc-version-dns", "svc-id-deep"] {
+        assert!(loud(id).fallback_for.as_ref().unwrap().on.contains(&beskar::sched::LaneState::Done) && !loud(id).absent.is_empty(), "{}", id);
+    }
+    assert!(set.lanes.iter().filter(|l| l.tool == "nmap" && l.modes.loud && [FactKind::Host, FactKind::Port].contains(&l.when.fact)).all(|l| l.fallback_for.is_some() || l.id == "udp-top"), "no nmap before the faster tools had their turn");
     // #30: rootDSE asks for namingContexts
     assert!(lit_in(&set.get("ldap-rootdse").unwrap().cmd, "namingContexts"));
     // #31: ldap-users-anon
@@ -1263,7 +1277,7 @@ fn shape_requests_8_27_29_30_31_37() {
 #[test]
 fn scan_type_and_public_ip_gates() {
     let set = lanes();
-    let sweep = set.get("tcp-sweep-loud").unwrap();
+    let sweep = set.get("tcp-sweep-fallback").unwrap();
     let inst = instance(sweep, Mode::Loud, Fam::V4);
     let st = |root: bool, proxy: Option<&str>| {
         let (argv, _) = render_inst(sweep, &inst, Mode::Loud, proxy, &[], Path::new(LANE_DIR), root).unwrap();
@@ -1317,7 +1331,7 @@ fn every_nmap_lane_carries_ip_family_after_its_scan_type() {
         let (argv, _) = render_default(lane, &inst, modes_of(lane)[0], Fam::V6, None).unwrap();
         assert!(argv.contains(&"-6".to_string()), "{}: {:?}", lane.id, argv);
     }
-    assert_eq!(n, 33, "32 nmap lanes, svc-version with two forms");
+    assert_eq!(n, 36, "one form each");
 }
 
 #[test]
