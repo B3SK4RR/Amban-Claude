@@ -377,6 +377,7 @@ fn scan_text(em: &mut Emitter, ip: IpAddr, bytes: &[u8], url: &str, rel: &str) {
         }
     };
     let name_source = if url.starts_with("smb://") { HostnameSource::Smb } else { HostnameSource::Body };
+    let script = super::script::is_script(rel);
     let mut last_user = String::new();
     let mut pem_seen = false;
     for (n, raw) in text.lines().take(20_000).enumerate() {
@@ -437,7 +438,7 @@ fn scan_text(em: &mut Emitter, ip: IpAddr, bytes: &[u8], url: &str, rel: &str) {
                 continue;
             }
             let Ok(h) = validate::hostname(m.as_str(), false) else { continue };
-            if plausible_name(&h) {
+            if plausible_name(&h) && super::script::is_host_here(&line, m.start(), m.end(), script) {
                 push(em, Fact::Hostname(Hostname { fqdn: h, via: BTreeSet::from([name_source]) }), Confidence::Derived, format!("{}: {}", at(n), kit::text(m.as_str(), 120)));
             }
         }

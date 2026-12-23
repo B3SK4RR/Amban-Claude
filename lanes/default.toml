@@ -528,8 +528,9 @@ id = "web-content-loud"
 why = "Recursive content discovery on an IP web root (raft-medium directories)"
 tags = ["web", "content"]
 when = { fact = "web_root", attrs = [{ attr = "hostname", absent = true }, { attr = "redirect_target", absent = true }] }
-# 120 connections and one folder at a time: past about 250 a server drops requests, and `--smart` then slows
-# down to a crawl. Apache with PHP serves 150 at once.
+# beskar runs this in pieces, sized to how fast the server answers (src/sched/ferox.rs): the likeliest names
+# first, every name when the server keeps up. 120 connections, one folder at a time: past about 250 a server
+# drops requests. Apache with PHP serves 150 at once. No `--smart`: its auto-tune slows down to a crawl.
 modes = ["loud"]
 risk = "noisy"
 target = "web_root"
@@ -537,7 +538,7 @@ class = "flood"
 once = "site"
 pane = true
 tool = "feroxbuster"
-cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-t", "120", "-L", "1", "-k", "-d", "2", "--no-state", "--quiet", "{ua}", "{proxy}", "-v", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--collect-words", "--collect-backups", "-t", "120", "-L", "1", "-k", "-d", "2", "--no-state", "--quiet", "{ua}", "{proxy}", "-v", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "ferox_json"
@@ -556,7 +557,7 @@ class = "flood"
 once = "site"
 pane = true
 tool = "feroxbuster"
-cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--smart", "-t", "120", "-L", "1", "-k", "-d", "2", "--no-state", "--quiet", "{ua}", "{proxy}", "-v", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "{wl:web_dirs}", "--collect-words", "--collect-backups", "-t", "120", "-L", "1", "-k", "-d", "2", "--no-state", "--quiet", "{ua}", "{proxy}", "-v", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "ferox_json"

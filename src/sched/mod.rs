@@ -565,6 +565,8 @@ impl Supervisor {
             can_elevate: self.opts.can_elevate,
             offline: self.opts.offline,
             gate: Gate::new(self.opts.proxy.clone(), gate_stop.clone()),
+            scans: Default::default(),
+            began: std::time::Instant::now(),
         }));
 
         // background helpers, stopped when the hunt ends
@@ -4661,13 +4663,16 @@ risk = "noisy"
 target = "web_root"
 class = "flood"
 tool = "feroxbuster"
-cmd = ["feroxbuster", "-u", "{base_url}", "-w", "/wl.txt", "-t", "120", "-d", "2", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
+cmd = ["feroxbuster", "-u", "{base_url}", "-w", "WORDS", "-t", "120", "-d", "2", "--debug-log", "{loot_dir}/requests.log", "--json", "-o", "{out}"]
 timeout = 900
 artifact = "file:{out}"
 parser = "ferox_json"
 emits = ["url"]
 "#;
         let web = format!("http://{}", BOX);
+        let words = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(words.path(), "admin\nstatic\npanel\n").unwrap();
+        let lane = LANE.replace("WORDS", &words.path().display().to_string().replace('\\', "/"));
         let found = |path: &str, status: u16| {
             let headers = if status == 301 { serde_json::json!({ "location": format!("{}{}/", web, path) }) } else { serde_json::json!({}) };
             let v = serde_json::json!({ "type": "response", "url": format!("{}{}", web, path), "path": path, "wildcard": false, "status": status, "method": "GET", "content_length": 10, "line_count": 1, "word_count": 2, "headers": headers });
@@ -4677,20 +4682,22 @@ emits = ["url"]
         let lost = format!("{}\n", serde_json::json!({ "type": "log", "message": format!("Requester encountered an error: error sending request for url ({}/admin)", web) }));
         let script: Script = Arc::new(move |_, argv| {
             let arg = |f: &str| argv.iter().position(|a| a == f).map(|i| argv[i + 1].clone()).unwrap();
-            if arg("-w") != "/wl.txt" {
-                assert_eq!(std::fs::read_to_string(arg("-w")).unwrap(), "admin\n");
-                canned(&folder)
-            } else if arg("-u").ends_with("/admin/") {
+            let asked = std::fs::read_to_string(arg("-w")).unwrap();
+            if arg("-u").ends_with("/admin/") {
                 canned(&below)
-            } else {
+            } else if asked == "admin\n" {
+                canned(&folder)
+            } else if asked.contains("static") && arg("-u").ends_with(":80") {
                 std::fs::write(arg("--debug-log"), &lost).unwrap();
                 canned(&first)
+            } else {
+                canned("")
             }
         });
         let seed = Fact::WebRoot(WebRoot { base_url: format!("{}:80", web), ip: ip(BOX), port: 80, hostname: None, status: Some(200), title: None, page: None, redirect_target: None, reach: Reach::Direct });
-        let (sup, t) = build(Setup::new(LANE, script), |o| o.seeds = vec![rec(seed, 0)]).await;
+        let (sup, t) = build(Setup::new(&lane, script), |o| o.seeds = vec![rec(seed, 0)]).await;
         run(sup).await;
-        assert_eq!(t.runner.of("feroxbuster").len(), 3);
+        assert!(t.runner.of("feroxbuster").len() >= 3);
         let urls: Vec<String> = facts(&t, FactKind::Url).await.into_iter().filter_map(|f| if let Fact::Url(u) = f.rec.fact { Some(u.url) } else { None }).collect();
         for path in ["/static", "/admin", "/admin/panel"] {
             assert!(urls.iter().any(|u| u.ends_with(path)), "{} in {:?}", path, urls);

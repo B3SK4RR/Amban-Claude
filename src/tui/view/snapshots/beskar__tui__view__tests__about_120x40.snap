@@ -20,7 +20,7 @@ expression: "matrix(view, size)"
  ┃  ▇ web-probe║              ▀▀▀▀▀▀▀▀█ ▀▀▀▀▀▀▀▀▄ ▀▀▀▀▀▀▀▀█ ▀▀█  ▀▀▄  ▀▀█   ▀▀█ ▀▀█   ▀▀▄               ║:57          ┃
  ┃  ⡀ loot-meta║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║30 13:20     ┃
  ┃ ▌⣤ smb-spide║                                                                                        ║13:21        ┃
- ┃  ▇ web-conte║                         beskar 0.2.0 · the amban2 recon engine                         ║ 10:12       ┃
+ ┃  ▇ web-conte║                         beskar 0.2.1 · the amban2 recon engine                         ║ 10:12       ┃
  ┃  ✓ smb-anon-║               pre-auth recon; anything that needs a credential is wbird's              ║5:03         ┃
  ┃  ✓ smb-finge║                                                                                        ║12:00        ┃
  ┃  ✓ mb-list-f║                                  ███ █ █      █  ███                                   ║:04          ┃
@@ -83,7 +83,7 @@ expression: "matrix(view, size)"
  ┃  ▇ web-probe║              █▀▀▀▀▀▀▀█ █▀▀▀▀▀▀█▄ █▀▀▀▀▀▀▀█ ███  ▀▀▄  ███   ███ ███   ██▄               ║:57          ┃
  ┃  ⡀ loot-meta║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║30 13:20     ┃
  ┃ ▌⣤ smb-spide║                                                                                        ║13:21        ┃
- ┃  ▇ web-conte║                         beskar 0.2.0 · the amban2 recon engine                         ║ 10:12       ┃
+ ┃  ▇ web-conte║                         beskar 0.2.1 · the amban2 recon engine                         ║ 10:12       ┃
  ┃  ✓ smb-anon-║               pre-auth recon; anything that needs a credential is wbird's              ║5:03         ┃
  ┃  ✓ smb-finge║                                                                                        ║12:00        ┃
  ┃  ✓ mb-list-f║                                  ███ █ █      █  ███                                   ║:04          ┃
@@ -145,7 +145,7 @@ expression: "matrix(view, size)"
  ┃  ▸ web-probe║              █████████ ████████▄ █████████ ███  ▀█▄  ███   ███ ███   ██▄               ║:57          ┃
  ┃  ▸ loot-meta║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║30 13:20     ┃
  ┃ ▌▸ smb-spide║                                                                                        ║13:21        ┃
- ┃  ▸ web-conte║                         beskar 0.2.0 · the amban2 recon engine                         ║ 10:12       ┃
+ ┃  ▸ web-conte║                         beskar 0.2.1 · the amban2 recon engine                         ║ 10:12       ┃
  ┃  ✓ smb-anon-║               pre-auth recon; anything that needs a credential is wbird's              ║5:03         ┃
  ┃  ✓ smb-finge║                                                                                        ║12:00        ┃
  ┃  ✓ smb-list-║                                  ███ █ █      █  ███                                   ║:04          ┃
@@ -212,7 +212,7 @@ expression: "matrix(view, size)"
  ┃  ▸ web-probe║              ▀▀▀▀▀▀▀▀█ ▀▀▀▀▀▀▀▀▄ ▀▀▀▀▀▀▀▀█ ▀▀█  ▀▀▄  ▀▀█   ▀▀█ ▀▀█   ▀▀▄               ║:57          ┃
  ┃  ▸ loot-meta║               ▀▀▀▀▀▀▀   ▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀   ▀▀    ▀▀  ▀▀    ▀▀  ▀▀    ▀▀               ║30 13:20     ┃
  ┃ ▌▸ smb-spide║                                                                                        ║13:21        ┃
- ┃  ▸ web-conte║                         beskar 0.2.0 · the amban2 recon engine                         ║ 10:12       ┃
+ ┃  ▸ web-conte║                         beskar 0.2.1 · the amban2 recon engine                         ║ 10:12       ┃
  ┃  ✓ smb-anon-║               pre-auth recon; anything that needs a credential is wbird's              ║5:03         ┃
  ┃  ✓ smb-finge║                                                                                        ║12:00        ┃
  ┃  ✓ smb-list-║                                  ███ █ █      █  ███                                   ║:04          ┃

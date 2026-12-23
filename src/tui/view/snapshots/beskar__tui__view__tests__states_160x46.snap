@@ -26,8 +26,8 @@ expression: "matrix(view, size)"
  │  ✓ mb-list-fallback IRONCLAD         0:02 +1 finding    ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10  ┃ │ │                                           │
  │  ✓ svc-version      4 ports          0:48 +1 finding    ┃ │ ublic/Finance/Q2_draft.xlsx  91K  06-28 15:03  ┃ │ ├─ ✓ .177:445/tcp microsoft-ds Samba smbd 4 │
  │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:  ┃ │ │                                           │
- │  ∅ dns-axfr         ironclad.htb     0:01 no signal     │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
- │  ∅ ssh-audit-loud   10.129.100.177:  0:09 no signal     │ │ Public/backup/web.config.old  4.1K  04-21 18:  ┃ │ │                                           │
+ │  ∅ dns-axfr         ironclad.htb     0:01 nothing found │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
+ │  ∅ ssh-audit-loud   10.129.100.177:  0:09 nothing found │ │ Public/backup/web.config.old  4.1K  04-21 18:  ┃ │ │                                           │
  │  · vulnx            he Tomcat 9.0.6                     │ │                                                ┃ │ ├─ ✓ lad.htb ironclad.htb on 10.129.100.177 │
  ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────╯ │ │                                           │
                                                                                                                 │ ├─ ✓ share \\10.129.100.177\public (read)   │
@@ -104,8 +104,8 @@ expression: "matrix(view, size)"
  │  ✓ mb-list-fallback IRONCLAD         0:02 +1 finding    ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10  ┃ │ │                                           │
  │  ✓ svc-version      4 ports          0:48 +1 finding    ┃ │ ublic/Finance/Q2_draft.xlsx  91K  06-28 15:03  ┃ │ ├─ ✓ .177:445/tcp microsoft-ds Samba smbd 4 │
  │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:  ┃ │ │                                           │
- │  ∅ dns-axfr         ironclad.htb     0:01 no signal     │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
- │  ∅ ssh-audit-loud   10.129.100.177:  0:09 no signal     │ │ Public/backup/web.config.old  4.1K  04-21 18:  ┃ │ │                                           │
+ │  ∅ dns-axfr         ironclad.htb     0:01 nothing found │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
+ │  ∅ ssh-audit-loud   10.129.100.177:  0:09 nothing found │ │ Public/backup/web.config.old  4.1K  04-21 18:  ┃ │ │                                           │
  │  · vulnx            he Tomcat 9.0.6                     │ │                                                ┃ │ ├─ ✓ lad.htb ironclad.htb on 10.129.100.177 │
  ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────╯ │ │                                           │
                                                                                                                 │ ├─ ✓ share \\10.129.100.177\public (read)   │
@@ -182,8 +182,8 @@ expression: "matrix(view, size)"
  │  ✓ smb-list-fallba… IRONCLAD         0:02 +1 finding    ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 1…  ┃ │ │                                           │
  │  ✓ svc-version      4 ports          0:48 +1 finding    ┃ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:…  ┃ │ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds S… │
  │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12…  ┃ │ │                                           │
- │  ∅ dns-axfr         ironclad.htb     0:01 no signal     │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
- │  ∅ ssh-audit-loud   10.129.100.177…  0:09 no signal     │ │ Public/backup/web.config.old  4.1K  04-21 18…  ┃ │ │                                           │
+ │  ∅ dns-axfr         ironclad.htb     0:01 nothing found │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
+ │  ∅ ssh-audit-loud   10.129.100.177…  0:09 nothing found │ │ Public/backup/web.config.old  4.1K  04-21 18…  ┃ │ │                                           │
  │  · vulnx            Apache Tomcat …                     │ │                                                ┃ │ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.… │
  ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────╯ │ │                                           │
                                                                                                                 │ ├─ ✓ share \\10.129.100.177\public (read)   │
@@ -264,8 +264,8 @@ expression: "matrix(view, size)"
  │  ✓ smb-list-fallba… IRONCLAD         0:02 +1 finding    ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 1…  ┃ │ │                                           │
  │  ✓ svc-version      4 ports          0:48 +1 finding    ┃ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:…  ┃ │ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds S… │
  │  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 finding    ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12…  ┃ │ │                                           │
- │  ∅ dns-axfr         ironclad.htb     0:01 no signal     │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
- │  ∅ ssh-audit-loud   10.129.100.177…  0:09 no signal     │ │ Public/backup/web.config.old  4.1K  04-21 18…  ┃ │ │                                           │
+ │  ∅ dns-axfr         ironclad.htb     0:01 nothing found │ │ Public/Marketing/brief.txt  2.0K  03-03 12:04  ┃ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
+ │  ∅ ssh-audit-loud   10.129.100.177…  0:09 nothing found │ │ Public/backup/web.config.old  4.1K  04-21 18…  ┃ │ │                                           │
  │  · vulnx            Apache Tomcat …                     │ │                                                ┃ │ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.… │
  ╰─────────────────────────────────────────────────────────╯ ╰────────────────────────────────────────────────╯ │ │                                           │
                                                                                                                 │ ├─ ✓ share \\10.129.100.177\public (read)   │

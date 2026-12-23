@@ -266,8 +266,8 @@ impl LaneView {
             },
             LaneLook::Done if self.findings > 0 => format!("+{} finding{}", self.findings, if self.findings == 1 { "" } else { "s" }),
             LaneLook::Done if self.reason.starts_with("info") => "+ intel".to_string(),
-            LaneLook::Empty if self.state == LaneState::Skipped => format!("skipped: {}", self.reason),
-            LaneLook::Empty if self.reason.starts_with("negative") => "no signal".to_string(),
+            LaneLook::Empty if self.state == LaneState::Skipped => format!("skipped: {}", crate::lane::render::skip_words(&self.reason)),
+            LaneLook::Empty if self.reason.starts_with("negative") => "nothing found".to_string(),
             _ => self.reason.clone(),
         }
     }

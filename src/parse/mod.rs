@@ -8,6 +8,7 @@ pub mod net_text;
 pub mod nmap;
 pub mod osint;
 pub mod pd;
+mod script;
 pub mod smb;
 pub mod vuln;
 pub mod web;

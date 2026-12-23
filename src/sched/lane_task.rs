@@ -10,7 +10,7 @@ use crate::event::OutputRing;
 use crate::exec::child::{self, LaneDir, LaneDirState, SpawnSpec};
 use crate::exec::procs::ProcRegistry;
 use crate::fact::model::{Fact, FactKind, Proto, Severity, ShareAccess};
-use crate::fact::store::{RunEnd, RunStart, StoreHandle, StoredFact};
+use crate::fact::store::{FactQuery, RunEnd, RunStart, StoreHandle, StoredFact};
 use crate::fact::FactRecord;
 use crate::install_coord::{Fix, InstallCoord, InstallError};
 use crate::lane::model::{Lane, Mode};
@@ -18,6 +18,8 @@ use crate::lane::render::{self, Rendered};
 use crate::lane::trigger;
 use crate::net::gate::Gate;
 use crate::parse::{self, Captured, ExitStatusKind, ParseCtx};
+use parking_lot::Mutex;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -60,6 +62,29 @@ pub struct TaskEnv {
     pub offline: bool,
     /// what tools that pick their own next address connect through
     pub gate: Gate,
+    /// seconds of directory scans so far, by host: its sites share the time
+    pub scans: Mutex<HashMap<String, f64>>,
+    /// when this hunt began
+    pub began: std::time::Instant,
+}
+
+/// The paths every tool has found so far on the site a job is about. Two names that show the same page are one
+/// site, and the crawler may have read the other one.
+async fn known_paths(env: &TaskEnv, job: &LaneJob) -> Vec<(String, Option<u16>)> {
+    let Fact::WebRoot(own) = &job.trigger.rec.fact else { return Vec::new() };
+    let of = |kind: FactKind| FactQuery { eng: env.eng, kinds: vec![kind], ..FactQuery::default() };
+    let (Ok(roots), Ok(urls)) = (env.store.query_facts(of(FactKind::WebRoot)).await, env.store.query_facts(of(FactKind::Url)).await) else { return Vec::new() };
+    let mut site = vec![own.base_url.clone()];
+    site.extend(roots.into_iter().filter_map(|f| match f.rec.fact {
+        Fact::WebRoot(w) if w.ip == own.ip && w.page.is_some() && w.page == own.page => Some(w.base_url),
+        _ => None,
+    }));
+    urls.into_iter()
+        .filter_map(|f| match f.rec.fact {
+            Fact::Url(u) => site.iter().find_map(|b| u.url.strip_prefix(b.trim_end_matches('/'))).filter(|p| p.starts_with('/')).map(|p| (p.to_string(), u.status)),
+            _ => None,
+        })
+        .collect()
 }
 
 /// How the reason of a lane that ran out of time starts.
@@ -310,7 +335,7 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
         }
     }
 
-    let spec = SpawnSpec {
+    let mut spec = SpawnSpec {
         argv,
         engagement: env.eng,
         lane_run_id: job.leader.lane_run_id,
@@ -341,6 +366,23 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
         }
     }
 
+    // a directory scan runs in pieces, sized to how fast the server is
+    let scan_host = render::ip_of(&job.trigger.rec.fact).map(|ip| ip.to_string()).unwrap_or_else(|| job.subject.clone());
+    let mut scan = match job.lane.tool.as_str() {
+        "feroxbuster" => {
+            let used = env.scans.lock().get(&scan_host).copied().unwrap_or(0.0);
+            ferox::Scan::new(&spec.argv, &r.dir.root.join("files"), ferox::budget(used, env.began.elapsed().as_secs_f64()))
+        }
+        _ => None,
+    };
+    if let Some(s) = scan.as_mut() {
+        if let Some(argv) = s.next_run() {
+            spec.argv = argv;
+            spec.timeout = s.patience();
+        }
+    }
+
+    let mut begun = std::time::Instant::now();
     let mut cap = start_tool(&env, &job, spec.clone()).await;
     let mut fixed: Option<String> = None;
     let mut crashed = false;
@@ -405,6 +447,10 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
                 let mut retry = diagnose::retry_spec(&job.lane.tool, &spec, &fix);
                 if matches!(fix, Fix::Replace { .. }) {
                     let argv = resolve_argv(&job.lane, &job.rendered.argv, &env.tool_path);
+                    let argv = match scan.as_mut() {
+                        Some(s) => s.refit(&argv),
+                        None => argv,
+                    };
                     // the same command again would fail the same way
                     retry = retry.filter(|r| r.argv != argv).map(|r| SpawnSpec { argv, ..r });
                 }
@@ -415,6 +461,7 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
                 };
                 tracing::info!(lane = %job.lane.id, "automatic fix: {}", why);
                 fixed = Some(why);
+                begun = std::time::Instant::now();
                 cap = start_tool(&env, &job, retry).await;
                 continue;
             }
@@ -440,33 +487,42 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
         }
     }
 
-    // the requests feroxbuster lost on the way. What it has found stands, whatever becomes of these passes.
-    if cap.status == ExitStatusKind::Exited {
-        let until = r.t0 + job.lane.timeout;
-        let files = r.dir.root.join("files");
-        let again = (job.lane.tool == "feroxbuster").then(|| ferox::Again::new(&spec.argv, &files)).flatten();
-        if let Some(mut again) = again {
-            // lazy: each command is made from what the one before it left
-            for argv in again.by_ref() {
-                let left = until.saturating_duration_since(std::time::Instant::now());
-                if left.is_zero() {
-                    break;
-                }
-                let more = start_tool(&env, &job, SpawnSpec { argv, timeout: left, ..spec.clone() }).await;
-                if more.status == ExitStatusKind::Cancelled || job.cancel.is_cancelled() {
-                    r.close(Classification::Failed, "cancelled", more.exit).await;
-                    return r.outcome(LaneState::Cancelled, "cancelled", Vec::new(), None);
-                }
-                if more.status != ExitStatusKind::Exited || more.exit != Some(0) {
-                    tracing::debug!(lane = %job.lane.id, "asking again: {}", diagnose::evidence(&more));
-                    break;
-                }
+    // the rest of a directory scan. What it has found stands, whatever becomes of the later runs.
+    let mut scan_note = None;
+    if let Some(mut s) = scan {
+        let (until, mut secs) = (r.t0 + job.lane.timeout, begun.elapsed().as_secs_f64());
+        loop {
+            let ended = s.ended(secs, cap.status == ExitStatusKind::TimedOut);
+            for (path, status) in known_paths(&env, &job).await {
+                s.hint(&path, status);
             }
-            if let Err(e) = again.finish() {
-                r.close(Classification::Failed, "the results of the passes", cap.exit).await;
-                return r.outcome(LaneState::Failed, format!("the results of the passes: {}", e), Vec::new(), None);
+            let left = until.saturating_duration_since(std::time::Instant::now());
+            let next = if ended.is_ok() && !left.is_zero() { s.next_run() } else { None };
+            let Some(argv) = next else {
+                if let Err(e) = ended.and_then(|()| s.finish()) {
+                    r.close(Classification::Failed, "the results of the scan", cap.exit).await;
+                    return r.outcome(LaneState::Failed, format!("the results of the scan: {}", e), Vec::new(), None);
+                }
+                break;
+            };
+            let at = std::time::Instant::now();
+            let more = start_tool(&env, &job, SpawnSpec { argv, timeout: s.patience().min(left), ..spec.clone() }).await;
+            secs = at.elapsed().as_secs_f64();
+            if more.status == ExitStatusKind::Cancelled || job.cancel.is_cancelled() {
+                r.close(Classification::Failed, "cancelled", more.exit).await;
+                return r.outcome(LaneState::Cancelled, "cancelled", Vec::new(), None);
             }
+            if !matches!(more.status, ExitStatusKind::Exited | ExitStatusKind::TimedOut) || more.exit.is_some_and(|c| c != 0) {
+                tracing::warn!(lane = %job.lane.id, "a later run of the scan: {}", diagnose::evidence(&more));
+                let _ = s.finish();
+                break;
+            }
+            cap.status = more.status;
         }
+        (cap.status, cap.exit) = (ExitStatusKind::Exited, Some(0));
+        cap.artifact_path = Some(s.output().to_path_buf()).filter(|p| p.is_file());
+        *env.scans.lock().entry(scan_host).or_default() += s.spent();
+        scan_note = s.note();
     }
 
     // parse on the blocking pool: parsers stream large files and must not stall the runtime
@@ -515,6 +571,10 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
     let reason = match &fixed {
         Some(f) => format!("{} (after the automatic fix: {})", reason, f),
         None => reason.to_string(),
+    };
+    let reason = match scan_note {
+        Some(n) => format!("{} ({})", reason, n),
+        None => reason,
     };
     let reason = if too_big { format!("{} (stopped at the download limit)", reason) } else { reason };
     r.outcome(LaneState::Done, reason, facts, None)

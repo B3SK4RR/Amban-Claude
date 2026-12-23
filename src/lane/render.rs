@@ -74,6 +74,24 @@ pub const SKIP_REDIS_TYPE_UNSUPPORTED: &str = "redis_type_unsupported";
 /// (a generic or unknown login form gets none).
 pub const SKIP_NO_DEFAULT_LOGINS: &str = "no_default_login_templates";
 
+/// A skip reason in words, for the screen. The store keeps the short one.
+pub fn skip_words(reason: &str) -> &str {
+    match reason {
+        SKIP_PROXY_UNSUPPORTED => "can't use the proxy",
+        SKIP_NO_INSCOPE_RESOLVER => "no DNS server in scope",
+        SKIP_PINNED_UNSUPPORTED => "name isn't in /etc/hosts",
+        SKIP_NO_WORDLIST => "word list missing",
+        SKIP_CPE_NO_VERSION => "version unknown",
+        SKIP_CPE_MAJOR_ONLY => "exact version unknown",
+        SKIP_REDIS_TYPE_UNSUPPORTED => "can't read this key type",
+        SKIP_NO_DEFAULT_LOGINS => "no default login known",
+        "same_site" => "same site, already done",
+        "nuclei_not_confirmed" => "nuclei wasn't confirmed",
+        "remembered" => "done in an earlier hunt",
+        r => r,
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Default credentials
 // ---------------------------------------------------------------------------------------------

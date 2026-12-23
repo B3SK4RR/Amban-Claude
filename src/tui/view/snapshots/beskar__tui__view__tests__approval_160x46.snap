@@ -26,8 +26,8 @@ expression: "matrix(view, size)"
  ┃  ✓ mb-list-fallback IRONCLAD         0:02 +1 ║  waiting on it: tcp-sweep-loud                               ║│ │                                           │
  ┃  ✓ svc-version      4 ports          0:48 +1 ║                                                              ║│ ├─ ✓ .177:445/tcp microsoft-ds Samba smbd 4 │
  ┃  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 ║                                                              ║│ │                                           │
- ┃  ∅ dns-axfr         ironclad.htb     0:01 no ║                                                              ║│ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
- ┃  ∅ ssh-audit-loud   10.129.100.177:  0:09 no ║                                                              ║│ │                                           │
+ ┃  ∅ dns-axfr         ironclad.htb     0:01 not║                                                              ║│ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
+ ┃  ∅ ssh-audit-loud   10.129.100.177:  0:09 not║                                                              ║│ │                                           │
  ┃  · vulnx            he Tomcat 9.0.6          ║                                                              ║│ ├─ ✓ lad.htb ironclad.htb on 10.129.100.177 │
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━║  ▐ a approve │ d decline │ e evidence │ esc later ▌          ║│ │                                           │
                                                 ║                                                              ║│ ├─ ✓ share \\10.129.100.177\public (read)   │
@@ -106,8 +106,8 @@ expression: "matrix(view, size)"
  ┃  ✓ mb-list-fallback IRONCLAD         0:02 +1 ║  waiting on it: tcp-sweep-loud                               ║│ │                                           │
  ┃  ✓ svc-version      4 ports          0:48 +1 ║                                                              ║│ ├─ ✓ .177:445/tcp microsoft-ds Samba smbd 4 │
  ┃  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 ║                                                              ║│ │                                           │
- ┃  ∅ dns-axfr         ironclad.htb     0:01 no ║                                                              ║│ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
- ┃  ∅ ssh-audit-loud   10.129.100.177:  0:09 no ║                                                              ║│ │                                           │
+ ┃  ∅ dns-axfr         ironclad.htb     0:01 not║                                                              ║│ ├─ ✓ 177:8080/tcp http Apache Tomcat 9.0.65 │
+ ┃  ∅ ssh-audit-loud   10.129.100.177:  0:09 not║                                                              ║│ │                                           │
  ┃  · vulnx            he Tomcat 9.0.6          ║                                                              ║│ ├─ ✓ lad.htb ironclad.htb on 10.129.100.177 │
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━║  ▐ a approve │ d decline │ e evidence │ esc later ▌          ║│ │                                           │
                                                 ║                                                              ║│ ├─ ✓ share \\10.129.100.177\public (read)   │
@@ -186,8 +186,8 @@ expression: "matrix(view, size)"
  ┃  ✓ smb-list-fallba… IRONCLAD         0:02 +1 ║  waiting on it: tcp-sweep-loud                               ║│ │                                           │
  ┃  ✓ svc-version      4 ports          0:48 +1 ║                                                              ║│ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds S… │
  ┃  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 ║                                                              ║│ │                                           │
- ┃  ∅ dns-axfr         ironclad.htb     0:01 no ║                                                              ║│ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
- ┃  ∅ ssh-audit-loud   10.129.100.177…  0:09 no ║                                                              ║│ │                                           │
+ ┃  ∅ dns-axfr         ironclad.htb     0:01 not║                                                              ║│ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
+ ┃  ∅ ssh-audit-loud   10.129.100.177…  0:09 not║                                                              ║│ │                                           │
  ┃  · vulnx            Apache Tomcat …          ║                                                              ║│ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.… │
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━║  ▐ a approve │ d decline │ e evidence │ esc later ▌          ║│ │                                           │
                                                 ║                                                              ║│ ├─ ✓ share \\10.129.100.177\public (read)   │
@@ -268,8 +268,8 @@ expression: "matrix(view, size)"
  ┃  ✓ smb-list-fallba… IRONCLAD         0:02 +1 ║  waiting on it: tcp-sweep-loud                               ║│ │                                           │
  ┃  ✓ svc-version      4 ports          0:48 +1 ║                                                              ║│ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds S… │
  ┃  ✓ tcp-sweep-loud   10.129.100.177   1:02 +1 ║                                                              ║│ │                                           │
- ┃  ∅ dns-axfr         ironclad.htb     0:01 no ║                                                              ║│ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
- ┃  ∅ ssh-audit-loud   10.129.100.177…  0:09 no ║                                                              ║│ │                                           │
+ ┃  ∅ dns-axfr         ironclad.htb     0:01 not║                                                              ║│ ├─ ✓ 10.129.100.177:8080/tcp http Apache T… │
+ ┃  ∅ ssh-audit-loud   10.129.100.177…  0:09 not║                                                              ║│ │                                           │
  ┃  · vulnx            Apache Tomcat …          ║                                                              ║│ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.… │
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━║  ▐ a approve │ d decline │ e evidence │ esc later ▌          ║│ │                                           │
                                                 ║                                                              ║│ ├─ ✓ share \\10.129.100.177\public (read)   │

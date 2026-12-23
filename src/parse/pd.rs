@@ -891,7 +891,7 @@ fn httpx_line(ctx: &ParseCtx, e: &mut Emit, v: &Value) {
     // names in the body (-efqdn): external references unless D11 binds them
     for raw in get_strs(v, "body_fqdn") {
         if let Ok(n) = hostname(raw) {
-            if Some(&n) != name.as_ref() && !looks_like_script(&n) {
+            if Some(&n) != name.as_ref() && !super::script::looks_like_code(&n) {
                 e.push(hostname_fact(n.clone(), HostnameSource::Body), Confidence::Observed, &format!("httpx -efqdn: {} in the body of {}", n, base));
             }
         }
@@ -904,21 +904,6 @@ fn httpx_line(ctx: &ParseCtx, e: &mut Emit, v: &Value) {
             }
             e.push(Fact::Cert(c.cert), Confidence::Observed, &ev);
         }
-    }
-}
-
-/// `n.call`, `js.map`, `document.location.search`: script code that httpx's `-efqdn` reads as names, because
-/// those endings exist as TLDs too. A two-label name with such an ending is code; so is a one-letter
-/// variable before a short ending (`e.id`), but not `x.com` or `t.co`.
-fn looks_like_script(name: &str) -> bool {
-    const PROPERTIES: &[&str] = &["call", "map", "name", "link", "search", "bar", "date", "select", "open", "play", "now", "style", "video", "menu", "zip", "off", "live", "events", "host", "space", "zero", "fail", "cancel", "watch", "author", "page", "data", "download", "report", "support", "prof", "total", "active", "show", "global", "group", "limited", "business"];
-    const SHORT: &[&str] = &["id", "is", "in", "at", "to", "as", "do", "so", "no", "it", "my", "me", "st", "ms", "pm", "am", "pa", "ps", "ai", "sh"];
-    let labels: Vec<&str> = name.trim_end_matches('.').split('.').collect();
-    let Some(last) = labels.last() else { return false };
-    let code = |l: &str| matches!(l, "window" | "document" | "location" | "prototype" | "this" | "self" | "object" | "array" | "math" | "hasownproperty" | "module" | "exports");
-    match labels.as_slice() {
-        [first, _] => PROPERTIES.contains(last) || (first.len() == 1 && SHORT.contains(last)),
-        l => PROPERTIES.contains(last) && l[..l.len() - 1].iter().any(|x| code(x) || x.len() == 1),
     }
 }
 
@@ -2191,16 +2176,6 @@ mod tests {
             })
             .collect();
         assert!(techs.contains("jenkins") && techs.contains("iis") && techs.contains("aspnet"), "{:?}", techs);
-    }
-
-    #[test]
-    fn script_code_is_not_a_name() {
-        for n in ["n.call", "js.map", "hasownproperty.call", "e.id", "t.is", "window.location.search", "object.prototype.hasownproperty.call"] {
-            assert!(looks_like_script(n), "{}", n);
-        }
-        for n in ["x.com", "t.co", "www.box.htb", "a.box.htb", "intranet.corp.local", "forge.lab", "shop.example.name", "cdn.jsdelivr.net", "example.id", "box.htb"] {
-            assert!(!looks_like_script(n), "{}", n);
-        }
     }
 
     #[test]

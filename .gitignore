@@ -39,3 +39,4 @@ allowed_signers
 Thumbs.db
 desktop.ini
 *.cast
+*.snap.new

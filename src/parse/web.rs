@@ -159,12 +159,16 @@ pub struct FeroxJson;
 impl Parser for FeroxJson {
     fn parse(&self, ctx: &ParseCtx, out: &Captured) -> Vec<FactRecord> {
         let mut e = Emit::new(ctx, "ferox_json");
+        let status_of = |v: &Value| get_u64(v, "status").and_then(|s| u16::try_from(s).ok()).filter(|s| (100..=599).contains(s));
+        // many "too many requests" say something about our pace, not about the paths
+        let mut refused = 0;
+        json_lines(out, |v| refused += usize::from(matches!(status_of(v), Some(429 | 503))));
         json_lines(out, |v| {
             if get_str(v, "type") != Some("response") || get_bool(v, "wildcard") {
                 return;
             }
-            let status = get_u64(v, "status").and_then(|s| u16::try_from(s).ok()).filter(|s| (100..=599).contains(s));
-            if status == Some(404) {
+            let status = status_of(v);
+            if status == Some(404) || refused > 20 && matches!(status, Some(429 | 503)) {
                 return;
             }
             push_url(&mut e, get_str(v, "url").unwrap_or(""), status, "feroxbuster");

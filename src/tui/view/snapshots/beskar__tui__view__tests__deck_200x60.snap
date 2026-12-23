@@ -26,8 +26,8 @@ expression: "matrix(\"deck\", (200, 60))"
  ┃  ✓ smb-list-fallback   IRONCLAD              0:02 +1 finding         ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21             │ │ │                                                         │
  ┃  ✓ svc-version         4 ports               0:48 +1 finding         ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12            │ │ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4     │
  ┃  ✓ tcp-sweep-loud      10.129.100.177        1:02 +1 finding         ┃ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03              │ │ │                                                         │
- ┃  ∅ dns-axfr            ironclad.htb          0:01 no signal          ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
- ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 no signal          ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
+ ┃  ∅ dns-axfr            ironclad.htb          0:01 nothing found      ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
+ ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 nothing found      ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
  ┃  · vulnx               Apache Tomcat 9.0.65                          ┃ │ Public/backup/web.config.old  4.1K  04-21 18:22             │ │ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.129.100.177     │
  ┃  · web-nuclei          ironclad.htb:8080                             ┃ │                                                             │ │ │                                                         │
  ┃  · web-crawl           ironclad.htb:8080                             ┃ │                                                             │ │ ├─ ✓ share \\10.129.100.177\public (read) share           │
@@ -126,8 +126,8 @@ expression: "matrix(\"deck\", (200, 60))"
  ┃  ✓ smb-list-fallback   IRONCLAD              0:02 +1 finding         ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21             │ │ │                                                         │
  ┃  ✓ svc-version         4 ports               0:48 +1 finding         ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12            │ │ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4     │
  ┃  ✓ tcp-sweep-loud      10.129.100.177        1:02 +1 finding         ┃ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03              │ │ │                                                         │
- ┃  ∅ dns-axfr            ironclad.htb          0:01 no signal          ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
- ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 no signal          ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
+ ┃  ∅ dns-axfr            ironclad.htb          0:01 nothing found      ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
+ ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 nothing found      ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
  ┃  · vulnx               Apache Tomcat 9.0.65                          ┃ │ Public/backup/web.config.old  4.1K  04-21 18:22             │ │ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.129.100.177     │
  ┃  · web-nuclei          ironclad.htb:8080                             ┃ │                                                             │ │ │                                                         │
  ┃  · web-crawl           ironclad.htb:8080                             ┃ │                                                             │ │ ├─ ✓ share \\10.129.100.177\public (read) share           │
@@ -226,8 +226,8 @@ expression: "matrix(\"deck\", (200, 60))"
  ┃  ✓ smb-list-fallback   IRONCLAD              0:02 +1 finding         ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21             │ │ │                                                         │
  ┃  ✓ svc-version         4 ports               0:48 +1 finding         ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12            │ │ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4     │
  ┃  ✓ tcp-sweep-loud      10.129.100.177        1:02 +1 finding         ┃ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03              │ │ │                                                         │
- ┃  ∅ dns-axfr            ironclad.htb          0:01 no signal          ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
- ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 no signal          ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
+ ┃  ∅ dns-axfr            ironclad.htb          0:01 nothing found      ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
+ ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 nothing found      ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
  ┃  · vulnx               Apache Tomcat 9.0.65                          ┃ │ Public/backup/web.config.old  4.1K  04-21 18:22             │ │ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.129.100.177     │
  ┃  · web-nuclei          ironclad.htb:8080                             ┃ │                                                             │ │ │                                                         │
  ┃  · web-crawl           ironclad.htb:8080                             ┃ │                                                             │ │ ├─ ✓ share \\10.129.100.177\public (read) share           │
@@ -329,8 +329,8 @@ expression: "matrix(\"deck\", (200, 60))"
  ┃  ✓ smb-list-fallback   IRONCLAD              0:02 +1 finding         ┃ │ Public/HR/Policies/Remote.pdf  96K  11-30 13:21             │ │ │                                                         │
  ┃  ✓ svc-version         4 ports               0:48 +1 finding         ┃ │ Public/Finance/Q1_summary.xlsx  88K  04-02 10:12            │ │ ├─ ✓ 10.129.100.177:445/tcp microsoft-ds Samba smbd 4     │
  ┃  ✓ tcp-sweep-loud      10.129.100.177        1:02 +1 finding         ┃ │ Public/Finance/Q2_draft.xlsx  91K  06-28 15:03              │ │ │                                                         │
- ┃  ∅ dns-axfr            ironclad.htb          0:01 no signal          ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
- ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 no signal          ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
+ ┃  ∅ dns-axfr            ironclad.htb          0:01 nothing found      ┃ │ Public/Marketing/logo_v3.png  1.1M  03-03 12:00             │ │ ├─ ✓ 10.129.100.177:8080/tcp http Apache Tomcat 9.0.65    │
+ ┃  ∅ ssh-audit-loud      10.129.100.177:22     0:09 nothing found      ┃ │ Public/Marketing/brief.txt  2.0K  03-03 12:04               │ │ │                                                         │
  ┃  · vulnx               Apache Tomcat 9.0.65                          ┃ │ Public/backup/web.config.old  4.1K  04-21 18:22             │ │ ├─ ✓ NTLM ironclad.htb ironclad.htb on 10.129.100.177     │
  ┃  · web-nuclei          ironclad.htb:8080                             ┃ │                                                             │ │ │                                                         │
  ┃  · web-crawl           ironclad.htb:8080                             ┃ │                                                             │ │ ├─ ✓ share \\10.129.100.177\public (read) share           │
