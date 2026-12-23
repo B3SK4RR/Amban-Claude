@@ -276,7 +276,7 @@ fn quit_finishes_and_leaves_when_the_engine_is_done() {
     let out = ch(&mut app, 'q'); // q again: finish & leave
     assert_eq!(engine(&out), vec![EngineCmd::Finish]);
     assert!(app.leaving && !app.exit);
-    let done = DoneInfo { engagement: 7, status: DoneStatus::Complete, tally: Tally::default(), outputs: vec![], secs: 260.0 };
+    let done = DoneInfo { engagement: 7, status: DoneStatus::Complete, tally: Tally::default(), outputs: vec![], secs: 260.0, silent: None };
     let out = app.update(Msg::Engine(EngineEvent::Done(done.clone())));
     assert!(out.contains(&Cmd::Quit) && app.exit);
     // ctrl-c twice stops the hunt
@@ -548,10 +548,11 @@ fn apply(app: &mut App, op: Op) {
                 6 => EngineEvent::Progress { id, done: id.unsigned_abs(), total: Some(id.unsigned_abs() % 5), unit: crate::event::ProgressUnit::Lines },
                 7 => EngineEvent::ScopeChanged { fact_id: id, from: ScopeStatus::InScope, to: ScopeStatus::PendingApproval, reason: s },
                 8 => EngineEvent::CapReached { kind: s, held: 3 },
+                9 if id % 2 == 0 => EngineEvent::Target { ip: std::net::IpAddr::from([10, 129, 100, 177]), answers: id % 4 == 0, hint: s },
                 9 => EngineEvent::Quiescent { pending: 1 },
                 10 => EngineEvent::ReadyForWbird { subject: s.clone(), reason: s },
                 11 => EngineEvent::LaneArgv { id, argv: vec![s.clone(), s] },
-                _ => EngineEvent::Done(DoneInfo { engagement: 7, status: DoneStatus::Cancelled, tally: Tally::default(), outputs: vec![s.into()], secs: 1.0 }),
+                _ => EngineEvent::Done(DoneInfo { engagement: 7, status: DoneStatus::Cancelled, tally: Tally::default(), outputs: vec![s.into()], secs: 1.0, silent: None }),
             };
             app.update(Msg::Engine(ev));
         }

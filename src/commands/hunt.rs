@@ -565,6 +565,8 @@ async fn hunt_async(o: HuntOpts, tty: bool, tui: bool) -> Result<i32, String> {
         lock: Some(lock),
         llm: crate::llm::configured().is_some() && !o.no_llm,
         nuclei,
+        // stealth sends nothing extra, and a proxy is never gone around
+        listen: (mode == Mode::Loud && o.proxy.is_none()).then_some(seed.ip),
         pane: Some(panes.pane_fn()),
         ..SupervisorOpts::default()
     };
@@ -932,7 +934,7 @@ async fn run_with_tui(link: TuiLink, supervisor: Supervisor, opts: TuiOpts, even
 
 fn cancelled_info(eng: i64, why: &str) -> DoneInfo {
     tracing::error!("the supervisor task ended abnormally: {}", why);
-    DoneInfo { engagement: eng, status: DoneStatus::Cancelled, tally: Default::default(), outputs: Vec::new(), secs: 0.0 }
+    DoneInfo { engagement: eng, status: DoneStatus::Cancelled, tally: Default::default(), outputs: Vec::new(), secs: 0.0, silent: None }
 }
 
 /// The TUI's store feed: every `GRAPH_EVERY`, the chase graph and network map are rebuilt from the fact
@@ -1083,7 +1085,9 @@ fn print_summary(target: &str, d: &DoneInfo) {
     println!("  {} {}  {}", ui::gold("◆ BESKAR"), ui::bold(target), ui::dim(&format!("engagement #{}", d.engagement)));
     println!("  {} ran {} · bounties {} · intel {} · empty {} · failed {}", ui::gold("SUMMARY"), t.ran, ui::gold(&t.findings.to_string()), t.infos, t.negatives, t.failed);
     let took = mmss(d.secs);
+    let silence = d.silence();
     match d.status {
+        DoneStatus::Complete if silence.is_some() => ui::warn(&silence.unwrap_or_default()),
         DoneStatus::Complete => ui::win(&format!("hunt complete in {}.", took)),
         DoneStatus::WaitingForApproval { pending } => ui::warn(&format!("WAITING FOR APPROVAL: {} pending. continue with: beskar --resume {}", pending, d.engagement)),
         DoneStatus::BudgetExhausted => ui::warn(&format!("budget exhausted after {}. continue with: beskar --resume {}", took, d.engagement)),

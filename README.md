@@ -47,7 +47,7 @@ Running a local LLM? Point `BESKAR_LLM_URL` at it and it pitches ideas for the w
 
 ![Findings, and the evidence behind one](docs/media/findings.gif)
 
-## 
+## Don't be that guy
 
 Only hunt what you own or have written permission to test.
 

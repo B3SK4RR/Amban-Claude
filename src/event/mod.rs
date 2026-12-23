@@ -56,6 +56,8 @@ pub enum EngineEvent {
     HostsFileChanged { engagement: i64, added: Vec<(IpAddr, String)>, removed: Vec<String>, conflicts: Vec<(String, String)> },
     CapReached { kind: String, held: u32 },
     Quiescent { pending: u32 },
+    /// the target says nothing at all (`hint`: what to look at), or it answers after all
+    Target { ip: IpAddr, answers: bool, hint: String },
     /// lossy
     Tally(Tally),
     /// lossy; `done` and `total` count `unit`s
@@ -177,6 +179,15 @@ pub struct DoneInfo {
     /// report.md, wbird.json (from the `Finisher`)
     pub outputs: Vec<PathBuf>,
     pub secs: f64,
+    /// the target never answered: its address
+    pub silent: Option<IpAddr>,
+}
+
+impl DoneInfo {
+    /// What a hunt of a box that never answered says in place of "hunt complete".
+    pub fn silence(&self) -> Option<String> {
+        self.silent.map(|ip| format!("{} never answered. Box off, new IP or VPN down?", ip))
+    }
 }
 
 /// The supervisor has dropped its command receiver: nothing will ever take a command again.

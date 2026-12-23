@@ -267,6 +267,7 @@ impl LaneView {
             LaneLook::Done if self.findings > 0 => format!("+{} finding{}", self.findings, if self.findings == 1 { "" } else { "s" }),
             LaneLook::Done if self.reason.starts_with("info") => "+ intel".to_string(),
             LaneLook::Empty if self.state == LaneState::Skipped => format!("skipped: {}", crate::lane::render::skip_words(&self.reason)),
+            LaneLook::Empty if self.reason == crate::sched::lane_task::NO_ANSWER => "no answer".to_string(),
             LaneLook::Empty if self.reason.starts_with("negative") => "nothing found".to_string(),
             _ => self.reason.clone(),
         }
@@ -870,6 +871,15 @@ impl App {
                 self.logline("budget", format!("{} budget reached; {} lanes held", k, held));
                 self.toast(ToastKind::Warn, &format!("BUDGET {}", k.to_uppercase()), &format!("{} lanes held until you approve more", held), "");
             }
+            EngineEvent::Target { ip, answers: true, .. } => {
+                self.logline("target", format!("{} answers now: scanning it", ip));
+                self.toast(ToastKind::Ok, "IT ANSWERS", &format!("scanning {} now", ip), "");
+            }
+            EngineEvent::Target { ip, hint, .. } => {
+                let hint = safe(&hint);
+                self.logline("target", format!("{} doesn't answer, waiting for it. {}", ip, hint));
+                self.toast(ToastKind::Warn, "NO ANSWER", &format!("{} says nothing. {}", ip, hint), "");
+            }
             EngineEvent::Quiescent { pending } => {
                 self.hunt.quiescent = Some(pending);
                 self.logline("quiet", if pending > 0 { format!("nothing left to run; {} approvals wait for you", pending) } else { "nothing left to run".to_string() });
@@ -895,7 +905,11 @@ impl App {
                         self.fx.spawn_keyed(FxKey::from("egg:tumbleweed"), FxKind::Tumbleweed, r);
                     }
                 }
-                self.logline("done", format!("hunt {} in {}", status, crate::tui::widgets::rows::mmss(info.secs.max(0.0) as u64)));
+                let line = match info.silence() {
+                    Some(s) if info.status == DoneStatus::Complete => s,
+                    _ => format!("hunt {} in {}", status, crate::tui::widgets::rows::mmss(info.secs.max(0.0) as u64)),
+                };
+                self.logline("done", line);
                 self.hunt.done = Some(info);
                 if self.leaving {
                     self.exit = true;

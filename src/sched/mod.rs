@@ -11,6 +11,7 @@ pub mod finisher;
 pub mod lane_task;
 pub mod logon;
 pub mod profile;
+pub mod pulse;
 pub mod stealth;
 
 pub use admission::Admission;
@@ -218,6 +219,8 @@ pub struct SupervisorOpts {
     pub llm: bool,
     /// the operator said yes to nuclei's intrusive templates
     pub nuclei: bool,
+    /// the seed to ask for a sign of life; `None`: nothing is sent and no sweep waits for it
+    pub listen: Option<IpAddr>,
     /// stealth quiet time per host, after a lane against it starts and after it ends
     pub stealth_jitter: (Duration, Duration),
     /// stealth gap between two spawns that send target traffic, any host
@@ -263,6 +266,7 @@ impl Default for SupervisorOpts {
             effective_root: crate::sys::is_root(),
             llm: crate::llm::configured().is_some(),
             nuclei: false,
+            listen: None,
             stealth_jitter: profile::STEALTH_JITTER,
             stealth_gap: profile::STEALTH_GAP,
             drain_grace: Duration::from_secs(5),
@@ -544,7 +548,7 @@ impl Supervisor {
                 Ok(l) => Some(l),
                 Err(e) => {
                     tracing::error!(error = %e, "the hunt does not start");
-                    let info = DoneInfo { engagement: self.eng, status: DoneStatus::Cancelled, tally: Tally::default(), outputs: Vec::new(), secs: 0.0 };
+                    let info = DoneInfo { engagement: self.eng, status: DoneStatus::Cancelled, tally: Tally::default(), outputs: Vec::new(), secs: 0.0, silent: None };
                     self.sink.emit(EngineEvent::Done(info.clone())).await;
                     return info;
                 }
@@ -553,6 +557,7 @@ impl Supervisor {
         };
         let gate_stop = CancellationToken::new();
         let _gate = gate_stop.clone().drop_guard();
+        let pulse = self.opts.listen.map(|ip| Arc::new(pulse::Pulse::new(ip)));
         self.env = Some(Arc::new(TaskEnv {
             eng: self.eng,
             mode: self.mode,
@@ -567,6 +572,7 @@ impl Supervisor {
             gate: Gate::new(self.opts.proxy.clone(), gate_stop.clone()),
             scans: Default::default(),
             began: std::time::Instant::now(),
+            pulse: pulse.clone(),
         }));
 
         // background helpers, stopped when the hunt ends
@@ -597,6 +603,9 @@ impl Supervisor {
         let heal = if self.opts.daily_heal { crate::heal::spawn_daily(self.opts.install, self.sink.clone()) } else { None };
 
         self.sink.emit(EngineEvent::HuntStarted { target: self.opts.target.clone(), engagement: self.eng, profile: self.mode, scope: self.scope.summary() }).await;
+        if let Some(p) = pulse {
+            helpers.push(tokio::spawn(p.listen(self.sink.clone(), bg.clone())));
+        }
         self.startup().await;
         let seeds = std::mem::take(&mut self.opts.seeds);
         if !seeds.is_empty() {
@@ -791,7 +800,8 @@ impl Supervisor {
                 Vec::new()
             }
         };
-        let info = DoneInfo { engagement: self.eng, status, tally: self.tally(), outputs, secs: t0.elapsed().as_secs_f64() };
+        let silent = self.env.as_ref().and_then(|e| e.pulse.as_ref()).filter(|p| p.never_answered()).map(|p| p.ip);
+        let info = DoneInfo { engagement: self.eng, status, tally: self.tally(), outputs, secs: t0.elapsed().as_secs_f64(), silent };
         self.sink.emit(EngineEvent::Done(info.clone())).await;
         info
     }

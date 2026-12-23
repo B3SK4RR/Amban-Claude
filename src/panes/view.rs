@@ -734,6 +734,7 @@ fn outcome_note(i: &LaneInfo, look: LaneLook) -> String {
         LaneLook::Done if i.facts > 0 => format!("+{} fact{}", i.facts, if i.facts == 1 { "" } else { "s" }),
         LaneLook::Done if i.reason.starts_with("info") => "+ intel".into(),
         LaneLook::Empty if i.state == Some(LaneState::Skipped) => format!("skipped: {}", crate::lane::render::skip_words(&i.reason)),
+        LaneLook::Empty if i.reason == crate::sched::lane_task::NO_ANSWER => "no answer".into(),
         LaneLook::Empty => "nothing found".into(),
         LaneLook::Ready => String::new(),
         _ => i.reason.clone(),

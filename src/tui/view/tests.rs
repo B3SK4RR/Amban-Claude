@@ -103,6 +103,7 @@ fn setup(app: &mut App, view: &str) {
                 tally: Tally { ran: 9, findings: 4, infos: 3, negatives: 2, failed: 1, skipped: 0, declined: 0, running: 0, queued: 0, waiting_approval: 2 },
                 outputs: vec!["/home/kali/.local/share/beskar/engagements/7/report.md".into(), "/home/kali/.local/share/beskar/engagements/7/wbird.json".into()],
                 secs: 252.0,
+                silent: None,
             })));
             app.now = NOW;
         }

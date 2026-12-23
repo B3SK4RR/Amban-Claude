@@ -3,13 +3,13 @@
 //! run is diagnosed from stderr only: an automatic fix is retried once, a `Fix::Run` goes back as a
 //! `Fix` approval. The process runs from this worker task, never from `spawn_blocking`.
 use super::admission::PermitSet;
-use super::{ferox, logon, Classification, FixRequest, LaneOutcome, LaneState, ReadyInstance};
+use super::{ferox, logon, pulse::Pulse, Classification, FixRequest, LaneOutcome, LaneState, ReadyInstance};
 use crate::bootstrap;
 use crate::diagnose::{self, Diagnosis};
 use crate::event::OutputRing;
 use crate::exec::child::{self, LaneDir, LaneDirState, SpawnSpec};
 use crate::exec::procs::ProcRegistry;
-use crate::fact::model::{Fact, FactKind, Proto, Severity, ShareAccess};
+use crate::fact::model::{Fact, FactKind, PortState, Proto, Severity, ShareAccess};
 use crate::fact::store::{FactQuery, RunEnd, RunStart, StoreHandle, StoredFact};
 use crate::fact::FactRecord;
 use crate::install_coord::{Fix, InstallCoord, InstallError};
@@ -66,6 +66,21 @@ pub struct TaskEnv {
     pub scans: Mutex<HashMap<String, f64>>,
     /// when this hunt began
     pub began: std::time::Instant,
+    /// whether the seed answers at all, when somebody listens
+    pub pulse: Option<Arc<Pulse>>,
+}
+
+/// The last lane that looks for open TCP ports.
+const LAST_LOOK: &str = "tcp-sweep-fallback";
+
+/// The reason of a sweep of a box that never said anything.
+pub const NO_ANSWER: &str = "negative (no answer)";
+
+/// The pulse of the box this lane looks for ports on. `None` for every other lane.
+fn pulse_of<'a>(env: &'a TaskEnv, job: &LaneJob) -> Option<&'a Arc<Pulse>> {
+    let Fact::Host(h) = &job.trigger.rec.fact else { return None };
+    let sweep = job.lane.tags.iter().any(|t| t == "ports");
+    env.pulse.as_ref().filter(|p| sweep && p.ip == h.ip.to_canonical())
 }
 
 /// The paths every tool has found so far on the site a job is about. Two names that show the same page are one
@@ -371,7 +386,9 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
     let mut scan = match job.lane.tool.as_str() {
         "feroxbuster" => {
             let used = env.scans.lock().get(&scan_host).copied().unwrap_or(0.0);
-            ferox::Scan::new(&spec.argv, &r.dir.root.join("files"), ferox::budget(used, env.began.elapsed().as_secs_f64()))
+            // the time it waited for the box doesn't count
+            let at = env.pulse.as_ref().and_then(|p| p.up_for()).unwrap_or_else(|| env.began.elapsed());
+            ferox::Scan::new(&spec.argv, &r.dir.root.join("files"), ferox::budget(used, at.as_secs_f64()))
         }
         _ => None,
     };
@@ -383,6 +400,7 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
     }
 
     let mut begun = std::time::Instant::now();
+    let mut swept = tokio::time::Instant::now();
     let mut cap = start_tool(&env, &job, spec.clone()).await;
     let mut fixed: Option<String> = None;
     let mut crashed = false;
@@ -462,7 +480,9 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
                 tracing::info!(lane = %job.lane.id, "automatic fix: {}", why);
                 fixed = Some(why);
                 begun = std::time::Instant::now();
-                cap = start_tool(&env, &job, retry).await;
+                swept = tokio::time::Instant::now();
+                spec = retry;
+                cap = start_tool(&env, &job, spec.clone()).await;
                 continue;
             }
             Some(Diagnosis::Fix { fix: Fix::Run { why, argv }, .. }) => {
@@ -525,26 +545,51 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
         scan_note = s.note();
     }
 
-    // parse on the blocking pool: parsers stream large files and must not stall the runtime
     let Some(parser) = parse::registry().get(job.lane.parser.as_str()).copied() else {
         r.close(Classification::Failed, "unknown parser", cap.exit).await;
         return r.outcome(LaneState::Failed, format!("unknown parser `{}`", job.lane.parser), Vec::new(), None);
     };
-    let timed_out = cap.status == ExitStatusKind::TimedOut;
-    let too_big = cap.status == ExitStatusKind::TooBig;
-    let (lane, trig, bound, inputs, mode, exit) = (job.lane.clone(), job.trigger.clone(), job.bound.clone(), job.batch_inputs.clone(), env.mode, cap.exit);
-    let parsed = tokio::task::spawn_blocking(move || {
-        let ctx = ParseCtx { lane: &lane, trigger: &trig, bound: &bound, mode, run_id, batch_inputs: &inputs };
-        parser.parse(&ctx, &cap)
-    })
-    .await;
-    let mut facts = match parsed {
-        Ok(f) => f,
-        Err(e) => {
-            r.close(Classification::Failed, "parser panicked", exit).await;
-            return r.outcome(LaneState::Failed, format!("parser `{}` failed: {}", job.lane.parser, e), Vec::new(), None);
+    let pulse = pulse_of(&env, &job);
+    let (mut facts, timed_out, too_big, exit) = loop {
+        let (timed_out, too_big, exit) = (cap.status == ExitStatusKind::TimedOut, cap.status == ExitStatusKind::TooBig, cap.exit);
+        // parse on the blocking pool: parsers stream large files and must not stall the runtime
+        let (lane, trig, bound, inputs, mode) = (job.lane.clone(), job.trigger.clone(), job.bound.clone(), job.batch_inputs.clone(), env.mode);
+        let parsed = tokio::task::spawn_blocking(move || {
+            let ctx = ParseCtx { lane: &lane, trigger: &trig, bound: &bound, mode, run_id, batch_inputs: &inputs };
+            parser.parse(&ctx, &cap)
+        })
+        .await;
+        let facts = match parsed {
+            Ok(f) => f,
+            Err(e) => {
+                r.close(Classification::Failed, "parser panicked", exit).await;
+                return r.outcome(LaneState::Failed, format!("parser `{}` failed: {}", job.lane.parser, e), Vec::new(), None);
+            }
+        };
+        let end = (facts, timed_out, too_big, exit);
+        let Some(p) = pulse else { break end };
+        if end.0.iter().any(|f| matches!(&f.fact, Fact::Port(p) if p.state == PortState::Open)) {
+            p.heard();
+            break end;
         }
+        // no port: the box may be off or still starting, and then this sweep counts for nothing
+        if timed_out || !p.again(swept, job.lane.id == LAST_LOOK, &job.cancel).await {
+            break end;
+        }
+        swept = tokio::time::Instant::now();
+        let more = start_tool(&env, &job, spec.clone()).await;
+        let clean = more.status == ExitStatusKind::Exited && more.exit.is_some_and(|c| job.lane.ok_exit.contains(&c));
+        if !clean && !job.cancel.is_cancelled() {
+            let ev = diagnose::evidence(&more);
+            r.close(Classification::Failed, &ev, more.exit).await;
+            return r.outcome(LaneState::Failed, format!("scanning again: {}", ev.lines().last().unwrap_or("")), Vec::new(), None);
+        }
+        cap = more;
     };
+    if pulse.is_some() && facts.is_empty() && job.cancel.is_cancelled() {
+        r.close(Classification::Failed, "cancelled", exit).await;
+        return r.outcome(LaneState::Cancelled, "cancelled", Vec::new(), None);
+    }
     for f in &mut facts {
         if f.prov.run_id.is_none() {
             f.prov.run_id = Some(run_id);
@@ -567,7 +612,10 @@ pub async fn run(env: Arc<TaskEnv>, job: LaneJob) -> LaneOutcome {
             tracing::debug!(error = %e, "lesson");
         }
     }
-    let reason: &'static str = class.into();
+    let mut reason: &'static str = class.into();
+    if facts.is_empty() && pulse.is_some_and(|p| p.never_answered()) {
+        reason = NO_ANSWER;
+    }
     let reason = match &fixed {
         Some(f) => format!("{} (after the automatic fix: {})", reason, f),
         None => reason.to_string(),

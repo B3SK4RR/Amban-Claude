@@ -753,7 +753,9 @@ fn quit(cv: &mut Canvas, p: &Paint, app: &App, a: Area, focus: usize) {
 
 fn done(cv: &mut Canvas, p: &Paint, app: &App, a: Area, focus: usize) {
     let Some(info) = &app.hunt.done else { return };
+    let silence = info.silence().filter(|_| info.status == DoneStatus::Complete);
     let (title, tok) = match info.status {
+        DoneStatus::Complete if silence.is_some() => ("NO ANSWER".to_string(), Token::Ember),
         DoneStatus::Complete => ("HUNT COMPLETE".to_string(), Token::SignalHi),
         DoneStatus::WaitingForApproval { pending } => (format!("WAITING FOR {} APPROVALS", pending), Token::Ion),
         DoneStatus::BudgetExhausted => ("BUDGET EXHAUSTED".to_string(), Token::Ember),
@@ -768,7 +770,9 @@ fn done(cv: &mut Canvas, p: &Paint, app: &App, a: Area, focus: usize) {
     let t = info.tally;
     let line = format!("ran {} · findings {} · intel {} · empty {} · failed {} · declined {}", t.ran, app.findings.len(), t.infos, t.negatives, t.failed, t.declined.max(app.hunt.declined));
     cv.text_w(a.x + 3, a.y + 4, a.w - 6, &line, on(Token::Text));
-    if app.bounties() > 0 {
+    if let Some(s) = &silence {
+        cv.text_w(a.x + 3, a.y + 6, a.w - 6, s, on(Token::Ember));
+    } else if app.bounties() > 0 {
         chip(cv, p, a.x + 3, a.y + 6, "CONTRACT CLOSED", Token::Gold);
         cv.text_w(a.x + 22, a.y + 6, a.w - 25, &format!("◆ {} ready for wbird", app.bounties()), on(Token::Gold).add_modifier(Modifier::BOLD));
     }

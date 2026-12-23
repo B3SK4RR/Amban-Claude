@@ -550,6 +550,8 @@ impl Renderer {
             EngineEvent::CapReached { kind, held } => {
                 vec![self.line(0, None, Glyph::Warn, &format!("cap reached: {}. {} held for approval.", display_safe(kind), held))]
             }
+            EngineEvent::Target { ip, answers: true, .. } => vec![self.line(0, None, Glyph::Info, &format!("{} answers now: scanning it.", ip))],
+            EngineEvent::Target { ip, hint, .. } => vec![self.line(0, None, Glyph::Warn, &format!("{} doesn't answer. {} Waiting for it.", ip, display_safe(hint)))],
             EngineEvent::Quiescent { pending } => {
                 let mut ids: Vec<i64> = self.approvals.keys().copied().collect();
                 ids.sort_unstable();
@@ -583,6 +585,7 @@ impl Renderer {
                 "finding" => return Vec::new(),
                 "info" => (Glyph::Intel, format!("{} — intel ({})", n, t)),
                 "negative" => (Glyph::Neg, format!("{} — {} ({})", n, pick(id, &QUIPS_EMPTY), t)),
+                r if r == crate::sched::lane_task::NO_ANSWER => (Glyph::Neg, format!("{} — no answer ({})", n, t)),
                 "" => (Glyph::Intel, format!("{} — done ({})", n, t)),
                 other => (Glyph::Intel, format!("{} — {} ({})", n, other, t)),
             },
@@ -630,7 +633,9 @@ impl Renderer {
         }
         let eng = info.engagement;
         let took = fmt_secs(info.secs);
+        let silence = info.silence();
         out.push(match info.status {
+            DoneStatus::Complete if silence.is_some() => self.line(0, None, Glyph::Warn, &silence.unwrap_or_default()),
             DoneStatus::Complete => self.line(0, None, Glyph::Win, &format!("hunt complete in {}.", took)),
             DoneStatus::WaitingForApproval { pending } => {
                 self.line(0, None, Glyph::Warn, &format!("WAITING FOR APPROVAL: {} pending. {}", pending, self.resume_hint(eng)))
@@ -794,6 +799,7 @@ mod tests {
                 tally: Tally { ran: 6, findings: 1, infos: 1, negatives: 1, failed: 2, skipped: 1, declined: 1, running: 0, queued: 0, waiting_approval: 1 },
                 outputs: vec![PathBuf::from("/root/.local/share/beskar/loot/7/report.md"), PathBuf::from("/root/.local/share/beskar/loot/7/wbird.json")],
                 secs: 754.0,
+                silent: None,
             }),
         ]
     }
@@ -833,7 +839,7 @@ mod tests {
                 queued(40, "tls-evidence", "ip:172.30.79.20"),
                 EngineEvent::ApprovalNeeded { id: 11, kind: ApprovalKind::Endpoint, summary: s("tls-evidence on 172.30.79.20:443"), evidence: s("endpoint is not in scope"), argv: None },
                 state(40, LaneState::WaitingApproval, "endpoint", 0.0),
-                EngineEvent::Done(DoneInfo { engagement: 9, status: DoneStatus::WaitingForApproval { pending: 1 }, tally: Tally { waiting_approval: 1, ..Tally::default() }, outputs: vec![], secs: 3725.0 }),
+                EngineEvent::Done(DoneInfo { engagement: 9, status: DoneStatus::WaitingForApproval { pending: 1 }, tally: Tally { waiting_approval: 1, ..Tally::default() }, outputs: vec![], secs: 3725.0, silent: None }),
             ],
         )
         .await;
@@ -872,7 +878,7 @@ mod tests {
             sink.emit_lossy(EngineEvent::Tally(Tally::default()));
             sink.emit_lossy(EngineEvent::Progress { id: 1, done: 1, total: None, unit: crate::event::ProgressUnit::Lines });
             assert_eq!(buf.text(), "");
-            sink.emit(EngineEvent::Done(DoneInfo { engagement: 3, status, tally: Tally::default(), outputs: vec![], secs: 65.0 })).await;
+            sink.emit(EngineEvent::Done(DoneInfo { engagement: 3, status, tally: Tally::default(), outputs: vec![], secs: 65.0, silent: None })).await;
             let text = buf.text();
             assert!(text.contains(want), "{}", text);
             assert!(text.contains("no bounties on this target."), "{}", text);

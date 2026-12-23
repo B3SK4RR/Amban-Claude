@@ -54,11 +54,7 @@ impl OperatorEnv {
     /// are client pools). Never fails: whatever cannot be read is left empty.
     pub fn detect(seed: IpAddr) -> OperatorEnv {
         let ifaces = run_ip(&["-j", "addr", "show"]).and_then(|j| parse_ip_addr_json(&j).ok()).unwrap_or_default();
-        let seed_s = seed.to_canonical().to_string();
-        let route_dev = run_ip(&["-j", "route", "get", &seed_s]).and_then(|j| parse_route_dev(&j)).or_else(|| match seed.to_canonical() {
-            IpAddr::V4(v4) => std::fs::read_to_string("/proc/net/route").ok().and_then(|t| parse_proc_net_route(&t, v4)),
-            IpAddr::V6(_) => None,
-        });
+        let route_dev = route_dev(seed);
         let resolv = std::fs::read_to_string("/etc/resolv.conf").map(|t| parse_resolv_conf(&t)).unwrap_or_default();
         OperatorEnv::from_parts(&ifaces, route_dev.as_deref(), seed, &resolv)
     }
@@ -106,6 +102,15 @@ impl OperatorEnv {
         v.extend(self.attached_nets.iter().map(|n| format!("{} (attached network, unless --scope covers it)", n)));
         v
     }
+}
+
+/// The interface traffic to `ip` leaves through.
+pub fn route_dev(ip: IpAddr) -> Option<String> {
+    let ip = ip.to_canonical();
+    run_ip(&["-j", "route", "get", &ip.to_string()]).and_then(|j| parse_route_dev(&j)).or_else(|| match ip {
+        IpAddr::V4(v4) => std::fs::read_to_string("/proc/net/route").ok().and_then(|t| parse_proc_net_route(&t, v4)),
+        IpAddr::V6(_) => None,
+    })
 }
 
 /// Loopback and link-local networks are special addresses anyway.

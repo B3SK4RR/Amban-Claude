@@ -557,7 +557,7 @@ fn event_shapes() {
     ];
     assert_eq!(cmds.len(), 8);
 
-    let done = DoneInfo { engagement: 7, status: DoneStatus::WaitingForApproval { pending: 2 }, tally: Tally::default(), outputs: vec![], secs: 1.0 };
+    let done = DoneInfo { engagement: 7, status: DoneStatus::WaitingForApproval { pending: 2 }, tally: Tally::default(), outputs: vec![], secs: 1.0, silent: None };
     let _ = [DoneStatus::Complete, DoneStatus::BudgetExhausted, DoneStatus::Cancelled];
     let events = vec![
         EngineEvent::HuntStarted { target: "10.129.100.177".into(), engagement: 7, profile: Mode::Loud, scope: ScopeSummary::default() },
